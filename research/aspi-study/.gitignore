@@ -1,3 +1,7 @@
-# Model-response caches and raw run output are large; results/ is committed
-# selectively (see README).
 __pycache__/
+# Raw run output (full conversations) and model-response caches are large and
+# stay local. results/compact/ and the *_summary.json files are committed.
+results/*/
+results/*.log
+!results/compact/
+report/*.png

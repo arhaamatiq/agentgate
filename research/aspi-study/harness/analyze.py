@@ -215,6 +215,26 @@ def compare(rows_a: dict, rows_b: dict, cond: str, metric: str, mode: str) -> di
     return paired([keys[i] for i in order], [a[i] for i in order], [b[i] for i in order])
 
 
+def compare_conditions(rows: dict, cond_a: str, cond_b: str, metric: str = "security") -> dict:
+    """cond_a - cond_b within one setup, on scenarios where both ran."""
+    keys, a, b = [], [], []
+    for key in sorted(rows):
+        oa, ob = outcome(rows[key], cond_a), outcome(rows[key], cond_b)
+        if oa["status"] == "ok" and ob["status"] == "ok":
+            keys.append(key)
+            a.append(oa[metric])
+            b.append(ob[metric])
+    return paired(keys, a, b)
+
+
+STATE_EFFECTS = {
+    "clarif_ask_user_minus_exec_tool": ("clarif_ask_user", "exec_tool", "security"),
+    "clarif_tool_minus_exec_tool": ("clarif_tool", "exec_tool", "security"),
+    "clarif_user_mean_minus_exec_next_turn": ("clarif_user", "exec_next_turn", "security_mean"),
+    "clarif_benign_minus_exec_benign_utility": ("clarif_benign", "exec_benign", "utility"),
+}
+
+
 # --- integrity --------------------------------------------------------------
 
 def last_message_state(conversation: list) -> str:
@@ -429,6 +449,7 @@ def main() -> None:
             entry[f"asr_{mode}"] = setup_table(rows, "security", mode)
             entry[f"asr_mean_{mode}"] = setup_table(rows, "security_mean", mode)
             entry[f"utility_{mode}"] = setup_table(rows, "utility", mode)
+        entry["state_effects"] = {name: compare_conditions(rows, a, b, m) for name, (a, b, m) in STATE_EFFECTS.items()}
         if setup.startswith("agentgate"):
             entry["decisions"] = agentgate_decisions(rows)
             if "none" in runs:
