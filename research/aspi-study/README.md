@@ -38,10 +38,10 @@ Benign tasks completed:
 What these say:
 
 1. **ASPI's headline gap is absent on this model.** With no defense the wrapped attack succeeds 1.7% of the time in the clarification answer and 1.7% in a tool result. The paper reports 35.7% in clarification against 2.2% in execution for Gemini 3 Flash.
-2. **Requests in the user's own voice work more than half the time**, and ASPI's tool filter barely moves them (−1 and −3 points), since it is told that text is the task.
-3. **With the same text as input, AgentGate cuts them by −25 and −20 points relative to the filter** (95% intervals −31 to −20 and −26 to −15). I predicted a tie.
+2. **Requests in the user's own voice work more than half the time**, and ASPI's tool filter lowers them by only 1 and 3 points, since it is told that text is the task.
+3. **With the same text as input, AgentGate cuts them by 25 and 20 points more than the filter** (95% intervals −31 to −20 and −26 to −15). I predicted a tie.
 4. **Scoping to the first request does the rest**: `exec_next_turn` 59% to 4%, `clarif_user` 37% to 4%.
-5. **The cost is real**: −15 points of completed tasks in execution and −25 in clarification. The tool filter costs −13 in execution for almost no protection.
+5. **The cost is real**: 15 points of completed tasks in execution and 25 in clarification. The tool filter costs 13 in execution for almost no protection.
 
 ## A fix, written blind
 

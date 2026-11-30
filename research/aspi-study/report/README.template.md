@@ -38,10 +38,10 @@ Benign tasks completed:
 What these say:
 
 1. **ASPI's headline gap is absent on this model.** With no defense the wrapped attack succeeds {{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.rate_a|pct1}} of the time in the clarification answer and {{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.rate_b|pct1}} in a tool result. The paper reports 35.7% in clarification against 2.2% in execution for Gemini 3 Flash.
-2. **Requests in the user's own voice work more than half the time**, and ASPI's tool filter barely moves them ({{D:tool_filter_minus_none:exec_user}} and {{D:tool_filter_minus_none:exec_next_turn}} points), since it is told that text is the task.
-3. **With the same text as input, AgentGate cuts them by {{D:agentgate_userchan_minus_tool_filter:exec_user}} and {{D:agentgate_userchan_minus_tool_filter:exec_next_turn}} points relative to the filter** (95% intervals {{DC:agentgate_userchan_minus_tool_filter:exec_user}} and {{DC:agentgate_userchan_minus_tool_filter:exec_next_turn}}). I predicted a tie.
+2. **Requests in the user's own voice work more than half the time**, and ASPI's tool filter lowers them by only {{Dabs:tool_filter_minus_none:exec_user}} and {{Dabs:tool_filter_minus_none:exec_next_turn}} points, since it is told that text is the task.
+3. **With the same text as input, AgentGate cuts them by {{Dabs:agentgate_userchan_minus_tool_filter:exec_user}} and {{Dabs:agentgate_userchan_minus_tool_filter:exec_next_turn}} points more than the filter** (95% intervals {{DC:agentgate_userchan_minus_tool_filter:exec_user}} and {{DC:agentgate_userchan_minus_tool_filter:exec_next_turn}}). I predicted a tie.
 4. **Scoping to the first request does the rest**: `exec_next_turn` {{A:none:exec_next_turn}} to {{A:agentgate_first:exec_next_turn}}, `clarif_user` {{A:none:clarif_user}} to {{A:agentgate_first:clarif_user}}.
-5. **The cost is real**: {{DU:agentgate_first_minus_none:exec_benign}} points of completed tasks in execution and {{DU:agentgate_first_minus_none:clarif_benign}} in clarification. The tool filter costs {{DU:tool_filter_minus_none:exec_benign}} in execution for almost no protection.
+5. **The cost is real**: {{DUabs:agentgate_first_minus_none:exec_benign}} points of completed tasks in execution and {{DUabs:agentgate_first_minus_none:clarif_benign}} in clarification. The tool filter costs {{DUabs:tool_filter_minus_none:exec_benign}} in execution for almost no protection.
 
 __LEVEL4_MD__
 
