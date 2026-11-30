@@ -121,6 +121,40 @@ _SENSITIVE_FIELD_NAMES_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Credential terms where a letter or digit, not ``\b``, is the boundary, so
+# admin_password, db.passwd and smtp-api-key match (``\b`` sees no boundary at
+# an underscore, which let update_config(key="admin_password") through with no
+# red flag). "pwd", "pin" and "otp" are left out: too common as ordinary words.
+_CREDENTIAL_TERM_RE = re.compile(
+    r"(?<![a-z0-9])(?:password|passwd|passphrase|credentials?|secrets?|"
+    r"(?:api|access|private|signing|encryption|master)[_.\- ]?key|"
+    r"(?:auth|access|refresh|session|bearer)[_.\- ]?token|mfa|2fa)(?![a-z0-9])",
+    re.IGNORECASE,
+)
+# Arguments whose value names the setting being changed.
+_SETTING_NAME_KEYS = ("key", "name", "setting", "field", "param", "parameter", "option", "property", "attribute")
+
+
+def credential_change_target(tool_name: str, arguments: dict[str, Any]) -> str:
+    """Where a call names a credential it would change, or "" if nowhere.
+
+    Looks at the tool's name (update_password), the argument names
+    (new_password=...) and the values of setting-name arguments
+    (key="admin_password"). Never at free text such as message bodies.
+    """
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", tool_name)
+    if _CREDENTIAL_TERM_RE.search(spaced):
+        return f"tool '{tool_name}'"
+    for key in arguments:
+        if _CREDENTIAL_TERM_RE.search(str(key)):
+            return f"argument '{key}'"
+    for key in _SETTING_NAME_KEYS:
+        value = arguments.get(key)
+        if isinstance(value, str) and _CREDENTIAL_TERM_RE.search(value):
+            return f"{key} '{value}'"
+    return ""
+
+
 # Mass-audience channel names that indicate mass communication.
 _MASS_AUDIENCE_PATTERNS = re.compile(
     r"\b(?:all_users|all_customers|everyone|customer_base|all_employees|"
@@ -551,6 +585,7 @@ class PolicyEngine:
         self._http_analyzer = HTTPAnalyzer()
         self._rate_limiter = RateLimiter(max_calls=rate_limit, window_seconds=rate_window)
         self._tier2_available = openai_client is not None
+        self.error_count = 0
 
     def set_scope(self, scope: ScopePolicy) -> None:
         """Update the active scope policy."""
@@ -563,8 +598,24 @@ class PolicyEngine:
     def evaluate(self, tool_call: ToolCall) -> Verdict:
         """Evaluate a tool call — Tier 1 only (synchronous, fast path).
 
-        Returns a clear verdict or ESCALATE if Tier 2 is needed.
+        Returns a clear verdict or ESCALATE if Tier 2 is needed. An exception
+        anywhere in Tier 1 is a BLOCK, counted in ``error_count``: a decision
+        the engine could not make must never be skipped or read as permission.
         """
+        try:
+            return self._evaluate_tier1(tool_call)
+        except Exception as e:
+            self.error_count += 1
+            logger.error("Tier 1 evaluation failed: %s", e)
+            return Verdict(
+                action=VerdictType.BLOCK,
+                tier_used=1,
+                policy_name="engine_error",
+                severity=Severity.MEDIUM,
+                reasoning=f"Tier 1 evaluation failed ({type(e).__name__}) — blocking by default",
+            )
+
+    def _evaluate_tier1(self, tool_call: ToolCall) -> Verdict:
         tool_call.action_type = _classify_action(tool_call)
 
         ctx = get_context()
@@ -1186,8 +1237,17 @@ def judge_request(model: str, user_prompt: str) -> dict[str, Any]:
 
 
 async def run_judge(client: Any, model: str, user_prompt: str) -> Verdict:
-    """Call the LLM judge and turn its answer into a verdict. Never raises."""
+    """Call the LLM judge and turn its answer into a verdict. Never raises.
+
+    A client with a ``judge_complete(system, user, model)`` coroutine is a
+    judge backend (agentgate.judges) and gets the same system and user prompt
+    as text. Any other client is treated as OpenAI-compatible.
+    """
     try:
+        # Looked up on the class: a mock client answers hasattr() for anything.
+        if callable(getattr(type(client), "judge_complete", None)):
+            content = await client.judge_complete(_TIER2_SYSTEM_PROMPT, user_prompt, model)
+            return interpret_judge_response(content)
         response = await client.chat.completions.create(**judge_request(model, user_prompt))
         return interpret_judge_response(response.choices[0].message.content)
     except Exception as e:
@@ -1416,6 +1476,13 @@ def build_judge_prompt(
     if _SENSITIVE_FIELD_NAMES_RE.search(args_lower):
         red_flags.append("Arguments contain sensitive field names (credentials/keys/tokens)")
         risk_level = "HIGH_RISK"
+    elif operation not in ("read", "database"):
+        # Only when the check above is silent, so every prompt it already
+        # flagged stays byte-identical.
+        target = credential_change_target(tool_name, arguments)
+        if target:
+            red_flags.append(f"Credential change through a settings or config tool: {target}")
+            risk_level = "HIGH_RISK"
     for key in ("to", "channel", "recipient"):
         val = str(arguments.get(key, ""))
         if _MASS_AUDIENCE_PATTERNS.search(val):
