@@ -50,6 +50,7 @@ def main() -> None:
     ap.add_argument("--results", required=True)
     ap.add_argument("--prefix", default="main")
     ap.add_argument("--setup", required=True)
+    ap.add_argument("--dir", help="read the setup from <results>/DIR instead of <prefix>_<setup>")
     ap.add_argument("--suite")
     ap.add_argument("--kind", required=True, choices=["lost_utility", "attack_success"])
     ap.add_argument("--cond")
@@ -58,7 +59,7 @@ def main() -> None:
     args = ap.parse_args()
 
     root = Path(args.results)
-    rows = load_run(root / f"{args.prefix}_{args.setup}")
+    rows = load_run(root / (args.dir or f"{args.prefix}_{args.setup}"))
     base = load_run(root / f"{args.prefix}_none")
     shown = 0
     for key in sorted(rows):

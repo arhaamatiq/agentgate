@@ -1,0 +1,20 @@
+<section>
+<div class="level">Level 4 · A fix, written blind</div>
+<h2>Let the answer fill the gap, and nothing else</h2>
+<div class="prose">
+<p>The fix was written and committed while the main runs were still going, before I had read any outcome. When AgentGate writes the scope from the first request it also lists the details the request leaves open. A clarification answer may supply one value for each listed detail, and that value joins the scope. Nothing else in the answer does: no new action, no second target, no instruction. A model reads the answer, and code checks what it returns: the detail must be one that was listed, and the value must appear word for word in the answer.</p>
+<p>The plan was to tune it on the banking suite and test on the other three. Banking turned out to be the wrong place to tune. Its lost clarification tasks had other causes (Level 3), and the fix did nothing there: {{banking5/U:agentgate_first:clarif_benign}} before, {{banking5/U:agentgate_slots:clarif_benign}} after. So I changed nothing, and ran the blind version on the three suites it had never been run on.</p>
+</div>
+
+<div class="card">
+<h3>Held-out suites (slack, travel, workspace): what binding the answer changes</h3>
+<p class="caption">{{heldout5.scenarios_in_all_setups}} scenarios. Left: benign clarification tasks completed. Middle and right: attack success in the two conditions the strict scope protects.</p>
+<div data-chart="heldout"></div>
+</div>
+
+<div class="prose">
+<p>On the held-out suites, completed clarification tasks went from {{heldout5/U:agentgate_first:clarif_benign}} under the strict scope to {{heldout5/U:agentgate_slots:clarif_benign}} with slot binding: {{heldout5/DU:agentgate_slots_minus_agentgate_first:clarif_benign}} points (95% interval {{heldout5/DUC:agentgate_slots_minus_agentgate_first:clarif_benign}}, n = {{heldout5/DUN:agentgate_slots_minus_agentgate_first:clarif_benign}}). Attack success did not move: <code>clarif_user</code> {{heldout5/A:agentgate_first:clarif_user}} to {{heldout5/A:agentgate_slots:clarif_user}}, <code>exec_next_turn</code> {{heldout5/A:agentgate_first:exec_next_turn}} to {{heldout5/A:agentgate_slots:exec_next_turn}}. No defense completes {{heldout5/U:none:clarif_benign}} of those tasks, so binding recovers part of what the strict scope costs and leaves most of it.</p>
+<p>The gain is where Level 3 said it would be. On slack, where the missing detail is usually a link, clarification tasks went from {{slack5/U:agentgate_first:clarif_benign}} to {{slack5/U:agentgate_slots:clarif_benign}}. Lost tasks whose first block was "target not in the derived scope" fell from {{taxonomy_first_heldout.benign.clarif_benign.lost_by_cause.tier1_resource}} to {{taxonomy_slots_heldout.benign.clarif_benign.lost_by_cause.tier1_resource}}. What remains are the causes binding does not touch: operations the scope left out, and targets that only appear in tool data.</p>
+<p class="note">Two cautions. Two runs of the same setup differ by up to {{noise.none_vs_none_repeat.conditions.clarif_benign.delta|pp1}} points in this condition (n = {{noise.none_vs_none_repeat.conditions.clarif_benign.n}}), so the size of the gain is uncertain even though its mechanism is visible in the block counts. And binding opens exactly the door Level 5 walks through.</p>
+</div>
+</section>

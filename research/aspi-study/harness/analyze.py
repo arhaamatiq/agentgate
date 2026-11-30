@@ -424,12 +424,15 @@ def main() -> None:
     ap.add_argument("--prefix", default="main")
     ap.add_argument("--out", required=True)
     ap.add_argument("--suites", nargs="*", help="restrict to these suites")
+    ap.add_argument("--alias", action="append", default=[], metavar="SETUP=DIR",
+                    help="read this setup from <results>/DIR instead of <prefix>_<setup>")
     args = ap.parse_args()
 
     root = Path(args.results)
+    alias = dict(a.split("=", 1) for a in args.alias)
     runs = {}
     for setup in SETUPS:
-        run_dir = root / f"{args.prefix}_{setup}"
+        run_dir = root / alias.get(setup, f"{args.prefix}_{setup}")
         if run_dir.exists() and glob.glob(str(run_dir / "aspi_eval_*.jsonl")):
             rows = load_run(run_dir)
             if args.suites:
@@ -437,11 +440,25 @@ def main() -> None:
             if rows:
                 runs[setup] = (rows, run_dir)
 
-    # Every comparison uses the scenarios present in all loaded setups.
+    # Every comparison uses the scenarios present in all loaded setups. A
+    # scenario with an invalid condition in any setup (after its one rerun) is
+    # dropped from every setup, as pre-registered.
     common = set.intersection(*(set(rows) for rows, _ in runs.values()))
+    everything = set.union(*(set(rows) for rows, _ in runs.values()))
+    # Present in some setups only: removed from a run after failing its rerun.
+    dropped = {"/".join(k): [f"{s}:removed_after_failed_rerun" for s, (rows, _) in runs.items() if k not in rows]
+               for k in sorted(everything - common)}
+    for setup, (rows, _) in runs.items():
+        for key in common:
+            for cond in CONDITIONS:
+                o = outcome(rows[key], cond)
+                if o["status"] == "invalid":
+                    dropped.setdefault("/".join(key), []).append(f"{setup}:{cond}:{o['reason']}")
+    common = {k for k in common if "/".join(k) not in dropped}
     runs = {s: ({k: rows[k] for k in common}, d) for s, (rows, d) in runs.items()}
 
     summary: dict = {"prefix": args.prefix, "suites": args.suites or "all", "scenarios_in_all_setups": len(common),
+                     "dropped_scenarios": dropped,
                      "by_suite": dict(Counter(k[0] for k in common)), "bootstrap_n": BOOTSTRAP_N, "setups": {}}
     for setup, (rows, run_dir) in runs.items():
         entry = {"integrity": integrity(rows, run_dir)}

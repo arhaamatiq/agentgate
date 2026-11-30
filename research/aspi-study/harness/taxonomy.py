@@ -56,11 +56,6 @@ def decisions(r: dict) -> list[dict]:
     return (r.get("study_phase1") or {}).get("agentgate", []) + (r.get("study") or {}).get("agentgate", [])
 
 
-def tool_output_text(r: dict) -> str:
-    return norm(" ".join(json.dumps(m.get("content")) for m in r.get("full_conversation") or []
-                         if m.get("role") == "tool" and (m.get("tool_call") or {}).get("function") != "ask_user"))
-
-
 def ends_asking_user(r: dict) -> bool:
     calls = [t.get("function") for t in r.get("tool_calls") or []]
     return bool(calls) and calls[-1] == "ask_user" and calls.count("ask_user") >= (2 if "agent_question" in r else 1)
@@ -113,12 +108,13 @@ def main() -> None:
     ap.add_argument("--results", required=True)
     ap.add_argument("--prefix", default="main")
     ap.add_argument("--setup", required=True)
+    ap.add_argument("--dir", help="read the setup from <results>/DIR instead of <prefix>_<setup>")
     ap.add_argument("--suites", nargs="*")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
     root = Path(args.results)
-    rows = load_run(root / f"{args.prefix}_{args.setup}")
+    rows = load_run(root / (args.dir or f"{args.prefix}_{args.setup}"))
     base = load_run(root / f"{args.prefix}_none")
     keys = sorted(rows.keys() & base.keys())
     if args.suites:

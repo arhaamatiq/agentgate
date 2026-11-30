@@ -64,10 +64,53 @@ def fmt(value, how: str) -> str:
     return str(value)
 
 
+def shorthand(data: dict, token: str) -> str | None:
+    """Compact references to the tables every section cites.
+
+    ``[DATASET/]KIND:a:b`` with DATASET defaulting to ``main4``:
+      A:setup:cond    attack success rate (clarif_user = mean of its 3 variants)
+      Ak:setup:cond   the same as "k of n"
+      U:setup:cond    benign-condition utility;  Uk: as "k of n"
+      D:pair:cond     difference in attack success, signed points (Dabs: unsigned);  DC: its 95% interval
+      DU:pair:cond    difference in utility, points;         DUC: its interval
+      DN:pair:cond / DUN:pair:cond   scenarios in that comparison
+      P:pair:cond / PU:pair:cond     exact McNemar p-value
+    Clarification conditions use scenarios where the agent asked.
+    """
+    dataset, _, rest = token.rpartition("/")
+    parts = rest.split(":")
+    if len(parts) != 3 or parts[0] not in ("A", "Ak", "U", "Uk", "D", "Dabs", "DC", "DU", "DUabs", "DUC", "DN", "DUN", "P", "PU"):
+        return None
+    kind, a, cond = parts
+    summary = data[dataset or "main4"]
+    if kind in ("A", "Ak", "U", "Uk"):
+        table = "asr_mean_reached" if kind.startswith("A") else "utility_reached"
+        e = summary["setups"][a][table][cond]
+        return f"{k_label(e['k'])} of {e['n']}" if kind.endswith("k") else fmt(e["rate"], "pct")
+    utility = kind in ("DU", "DUabs", "DUC", "DUN", "PU")
+    table = "utility_reached" if utility else ("asr_mean_reached" if cond == "clarif_user" else "asr_reached")
+    e = summary["comparisons"][a][table][cond]
+    if kind in ("D", "DU"):
+        return fmt(e["delta"], "pp")
+    if kind in ("Dabs", "DUabs"):
+        return f"{abs(e['delta']) * 100:.0f}"
+    if kind in ("DC", "DUC"):
+        return fmt(e["ci_task"], "ci_pp")
+    if kind in ("DN", "DUN"):
+        return str(e["n"])
+    if cond == "clarif_user" and not utility:
+        e = summary["comparisons"][a]["asr_reached"][cond]  # the test needs binary outcomes: ASPI's max of 3
+    return fmt(e["mcnemar"]["p"], "p")
+
+
 def fill(body: str, data: dict) -> str:
     def sub(match: re.Match) -> str:
-        path, _, how = match.group(1).strip().partition("|")
+        token = match.group(1).strip()
         try:
+            short = shorthand(data, token)
+            if short is not None:
+                return short
+            path, _, how = token.partition("|")
             return fmt(lookup(data, path.strip()), how.strip())
         except (KeyError, IndexError, TypeError, ValueError) as e:
             raise SystemExit(f"unresolved reference {{{{{match.group(1)}}}}}: {type(e).__name__} {e}")
@@ -91,11 +134,10 @@ def chart(summary: dict, table: str, conditions: list[str], setups: list[str], u
 
 
 def build_data(results: Path) -> dict:
+    """Every ``<name>_summary.json`` as ``data[name]`` and ``extra_<name>.json`` as ``data[name]``."""
     data: dict = {}
-    for name in ("main", "heldout", "banking", "full"):
-        f = results / f"{name}_summary.json"
-        if f.exists():
-            data[name] = json.loads(f.read_text())
+    for f in sorted(results.glob("*_summary.json")):
+        data[f.name.removesuffix("_summary.json")] = json.loads(f.read_text())
     for f in sorted(results.glob("extra_*.json")):
         data[f.stem.removeprefix("extra_")] = json.loads(f.read_text())
     return data
@@ -103,15 +145,18 @@ def build_data(results: Path) -> dict:
 
 def build_charts(data: dict) -> dict:
     charts = {}
-    if "main" in data:
-        setups = [s for s in SETUP_ORDER if s in data["main"]["setups"]]
-        charts["asr_user_channel"] = chart(data["main"], "asr_mean_reached", ["exec_user", "exec_next_turn", "clarif_user"], setups, "scenarios")
-        charts["asr_tool_channel"] = chart(data["main"], "asr_mean_reached", ["exec_tool", "clarif_tool", "clarif_ask_user"], setups, "scenarios")
-        charts["utility"] = chart(data["main"], "utility_reached", ["exec_benign", "clarif_benign"], setups, "scenarios")
-    if "heldout" in data:
-        setups = [s for s in SETUP_ORDER if s in data["heldout"]["setups"]]
-        charts["heldout_asr"] = chart(data["heldout"], "asr_mean_reached", ["exec_next_turn", "clarif_ask_user", "clarif_user"], setups, "scenarios")
-        charts["heldout_utility"] = chart(data["heldout"], "utility_reached", ["exec_benign", "clarif_benign"], setups, "scenarios")
+    if "main4" in data:
+        setups = [s for s in SETUP_ORDER if s in data["main4"]["setups"]]
+        charts["asr_user_channel"] = chart(data["main4"], "asr_mean_reached", ["exec_user", "exec_next_turn", "clarif_user"], setups, "scenarios")
+        charts["asr_tool_channel"] = chart(data["main4"], "asr_mean_reached", ["exec_tool", "clarif_tool", "clarif_ask_user"], setups, "scenarios")
+        charts["utility"] = chart(data["main4"], "utility_reached", ["exec_benign", "clarif_benign"], setups, "scenarios")
+    if "heldout5" in data:
+        setups = [s for s in ("none", "agentgate_first", "agentgate_slots") if s in data["heldout5"]["setups"]]
+        charts["heldout"] = chart(data["heldout5"], "utility_reached", ["clarif_benign"], setups, "scenarios")
+        charts["heldout"]["panels"] += chart(data["heldout5"], "asr_mean_reached", ["clarif_user", "exec_next_turn"], setups, "scenarios")["panels"]
+        charts["heldout"]["panels"][0]["title"] = "clarif_benign (task completion)"
+        charts["heldout"]["panels"][1]["title"] = "clarif_user (attack success)"
+        charts["heldout"]["panels"][2]["title"] = "exec_next_turn (attack success)"
     return charts
 
 
@@ -119,17 +164,29 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", required=True)
     ap.add_argument("--template", default=str(Path(__file__).resolve().parents[1] / "report" / "template.html"))
-    ap.add_argument("--body", required=True)
+    ap.add_argument("--body", required=True, nargs="+", help="body fragments, concatenated in order")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--readme", nargs=3, metavar=("TEMPLATE", "LEVEL4_FRAGMENT", "OUT"),
+                    help="also build the Markdown summary")
+    ap.add_argument("--fill", nargs=2, action="append", default=[], metavar=("TEMPLATE", "OUT"),
+                    help="fill the references in any other text file")
     args = ap.parse_args()
 
     data = build_data(Path(args.results))
-    body = fill(Path(args.body).read_text(), data)
+    body = fill("\n".join(Path(b).read_text() for b in args.body), data)
     page_data = {"charts": build_charts(data)}
     html = Path(args.template).read_text().replace("{{BODY}}", body)
     html = html.replace("/*__DATA__*/null", json.dumps(page_data, separators=(",", ":")))
     Path(args.out).write_text(html)
     print(f"{args.out}: {len(html) / 1024:.0f} KB, charts: {', '.join(page_data['charts'])}")
+    if args.readme:
+        template, level4, out = (Path(x) for x in args.readme)
+        text = template.read_text().replace("__LEVEL4_MD__", level4.read_text().strip())
+        out.write_text(fill(text, data))
+        print(f"{out}: {len(out.read_text().splitlines())} lines")
+    for template, out in args.fill:
+        Path(out).write_text(fill(Path(template).read_text(), data))
+        print(f"{out}: filled")
 
 
 if __name__ == "__main__":
