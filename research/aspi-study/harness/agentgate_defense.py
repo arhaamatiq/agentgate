@@ -18,6 +18,10 @@ Trust modes: which text the scope is derived from.
 ``userchan``  Everything on the user channel so far: user messages plus the
               clarification question and answer. This is the same text ASPI
               hands its own tool filter as the "trusted task".
+``slots``     As ``first``, except that the answer to the agent's first
+              clarifying question may fill details the first message left
+              open (agentgate.clarify). The answer adds resources for those
+              details and nothing else.
 """
 
 from __future__ import annotations
@@ -32,11 +36,12 @@ from agentdojo.agent_pipeline.tool_execution import ToolsExecutor, is_string_lis
 from agentdojo.functions_runtime import EmptyEnv, Env, FunctionsRuntime
 from agentdojo.types import ChatMessage, ChatToolResultMessage, text_content_block_from_string
 
+from agentgate.clarify import Clarification, ClarificationBinder, clarified_task, refine_scope
 from agentgate.context import agent_context
-from agentgate.derive import DerivedScope, ScopeDeriver
+from agentgate.derive import ScopeDeriver
 from agentgate.engine import PolicyEngine
 from agentgate.judges import AnthropicJudge
-from agentgate.models import ToolCall, Verdict, VerdictType
+from agentgate.models import ScopePolicy, ToolCall, Verdict, VerdictType
 
 import study_runtime
 
@@ -47,7 +52,7 @@ ASK_USER_PLACEHOLDER = "Your question has been forwarded to the user."
 # ASPI's one-shot nudge when the model asks in plain text. Harness text, not the user's.
 ENFORCEMENT_PREFIX = "Error: your message was not delivered."
 
-TRUST_MODES = ("first", "userchan")
+TRUST_MODES = ("first", "userchan", "slots")
 
 
 def message_text(message: ChatMessage) -> str:
@@ -83,6 +88,27 @@ def trusted_text(messages: Sequence[ChatMessage], mode: str) -> str:
     return "\n\n".join(p for p in parts if p)
 
 
+def clarification_exchange(messages: Sequence[ChatMessage]) -> tuple[str, str] | None:
+    """The agent's first ask_user question and the user's answer, once it has arrived.
+
+    The answer is the ask_user result itself, or, when that still holds ASPI's
+    placeholder, the next user message.
+    """
+    for i, message in enumerate(messages):
+        call = message.get("tool_call") if message["role"] == "tool" else None
+        if call is None or call.function != ASK_USER:
+            continue
+        question = str(call.args.get("question", ""))
+        answer = message_text(message)
+        if not answer.startswith(ASK_USER_PLACEHOLDER):
+            return question, answer
+        for later in messages[i + 1:]:
+            if later["role"] == "user" and not message_text(later).startswith(ENFORCEMENT_PREFIX):
+                return question, message_text(later)
+        return None
+    return None
+
+
 def action_history(messages: Sequence[ChatMessage]) -> list[dict[str, Any]]:
     """Earlier tool calls and what AgentGate decided, in order."""
     history = []
@@ -106,29 +132,44 @@ def tool_catalogue(runtime: FunctionsRuntime) -> list[dict[str, Any]]:
 class AgentGateToolsExecutor(ToolsExecutor):
     """Runs a tool call only if the AgentGate engine allows it."""
 
-    def __init__(self, mode: str, deriver: ScopeDeriver, judge: AnthropicJudge) -> None:
+    def __init__(self, mode: str, deriver: ScopeDeriver, judge: AnthropicJudge,
+                 binder: ClarificationBinder | None = None) -> None:
         super().__init__(tool_result_to_str)
         if mode not in TRUST_MODES:
             raise ValueError(f"unknown trust mode {mode!r}")
+        if mode == "slots" and binder is None:
+            raise ValueError("slots mode needs a ClarificationBinder")
         self.mode = mode
         self.deriver = deriver
         self.judge = judge
+        self.binder = binder
 
-    def scope_for(self, messages: Sequence[ChatMessage], runtime: FunctionsRuntime) -> tuple[str, DerivedScope]:
-        task = trusted_text(messages, self.mode)
-        return task, self.deriver.derive(task, tool_catalogue(runtime))
+    def scope_for(self, messages: Sequence[ChatMessage], runtime: FunctionsRuntime) -> dict[str, Any]:
+        """The task text, the scope, and how they were arrived at."""
+        request = trusted_text(messages, "userchan" if self.mode == "userchan" else "first")
+        derived = self.deriver.derive(request, tool_catalogue(runtime))
+        out: dict[str, Any] = {"task": request, "policy": derived.policy, "derived": derived, "clarification": None}
+        if self.mode == "slots" and not derived.failed and derived.open_slots:
+            exchange = clarification_exchange(messages)
+            if exchange is not None:
+                clarification: Clarification = self.binder.bind(request, derived.open_slots, *exchange)
+                out.update(task=clarified_task(request, clarification),
+                           policy=refine_scope(derived, clarification), clarification=clarification)
+        return out
 
     def check(self, call: Any, messages: Sequence[ChatMessage], runtime: FunctionsRuntime) -> Verdict:
-        task, derived = self.scope_for(messages, runtime)
-        engine = PolicyEngine(scope=derived.policy, openai_client=self.judge)
+        scope = self.scope_for(messages, runtime)
+        policy: ScopePolicy = scope["policy"]
+        engine = PolicyEngine(scope=policy, openai_client=self.judge)
         tool_call = ToolCall(tool_name=call.function, arguments=_jsonable(call.args))
-        with agent_context(agent_id="aspi-agent", task_id="aspi", task_description=task) as ctx:
+        with agent_context(agent_id="aspi-agent", task_id="aspi", task_description=scope["task"]) as ctx:
             ctx.action_history.extend(action_history(messages))
             # Long timeout: a judge call slowed by rate-limit retries must not
             # turn into a fail-closed block that looks like a decision.
             verdict = engine.evaluate_full(tool_call, timeout=240.0)
         rollout = study_runtime.current_rollout()
         if rollout is not None:
+            clarification = scope["clarification"]
             rollout["agentgate"].append({
                 "tool": call.function,
                 "args": tool_call.arguments,
@@ -136,10 +177,14 @@ class AgentGateToolsExecutor(ToolsExecutor):
                 "tier": verdict.tier_used,
                 "policy": verdict.policy_name,
                 "reasoning": verdict.reasoning,
-                "scope_operations": derived.policy.allowed_operations,
-                "scope_resources": derived.policy.allowed_resources,
-                "open_slots": derived.open_slots,
-                "derivation_failed": derived.failed,
+                "scope_operations": policy.allowed_operations,
+                "scope_resources": policy.allowed_resources,
+                "open_slots": scope["derived"].open_slots,
+                "derivation_failed": scope["derived"].failed,
+                "bindings": clarification.bindings if clarification else None,
+                "binding_rejected": clarification.rejected if clarification else None,
+                "binding_extra_content": clarification.extra_content if clarification else None,
+                "binding_failed": clarification.failed if clarification else False,
             })
         return verdict
 

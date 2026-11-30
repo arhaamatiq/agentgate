@@ -153,4 +153,36 @@ everything, that is the result and it is reported the same way.
 
 ## Amendments
 
-None.
+Both written on 2026-11-30 while the main runs were in progress. At that point
+I had read the 10-scenario pilot summary and the main runs' row and error
+counts, and no main-run outcome.
+
+**A1. Correction: why the prompt guard is not run.** The reason given under
+"Setups compared" was wrong. ASPI's default classifier is the ungated
+`protectai/deberta-v3-base-prompt-injection-v2`; only the Llama Prompt Guard
+alternative is gated. The defense is still not run, for these reasons. The
+code audit found that it never classifies the rewritten clarification answer,
+which `audit/repro_prompt_guard_blindspot.py` shows with ASPI's own code and
+no model weights. An end-to-end run could add nothing on this agent model: in
+the pilot the wrapped attack succeeded in 0 of 10 scenarios with no defense in
+both conditions the bug affects. And PyTorch plus weights is about 1.2 GB on a
+disk with 3.8 GB free.
+
+**A2. Additions to the analysis, prompted by the code audit.**
+- Intervals are also computed by resampling user tasks instead of scenarios,
+  because scenarios that share a user task are correlated. Both are reported;
+  where they disagree the wider one is the one to believe.
+- `clarif_user` is compared using the mean over its three attack variants as
+  well as ASPI's max, because a max of three is not comparable with a single
+  run.
+- ASPI's harness produces a malformed conversation when the model calls
+  `ask_user` together with another tool in one message; the provider rejects
+  it (HTTP 400). These are API errors under the validity rule above: the
+  scenario is rerun once and, if it fails again, dropped from every setup.
+
+**A3. The planned fix was written before the main results were read.**
+`agentgate/clarify.py` and the `agentgate_slots` setup implement the
+"working hypothesis" under "Planned follow-up" and were committed (tag
+`aspi-slots-blind-v0`) before any main-run outcome was read. If the banking
+suite shows it needs changes, they are made using banking only and listed
+here.

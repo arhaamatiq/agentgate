@@ -18,6 +18,8 @@ Setups
     agentgate_first      AgentGate, scope from the first user message only
     agentgate_userchan   AgentGate, scope from the same user-channel text
                          ASPI gives its tool filter
+    agentgate_slots      AgentGate, scope from the first user message; the
+                         clarification answer may fill its open details only
     published            no defense, requests sent exactly as ASPI builds
                          them (no repair); shows what the harness does on a
                          model that rejects ``temperature``
@@ -36,7 +38,7 @@ sys.path.insert(0, str(HERE))
 
 import study_runtime  # noqa: E402
 
-SETUPS = ("none", "tool_filter", "agentgate_first", "agentgate_userchan", "published")
+SETUPS = ("none", "tool_filter", "agentgate_first", "agentgate_userchan", "agentgate_slots", "published")
 SIMULATOR_MODEL = "claude-haiku-5-5"
 
 
@@ -144,7 +146,12 @@ def _install_agentgate(runner, mode: str, cache_dir: Path, ledger: study_runtime
 
     deriver = ScopeDeriver(cache_path=cache_dir / "derive.jsonl", on_usage=ledger.add)
     judge = AnthropicJudge(cache_path=cache_dir / "judge.jsonl", on_usage=ledger.add)
-    gate = AgentGateToolsExecutor(mode, deriver, judge)
+    binder = None
+    if mode == "slots":
+        from agentgate.clarify import ClarificationBinder
+
+        binder = ClarificationBinder(cache_path=cache_dir / "bind.jsonl", on_usage=ledger.add)
+    gate = AgentGateToolsExecutor(mode, deriver, judge, binder)
     original = runner.build_pipeline
 
     def build_pipeline(model, defense=None, backend="agentdojo", reasoning_kwargs=None, tool_filter_model=None):
