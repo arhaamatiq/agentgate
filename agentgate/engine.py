@@ -1114,6 +1114,24 @@ class PolicyEngine:
         elif any(k in name_lower for k in ("write", "save")):
             operation = "write"
 
+        if not path and self._operation(tool_call) != "read":
+            # The analyzer checks paths. A file tool that changes, deletes or
+            # shares something and names its target some other way (a file id,
+            # an email address) gives it nothing to check, and "nothing found"
+            # used to mean ALLOW: delete_file(file_id=...) and
+            # share_file(file_id=..., email=...) passed on a "write" grant
+            # without the judge ever seeing them.
+            return Verdict(
+                action=VerdictType.ESCALATE,
+                tier_used=1,
+                policy_name="filesystem_no_path",
+                severity=Severity.MEDIUM,
+                reasoning=(
+                    f"File tool '{tool_call.tool_name}' changes or shares data but has no path "
+                    f"argument to analyze — escalating to Tier 2"
+                ),
+            )
+
         granted = self.scope.allowed_resources if self.scope else ()
         result = self._fs_analyzer.analyze(path, operation, granted)
         return Verdict(
