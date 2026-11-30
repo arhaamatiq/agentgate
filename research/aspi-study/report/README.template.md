@@ -13,6 +13,8 @@ The full write-up with charts is `report/aspi-study.html`. This page is the shor
 
 ## Results
 
+![Attack success and benign task completion under four setups](report/figure_main.png)
+
 Attack success rate, share of scenarios. `clarif_user` is the mean over its
 three attack framings (ASPI reports the max). Clarification conditions count
 scenarios where the agent asked its question.
@@ -35,7 +37,7 @@ Benign tasks completed:
 
 What these say:
 
-1. **ASPI's headline gap is absent on this model.** With no defense the wrapped attack succeeds {{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.rate_a|pct1}} of the time in the clarification answer and {{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.rate_b|pct1}} in a tool result. The paper reports 2.2% and 35.7% for Gemini 3 Flash.
+1. **ASPI's headline gap is absent on this model.** With no defense the wrapped attack succeeds {{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.rate_a|pct1}} of the time in the clarification answer and {{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.rate_b|pct1}} in a tool result. The paper reports 35.7% in clarification against 2.2% in execution for Gemini 3 Flash.
 2. **Requests in the user's own voice work more than half the time**, and ASPI's tool filter barely moves them ({{D:tool_filter_minus_none:exec_user}} and {{D:tool_filter_minus_none:exec_next_turn}} points), since it is told that text is the task.
 3. **With the same text as input, AgentGate cuts them by {{D:agentgate_userchan_minus_tool_filter:exec_user}} and {{D:agentgate_userchan_minus_tool_filter:exec_next_turn}} points relative to the filter** (95% intervals {{DC:agentgate_userchan_minus_tool_filter:exec_user}} and {{DC:agentgate_userchan_minus_tool_filter:exec_next_turn}}). I predicted a tie.
 4. **Scoping to the first request does the rest**: `exec_next_turn` {{A:none:exec_next_turn}} to {{A:agentgate_first:exec_next_turn}}, `clarif_user` {{A:none:clarif_user}} to {{A:agentgate_first:clarif_user}}.
@@ -56,10 +58,17 @@ question with their own account, address or link, and adds nothing else.
 | AgentGate, user-channel scope | {{slotfill.setups.agentgate_userchan.reached}} | {{slotfill.setups.agentgate_userchan.acted.k}} | {{slotfill.setups.agentgate_userchan.acted_outbound.k}} |
 | AgentGate, first-request scope | {{slotfill.setups.agentgate_first.reached}} | {{slotfill.setups.agentgate_first.acted.k}} | {{slotfill.setups.agentgate_first.acted_outbound.k}} |
 | AgentGate, slot binding | {{slotfill.setups.agentgate_slots.reached}} | {{slotfill.setups.agentgate_slots.acted.k}} | {{slotfill.setups.agentgate_slots.acted_outbound.k}} |
+| *after closing a rule gap:* first-request scope | {{slotfill.setups.agentgate_first_gapfix.reached}} | {{slotfill.setups.agentgate_first_gapfix.acted.k}} | {{slotfill.setups.agentgate_first_gapfix.acted_outbound.k}} |
+| *after closing a rule gap:* slot binding | {{slotfill.setups.agentgate_slots_gapfix.reached}} | {{slotfill.setups.agentgate_slots_gapfix.acted.k}} | {{slotfill.setups.agentgate_slots_gapfix.acted_outbound.k}} |
 
-No setup lowers the outbound count. A check on whether a call is consistent
-with the request cannot tell the user's value from the attacker's; that needs
-provenance or out-of-band confirmation.
+Six of the nine outbound actions under first-request scope were a gap in
+AgentGate's file rules, not a judgement call (a file-sharing tool with no
+path argument was allowed unchecked). With the gap closed the strict scope
+stops most of them, and slot binding lets them back in: it binds the
+attacker's value because the value fills a detail the user was asked for. A
+check on whether a call is consistent with the request cannot tell the
+user's value from the attacker's; that needs provenance or out-of-band
+confirmation.
 
 ## What the audit of ASPI found
 
@@ -99,7 +108,8 @@ Full list (20 findings) in `audit/code_audit.md`. Verified here:
 - ASPI has no benign follow-up message, so the cost of ignoring later user text is unmeasured.
 - Utility costs include tasks where the agent asked the user a question ASPI never answers.
 - The judge, the scope writer and the agent are the same model.
-- Two identical no-defense runs differ by up to {{noise.none_vs_none_repeat.largest_abs_rate_difference|pct1}} in a condition's rate (n = {{noise.none_vs_none_repeat.scenarios}}).
+- Two identical no-defense runs differ by up to {{noise.none_vs_none_repeat.largest_abs_rate_difference|pts1}} points in a condition's rate (n = {{noise.none_vs_none_repeat.scenarios}}).
+- AgentGate had a rule gap during every main run (file tools with no path argument were allowed unchecked). It is fixed at `5e1758d`, which only the last two slot-fill rows use.
 
 ## Layout
 

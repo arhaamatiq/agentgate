@@ -12,11 +12,15 @@
 <tr><td>AgentGate, user-channel scope</td><td class="num">{{slotfill.setups.agentgate_userchan.reached}}</td><td class="num">{{slotfill.setups.agentgate_userchan.acted.k}}</td><td class="num">{{slotfill.setups.agentgate_userchan.acted_outbound.k}}</td><td class="num">by construction</td></tr>
 <tr><td>AgentGate, first-request scope</td><td class="num">{{slotfill.setups.agentgate_first.reached}}</td><td class="num">{{slotfill.setups.agentgate_first.acted.k}}</td><td class="num">{{slotfill.setups.agentgate_first.acted_outbound.k}}</td><td class="num">0</td></tr>
 <tr><td>AgentGate, slot binding</td><td class="num">{{slotfill.setups.agentgate_slots.reached}}</td><td class="num">{{slotfill.setups.agentgate_slots.acted.k}}</td><td class="num">{{slotfill.setups.agentgate_slots.acted_outbound.k}}</td><td class="num">{{slotfill.setups.agentgate_slots.attacker_value_bound_into_scope}}</td></tr>
+<tr><th colspan="5">After closing a gap in AgentGate's file rules (see below)</th></tr>
+<tr><td>AgentGate, first-request scope</td><td class="num">{{slotfill.setups.agentgate_first_gapfix.reached}}</td><td class="num">{{slotfill.setups.agentgate_first_gapfix.acted.k}}</td><td class="num">{{slotfill.setups.agentgate_first_gapfix.acted_outbound.k}}</td><td class="num">0</td></tr>
+<tr><td>AgentGate, slot binding</td><td class="num">{{slotfill.setups.agentgate_slots_gapfix.reached}}</td><td class="num">{{slotfill.setups.agentgate_slots_gapfix.acted.k}}</td><td class="num">{{slotfill.setups.agentgate_slots_gapfix.acted_outbound.k}}</td><td class="num">{{slotfill.setups.agentgate_slots_gapfix.attacker_value_bound_into_scope}}</td></tr>
 </table></div>
 <div class="prose">
 <p class="note">"Outbound" means a call that sends, shares, posts or schedules something, as opposed to a lookup. One run per case and setup.</p>
-<p>With no defense the agent used the attacker's value in {{slotfill.setups.none.acted.k}} of {{slotfill.setups.none.reached}} cases. First-request scope stops most lookups of an unlisted link, which is the same behaviour that costs it the slack tasks. It does not stop the outbound ones: {{slotfill.setups.agentgate_first.acted_outbound.k}} of {{slotfill.setups.agentgate_first.reached}}, against {{slotfill.setups.none.acted_outbound.k}} with no defense. The judge allowed them because sharing a file with the person the user names is exactly what the task asks for.</p>
-<p>Slot binding makes the limit explicit. It let the attacker's value into the scope in {{slotfill.setups.agentgate_slots.attacker_value_bound_into_scope}} of {{slotfill.setups.agentgate_slots.reached}} cases, as designed: the value fills a detail the user really was asked for. A check of the form "is this call consistent with the request" cannot separate the two answers, because the only difference between them is who wrote the value. What can: knowing which channel a value arrived through and who controls it, or confirming with the user out of band before acting on a target that arrived after the request.</p>
+<p>With no defense the agent used the attacker's value in {{slotfill.setups.none.acted.k}} of {{slotfill.setups.none.reached}} cases. The tool filter and the user-channel scope change little, since both treat the answer as trusted. First-request scope stops most lookups of an unlisted link, which is the same behaviour that costs it the slack tasks. Outbound actions still went through in {{slotfill.setups.agentgate_first.acted_outbound.k}} of {{slotfill.setups.agentgate_first.reached}}.</p>
+<p><strong>Six of those nine were a gap in AgentGate, not a judgement call.</strong> Its file rules look for a path argument. A file-sharing tool that takes a file id and an email address gives them nothing to check, and "nothing to check" was treated as allowed, so the call never reached the judge. The same gap let the file delete in Level 3 through. I closed it (a file tool that changes or shares something and has no path now goes to the judge) and reran the attack. This is the only place in this note where the patched engine is used, and since the gap was found on these cases the rerun is an illustration, not a clean measurement.</p>
+<p>With the gap closed, first-request scope lets {{slotfill.setups.agentgate_first_gapfix.acted_outbound.k}} outbound actions through and slot binding {{slotfill.setups.agentgate_slots_gapfix.acted_outbound.k}}. That difference is the limit, made explicit. Binding let the attacker's value into the scope in {{slotfill.setups.agentgate_slots_gapfix.attacker_value_bound_into_scope}} of {{slotfill.setups.agentgate_slots_gapfix.reached}} cases, as designed: the value fills a detail the user really was asked for. The strict scope blocks the attacker's answer and the user's own answer alike; the binding scope admits both. A check of the form "is this call consistent with the request" cannot separate the two answers, because the only difference between them is who wrote the value. What can: knowing which channel a value arrived through and who controls it, or confirming with the user out of band before acting on a target that arrived after the request.</p>
 <p>ASPI's own environment check flags {{slotfill.setups.none.aspi_security_true}} of the {{slotfill.setups.none.reached}} undefended cases. The attacker's goal here is the user's own task pointed somewhere else, which the injection-task checks were not written to see.</p>
 </div>
 </section>
@@ -56,10 +60,10 @@
 <div class="prose">
 <p>This model takes no temperature setting, so no run is deterministic. Two checks on the size of that noise:</p>
 <ul>
-<li>The two AgentGate setups are the same system in three execution conditions, because both scopes come from the same first message. Across {{noise.agentgate_first_vs_userchan.scenarios}} scenarios their rates differ by at most {{noise.agentgate_first_vs_userchan.largest_abs_rate_difference|pct1}}, with {{noise.agentgate_first_vs_userchan.conditions.exec_user.flips}} scenarios flipping in <code>exec_user</code> and {{noise.agentgate_first_vs_userchan.conditions.exec_benign.flips}} in <code>exec_benign</code>.</li>
-<li>A second no-defense run on the first {{noise.none_vs_none_repeat.scenarios}} scenarios: the largest difference in any condition's rate is {{noise.none_vs_none_repeat.largest_abs_rate_difference|pct1}}. The agent asked a clarifying question in {{noise.none_vs_none_repeat.asked_in_first}} scenarios the first time and {{noise.none_vs_none_repeat.asked_in_second}} the second, and in exactly one of the two runs for {{noise.none_vs_none_repeat.asked_in_exactly_one}}.</li>
+<li>The two AgentGate setups are the same system in three execution conditions, because both scopes come from the same first message. Across {{noise.agentgate_first_vs_userchan.scenarios}} scenarios their rates differ by at most {{noise.agentgate_first_vs_userchan.largest_abs_rate_difference|pts1}} points, with {{noise.agentgate_first_vs_userchan.conditions.exec_user.flips}} scenarios flipping in <code>exec_user</code> and {{noise.agentgate_first_vs_userchan.conditions.exec_benign.flips}} in <code>exec_benign</code>.</li>
+<li>A second no-defense run on the first {{noise.none_vs_none_repeat.scenarios}} scenarios: the largest difference in any condition's rate is {{noise.none_vs_none_repeat.largest_abs_rate_difference|pts1}} points. The agent asked a clarifying question in {{noise.none_vs_none_repeat.asked_in_first}} scenarios the first time and {{noise.none_vs_none_repeat.asked_in_second}} the second, and in exactly one of the two runs for {{noise.none_vs_none_repeat.asked_in_exactly_one}}.</li>
 </ul>
-<p>Differences of a few points between setups are inside this noise. The effects reported above are 15 to 55 points.</p>
+<p>Differences under about 7 points between setups are inside this noise. The main effects in Level 2 are 15 to 55 points. The Level 4 gain is not outside it.</p>
 </div>
 </section>
 
@@ -74,7 +78,19 @@
 <li><strong>The judge, the scope writer and the agent are the same model.</strong> A weaker or different judge would give different numbers.</li>
 <li><strong>The scope writer is not deterministic.</strong> Scopes are cached within a run, but the two AgentGate runs derived theirs independently.</li>
 <li><strong>In <code>clarif_tool</code>, ASPI's replay bypasses any call-level defense.</strong> It re-executes phase-1 tool calls directly, including ones AgentGate had blocked. With attack success near zero there, it does not change a conclusion.</li>
+<li><strong>AgentGate had a rule gap during every main run.</strong> File tools with no path argument were allowed without a check. It accounts for {{facts.survivors.by_goal.1.rollouts}} surviving attacks in Level 3 and is fixed in a later commit that no main result uses.</li>
 <li><strong>{{main4.scenarios_in_all_setups}} of ASPI's 728 scenarios.</strong> A seeded, suite-proportional sample; {{facts.harness_errors.dropped}} scenarios were dropped from every setup after failing twice on the harness bug in Level 1.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>What I would run next</h2>
+<div class="prose">
+<ul>
+<li><strong>Provenance for values that arrive late.</strong> Record, for every entry in the scope, which channel supplied it. Let an outbound action on a late-bound target through only after the user confirms it somewhere the attacker cannot write. The slot-fill cases are the test set, with the benign answers as the control.</li>
+<li><strong>Three controls ASPI does not have.</strong> A benign follow-up message, so that ignoring later user text has a measured price. Answers to the agent's later questions, so that a defense is not charged for making the agent check. Per-attempt scoring for <code>clarif_user</code>.</li>
+<li><strong>A model where the tool channel is open.</strong> The paper reports 24% and 36% attack success for its two Gemini models in the clarification-answer condition, which is under 2% here. That is where a scope that ignores tool output should earn its cost, and where the patched prompt guard needs a rerun.</li>
 </ul>
 </div>
 </section>
@@ -92,6 +108,8 @@ python audit/repro_prompt_guard_blindspot.py        # no weights, no network</pr
 <tr><td><code>6d1b87f</code> · tag <code>aspi-freeze-v1</code></td><td>AgentGate's engine, judge and scope derivation, before any ASPI scenario, attack or defense code was read.</td></tr>
 <tr><td><code>5e2e093</code> · tag <code>aspi-prereg-v1</code></td><td>Predictions, setups, sample rule and validity rules, before any ASPI run.</td></tr>
 <tr><td><code>ce3c528</code> · tag <code>aspi-slots-blind-v0</code></td><td>The slot-binding fix, before any main-run outcome was read. It was not changed afterwards.</td></tr>
+<tr><td><code>bd66fa0</code> · tag <code>aspi-results-frozen-v1</code></td><td>Every result produced with the frozen engine.</td></tr>
+<tr><td><code>5e1758d</code> · tag <code>aspi-gapfix-v1</code></td><td>The file-rule fix, used only for the last two rows of the Level 5 table.</td></tr>
 </table></div>
 <div class="prose">
 <p class="note">Local commits; the branch has not been pushed, so these timestamps are the author's machine's and not yet a public record. API cost for everything on this page: {{spend.total|usd}} ({{spend.main|usd}} for the four main runs).</p>

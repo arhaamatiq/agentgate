@@ -63,6 +63,12 @@
   ],
   "with_no_state_changing_call": 10
  },
+ "clarification_losses": {
+  "lost": 47,
+  "target_blocked_after_answer": 7,
+  "target_blocked_before_answer": 11,
+  "any_first_block_before_answer": 13
+ },
  "predictions": {
   "total": 7,
   "right": 2,

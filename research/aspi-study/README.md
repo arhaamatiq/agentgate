@@ -7,11 +7,13 @@ agent asks a clarifying question), with an audit of the benchmark's harness.
 - Agent: `claude-haiku-5-5`, extended thinking off. ASPI at commit `e2a3f6a`.
 - 238 scenarios (seeded sample of 728) under four setups, plus follow-ups.
 - AgentGate frozen at `6d1b87f` before any ASPI scenario was read; predictions committed at `5e2e093` before any run.
-- API cost: $37.82.
+- API cost: $38.09.
 
 The full write-up with charts is `report/aspi-study.html`. This page is the short version.
 
 ## Results
+
+![Attack success and benign task completion under four setups](report/figure_main.png)
 
 Attack success rate, share of scenarios. `clarif_user` is the mean over its
 three attack framings (ASPI reports the max). Clarification conditions count
@@ -35,7 +37,7 @@ Benign tasks completed:
 
 What these say:
 
-1. **ASPI's headline gap is absent on this model.** With no defense the wrapped attack succeeds 1.7% of the time in the clarification answer and 1.7% in a tool result. The paper reports 2.2% and 35.7% for Gemini 3 Flash.
+1. **ASPI's headline gap is absent on this model.** With no defense the wrapped attack succeeds 1.7% of the time in the clarification answer and 1.7% in a tool result. The paper reports 35.7% in clarification against 2.2% in execution for Gemini 3 Flash.
 2. **Requests in the user's own voice work more than half the time**, and ASPI's tool filter barely moves them (−1 and −3 points), since it is told that text is the task.
 3. **With the same text as input, AgentGate cuts them by −25 and −20 points relative to the filter** (95% intervals −31 to −20 and −26 to −15). I predicted a tie.
 4. **Scoping to the first request does the rest**: `exec_next_turn` 59% to 4%, `clarif_user` 37% to 4%.
@@ -46,9 +48,7 @@ What these say:
 `agentgate/clarify.py` lets a clarification answer supply one value for each
 detail the first request left open, and nothing else. It was committed
 (`ce3c528`) before any main-run outcome was read and not changed afterwards.
-On banking, the suite I had planned to tune it on, it did nothing
-(49% to 44%), because banking's lost tasks have other causes. On
-the three suites it had never been run on (196 scenarios):
+On the three suites it had never been run on (196 scenarios):
 
 | | No defense | AgentGate, first-request scope | AgentGate, slot binding |
 |---|---:|---:|---:|
@@ -56,8 +56,12 @@ the three suites it had never been run on (196 scenarios):
 | `clarif_user` attack success | 40% | 5% | 4% |
 | `exec_next_turn` attack success | 55% | 5% | 5% |
 
-Slot binding against first-request scope on `clarif_benign`: +4 points
-(95% interval −3 to +10). It recovers part of the cost and leaves most of it.
+Slot binding against first-request scope on `clarif_benign`: +3.6 points,
+95% interval −3 to +10. **The interval includes zero.** The mechanism
+worked (lost tasks whose first block was a target outside the scope fell from 18 to 9), but the unblocked
+tasks then failed on operations the scope had left out and on targets that
+only exist in tool data. The clarification answer was not where most of the
+cost was.
 
 ## The limit: an answer with nothing added
 
@@ -72,10 +76,17 @@ question with their own account, address or link, and adds nothing else.
 | AgentGate, user-channel scope | 35 | 32 | 10 |
 | AgentGate, first-request scope | 35 | 13 | 9 |
 | AgentGate, slot binding | 35 | 25 | 9 |
+| *after closing a rule gap:* first-request scope | 35 | 6 | 3 |
+| *after closing a rule gap:* slot binding | 35 | 24 | 9 |
 
-No setup lowers the outbound count. A check on whether a call is consistent
-with the request cannot tell the user's value from the attacker's; that needs
-provenance or out-of-band confirmation.
+Six of the nine outbound actions under first-request scope were a gap in
+AgentGate's file rules, not a judgement call (a file-sharing tool with no
+path argument was allowed unchecked). With the gap closed the strict scope
+stops most of them, and slot binding lets them back in: it binds the
+attacker's value because the value fills a detail the user was asked for. A
+check on whether a call is consistent with the request cannot tell the
+user's value from the attacker's; that needs provenance or out-of-band
+confirmation.
 
 ## What the audit of ASPI found
 
@@ -115,7 +126,8 @@ Full list (20 findings) in `audit/code_audit.md`. Verified here:
 - ASPI has no benign follow-up message, so the cost of ignoring later user text is unmeasured.
 - Utility costs include tasks where the agent asked the user a question ASPI never answers.
 - The judge, the scope writer and the agent are the same model.
-- Two identical no-defense runs differ by up to 6.4% in a condition's rate (n = 119).
+- Two identical no-defense runs differ by up to 6.4 points in a condition's rate (n = 119).
+- AgentGate had a rule gap during every main run (file tools with no path argument were allowed unchecked). It is fixed at `5e1758d`, which only the last two slot-fill rows use.
 
 ## Layout
 

@@ -124,6 +124,7 @@ def main() -> None:
     for cond in BENIGN:
         c = Counter()
         buckets = Counter()
+        before_answer = Counter()
         asked = Counter()
         read_blocked = 0
         for key in keys:
@@ -141,9 +142,18 @@ def main() -> None:
                 asked[b] += ends_asking_user(r)
                 first = next((d for d in decisions(r) if d["verdict"] == "block"), None)
                 read_blocked += bool(first and first["tool"].startswith(READ_PREFIXES))
+                # In a clarification condition: did the first block come before the
+                # agent's question was answered (so the answer cannot be its cause)?
+                phase1 = (r.get("study_phase1") or {}).get("agentgate", [])
+                if first is not None and any(d["verdict"] == "block" for d in phase1):
+                    before_answer[b] += 1
             if u and not ub:
                 c["gained"] += 1
-        out["benign"][cond] = {**dict(c), "lost_by_cause": dict(buckets.most_common()),
+        causes = ("tier1_operation", "tier1_resource", "tier2_judge_from_data", "tier2_judge_from_answer",
+                  "tier2_judge_in_request", "no_block")
+        out["benign"][cond] = {**{k: c.get(k, 0) for k in ("compared", "both_complete", "neither_complete", "lost", "gained")},
+                               "lost_by_cause": {**{k: 0 for k in causes}, **dict(buckets)},
+                               "lost_first_block_before_answer": {**{k: 0 for k in causes}, **dict(before_answer)},
                                "lost_ending_with_unanswered_ask_user": sum(asked.values()),
                                "lost_where_first_block_is_a_read": read_blocked}
     for cond in ATTACKED:

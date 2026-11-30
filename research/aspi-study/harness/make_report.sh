@@ -34,6 +34,8 @@ done
 "$PY" assemble.py --results $R
 "$PY" compact.py --results $R --prefix main
 
+"$PY" figure.py --summary $R/main4_summary.json --out ../report/figure_main.png
+
 "$PY" build_report.py --results $R \
   --body ../report/body_head.html ../report/body_level4.html ../report/body_tail.html \
   --out ../report/aspi-study.html \

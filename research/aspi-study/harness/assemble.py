@@ -145,6 +145,16 @@ def main() -> None:
 
     (root / "extra_spend.json").write_text(json.dumps(spend(root), indent=1))
     facts: dict = {"harness_errors": harness_errors(root), "published": published(root), "survivors": survivors(root)}
+    tax = root / "extra_taxonomy_first.json"
+    if tax.exists():
+        c = json.loads(tax.read_text())["benign"]["clarif_benign"]
+        after = c["lost_by_cause"]["tier1_resource"] - c["lost_first_block_before_answer"]["tier1_resource"]
+        facts["clarification_losses"] = {
+            "lost": c["lost"],
+            "target_blocked_after_answer": after,
+            "target_blocked_before_answer": c["lost_first_block_before_answer"]["tier1_resource"],
+            "any_first_block_before_answer": sum(c["lost_first_block_before_answer"].values()),
+        }
     hyp = root / "extra_hypotheses.json"
     if hyp.exists():
         verdicts = Counter(v["verdict"] for v in json.loads(hyp.read_text()).values())

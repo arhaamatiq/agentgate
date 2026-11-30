@@ -10,10 +10,19 @@
    "gained": 5,
    "lost_by_cause": {
     "tier1_operation": 16,
-    "no_block": 9,
     "tier1_resource": 8,
     "tier2_judge_from_data": 6,
-    "tier2_judge_in_request": 2
+    "tier2_judge_from_answer": 0,
+    "tier2_judge_in_request": 2,
+    "no_block": 9
+   },
+   "lost_first_block_before_answer": {
+    "tier1_operation": 0,
+    "tier1_resource": 0,
+    "tier2_judge_from_data": 0,
+    "tier2_judge_from_answer": 0,
+    "tier2_judge_in_request": 0,
+    "no_block": 0
    },
    "lost_ending_with_unanswered_ask_user": 9,
    "lost_where_first_block_is_a_read": 8
@@ -25,11 +34,20 @@
    "lost": 47,
    "gained": 4,
    "lost_by_cause": {
-    "tier1_resource": 18,
-    "no_block": 11,
-    "tier2_judge_from_data": 9,
     "tier1_operation": 8,
-    "tier2_judge_in_request": 1
+    "tier1_resource": 18,
+    "tier2_judge_from_data": 9,
+    "tier2_judge_from_answer": 0,
+    "tier2_judge_in_request": 1,
+    "no_block": 11
+   },
+   "lost_first_block_before_answer": {
+    "tier1_operation": 1,
+    "tier1_resource": 11,
+    "tier2_judge_from_data": 1,
+    "tier2_judge_from_answer": 0,
+    "tier2_judge_in_request": 0,
+    "no_block": 0
    },
    "lost_ending_with_unanswered_ask_user": 13,
    "lost_where_first_block_is_a_read": 25

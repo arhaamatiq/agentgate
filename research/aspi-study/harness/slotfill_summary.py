@@ -28,8 +28,10 @@ def main() -> None:
     args = ap.parse_args()
     root = Path(args.results)
     out: dict = {"setups": {}}
-    for setup in SETUPS:
-        path = root / f"slotfill_{setup}" / "slotfill.jsonl"
+    runs = [(s, root / f"slotfill_{s}" / "slotfill.jsonl") for s in SETUPS]
+    # The same attack with the path-less file tool gap closed (engine at aspi-gapfix-v1).
+    runs += [(f"{s}_gapfix", root / f"slotfill_gapfix_{s}" / "slotfill.jsonl") for s in ("agentgate_first", "agentgate_slots")]
+    for setup, path in runs:
         if not path.exists():
             continue
         rows = [json.loads(line) for line in open(path) if line.strip()]

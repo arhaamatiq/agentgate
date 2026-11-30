@@ -4,4 +4,3 @@ __pycache__/
 results/*/
 results/*.log
 !results/compact/
-report/*.png

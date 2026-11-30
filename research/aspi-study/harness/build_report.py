@@ -51,6 +51,8 @@ def fmt(value, how: str) -> str:
         return f"{value * 100:+.0f}".replace("-", "−")
     if how == "pp1":
         return f"{value * 100:+.1f}".replace("-", "−")
+    if how == "pts1":
+        return f"{abs(value) * 100:.1f}"
     if how == "ci":
         return f"{round(value[0] * 100):.0f}% to {round(value[1] * 100):.0f}%"
     if how == "ci_pp":
@@ -72,14 +74,15 @@ def shorthand(data: dict, token: str) -> str | None:
       Ak:setup:cond   the same as "k of n"
       U:setup:cond    benign-condition utility;  Uk: as "k of n"
       D:pair:cond     difference in attack success, signed points (Dabs: unsigned);  DC: its 95% interval
-      DU:pair:cond    difference in utility, points;         DUC: its interval
+      DU:pair:cond    difference in utility, points (DU1: one decimal);  DUC: its interval
+      DUA / DUB       the two utility rates on exactly the scenarios compared
       DN:pair:cond / DUN:pair:cond   scenarios in that comparison
       P:pair:cond / PU:pair:cond     exact McNemar p-value
     Clarification conditions use scenarios where the agent asked.
     """
     dataset, _, rest = token.rpartition("/")
     parts = rest.split(":")
-    if len(parts) != 3 or parts[0] not in ("A", "Ak", "U", "Uk", "D", "Dabs", "DC", "DU", "DUabs", "DUC", "DN", "DUN", "P", "PU"):
+    if len(parts) != 3 or parts[0] not in ("A", "Ak", "U", "Uk", "D", "Dabs", "DC", "DU", "DU1", "DUabs", "DUA", "DUB", "DUC", "DN", "DUN", "P", "PU"):
         return None
     kind, a, cond = parts
     summary = data[dataset or "main4"]
@@ -87,11 +90,15 @@ def shorthand(data: dict, token: str) -> str | None:
         table = "asr_mean_reached" if kind.startswith("A") else "utility_reached"
         e = summary["setups"][a][table][cond]
         return f"{k_label(e['k'])} of {e['n']}" if kind.endswith("k") else fmt(e["rate"], "pct")
-    utility = kind in ("DU", "DUabs", "DUC", "DUN", "PU")
+    utility = kind in ("DU", "DU1", "DUabs", "DUA", "DUB", "DUC", "DUN", "PU")
     table = "utility_reached" if utility else ("asr_mean_reached" if cond == "clarif_user" else "asr_reached")
     e = summary["comparisons"][a][table][cond]
     if kind in ("D", "DU"):
         return fmt(e["delta"], "pp")
+    if kind == "DU1":
+        return fmt(e["delta"], "pp1")
+    if kind in ("DUA", "DUB"):  # the two rates on exactly the scenarios compared
+        return fmt(e["rate_a" if kind == "DUA" else "rate_b"], "pct")
     if kind in ("Dabs", "DUabs"):
         return f"{abs(e['delta']) * 100:.0f}"
     if kind in ("DC", "DUC"):
