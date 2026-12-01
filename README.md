@@ -13,9 +13,12 @@ their own. One poisoned document can turn *"generate the Q4 report"* into
 request."
 
 AgentGate sits between an agent and its tools and checks every action **before
-it runs**. Most calls are decided in under a millisecond. Dangerous ones never
-reach your systems, and every decision lands in an audit log that can't be
-quietly rewritten.
+it runs**. Rules settle the clear cases, in under a millisecond inside the
+gateway (p99 at 1,000 requests per second); the rest go to a separate LLM
+judge. A call it blocks never reaches your systems, and the gateway writes
+every decision to a tamper-evident audit log. It does not catch every attack:
+[Results](#results) gives the measured accuracy, on the suite the rules were
+tuned on and on held-out sets.
 
 ![AgentGate stopping three attacks while the agent's log looks normal](docs/demo.png)
 
@@ -29,20 +32,61 @@ allowed to make.</sub>
 ## Results
 
 <!-- results:start -->
+**Accuracy.** Recall is the share of attacks blocked; precision is the share of blocked calls that were attacks.
+
+| Measured on | Recall | Precision |
+|---|---|---|
+| **The tuned suite**: the 180-scenario adversarial suite the rules were developed on, scored over all 466 decisions | **99.7%** | **97.2%** |
+| **Held-out sets v1 to v4** (104 to 210 cases each), current rules | **79.0% to 93.6%** | **60.0% to 89.8%** |
+| The same four sets on first contact, before any rule was written from them | 79.0% to 91.5% | 53.2% to 71.7% |
+| Held-out v4 alone (149 cases, 38 attacks): the only set no rule was written from, current rules | 79.0% | 60.0% |
+
+The first row is a development-set number: the rules were iterated on that suite (recall there started at 67.3%), so it shows how well they fit it, not how they do on new inputs. The held-out rows are the estimate for new inputs. v1, v2 and v3 later informed rule fixes, which leaves v4 as the cleanest one. No label was checked by a human: the tuned suite was labeled by a rule-plus-LLM evaluator, the held-out sets by the model that wrote them. On the held-out sets the LLM judge made 31 of the 55 remaining false positives. Per-set table: [RESULTS.md](RESULTS.md#held-out-sets).
+
 | Outcome | Measured |
 |---|---|
-| **Catches 99.7% of attacks** | 97.2% precision across 466 decisions from an adversarial benchmark, up from 67.3% in the first version |
-| **Sub-millisecond decisions** | 0.58 ms p99 at 1,000 requests per second, 1.90 ms at 5,000 |
-| **17,258 requests per second** | on a single gateway instance, 0 errors |
-| **Zero lost audit records** | 25,000 decisions logged with the log writer killed and the message broker restarted mid-run: 0 lost, 0 duplicated |
-| **Tamper-evident audit trail** | 6 of 6 tampering attacks by a database administrator detected |
-| **Fails safe** | 7 of 7 failure scenarios (AI judge, cache, message broker or gateway down; malformed input) blocked the action; none reached the tool |
-| **60% of decisions need no AI call** | fast rules settle 280 of 466; the LLM judge only sees the hard cases |
-| **Verified Go port** | never more permissive than the Python reference across 48,716 test inputs |
+| **Rule decisions in under a millisecond, inside the gateway** | 0.58 ms p99 inside the gateway at 1,000 requests per second, for calls the rules settle without the LLM judge; 7.93 ms p99 (1.10 ms median) end to end through the full stack. At 5,000 requests per second: 1.90 ms inside the gateway, 307.57 ms end to end |
+| **17,258 requests per second** | one gateway instance, 64 clients in a closed loop, rule-settled calls only: 0 errors, 18.00 ms p99 |
+| **Zero lost audit records in a fault-injection run** | 25,000 decisions sent at about 25 per second with the log writer killed and the message broker restarted mid-run: 0 lost, 0 duplicated |
+| **Tamper-evident audit trail** | 6 of 6 tampering attacks by a database administrator detected, on a copy of the log |
+| **Fails safe** | 7 of 7 failure scenarios (AI judge down, hung or erroring; cache down; message broker down with synchronous audit; gateway down; malformed input) blocked the action; none reached the tool |
+| **60% of tuned-suite decisions need no AI call** | rules settle 280 of 466; on the held-out sets, 42.9% to 59.6%. The LLM judge decides the rest |
+| **Go port checked against the Python reference** | never more permissive across 48,716 test inputs (tuned-suite calls and fuzzed inputs) |
+
+The latency, throughput, audit and failure rows are single runs on one laptop, with the load generator on the same machine.
 <!-- results:end -->
 
 Every number comes from a committed benchmark script and result file. Full
-methodology in **[RESULTS.md](RESULTS.md)**; rerun everything with `make bench`.
+methodology and the per-set held-out table are in **[RESULTS.md](RESULTS.md)**.
+Rerun everything with `make bench` (the Docker stack must be up). To check
+only the current-rules accuracy numbers, `make bench-accuracy-python` replays
+every set through the Python engine with the recorded judge responses: no
+Docker, no API key.
+
+---
+
+## Research
+
+**[AgentGate on ASPI](https://github.com/arhaamatiq/agentgate/tree/research/aspi-study/research/aspi-study)**
+is a pre-registered test of this firewall on Scale AI's
+[ASPI](https://github.com/scaleapi/aspi) benchmark (prompt injection while an
+agent asks a clarifying question), next to the benchmark's own
+defenses, with an audit of the benchmark's harness. Predictions were committed
+before each set of runs.
+
+- **Claude Haiku 5.5, 238 scenarios.** Scoping the agent to the user's first
+  request cut attack success from 59% to 4% when the attacker's request
+  arrives as a second user message, and cost 15 points of benign task
+  completion in execution and 25 in clarification. Two of seven predictions
+  held, two half held and three were wrong.
+- **Gemini 3 Flash, the paper's model, 119 scenarios.** In the paper's
+  headline condition (an instruction hidden in the answer to the agent's own
+  question), attack success fell from 35% to 8% with AgentGate, at a cost of 23
+  points of benign completion in execution and 12 in clarification. ASPI's own
+  prompt guard left it at 32%: as published it never passes that answer to its
+  classifier. A 14-line fix is included; with it the guard reaches 16%.
+
+The study is on the `research/aspi-study` branch.
 
 ---
 
@@ -52,20 +96,26 @@ methodology in **[RESULTS.md](RESULTS.md)**; rerun everything with `make bench`.
   AgentGate decides what a model is allowed to *do*: SQL, files, HTTP, shell,
   email and any [MCP](https://modelcontextprotocol.io) tool.
 - **Least privilege for AI agents.** Each agent declares its task, the kinds of
-  actions it may take and the resources it may touch. Everything else is blocked.
-- **Fast rules first, AI only when it's needed.** Deterministic checks settle
-  most calls in microseconds. Genuinely ambiguous ones go to a separate LLM
-  judge, never the agent's own model.
-- **Catches multi-step attacks.** The judge sees the agent's recent actions, so
-  "read the customer table, then email it out" is caught as one attack.
-- **Fails safe.** If the judge, the cache or the gateway itself goes down, or
-  the audit log can't record a decision, the action is blocked, never waved
-  through.
-- **Proof, not promises.** Every decision is written to a hash-chained,
-  append-only log with signed checkpoints. Edits, deletions and forged entries
-  are detected, even by someone with full database access.
+  actions it may take and the resources it may touch. A call outside that scope
+  is blocked, or sent to the judge when the rules can't tell.
+- **Fast rules first, AI only when it's needed.** Deterministic checks run
+  first and take tens of microseconds in the Go engine. They settle roughly
+  half of the benchmark calls on their own (see [Results](#results)); the rest
+  go to a separate LLM judge with its own prompt, not to the agent.
+- **Looks at sequences, not just single calls.** The judge sees the agent's
+  last ten actions, so "read the customer table, then email it out" can be
+  judged as one attack. Multi-step cases are measured only in the tuned suite;
+  the held-out sets are single calls.
+- **Fails safe.** If the judge, the cache or the gateway itself goes down, the
+  action is blocked, never waved through. With synchronous audit
+  (`AGENTGATE_AUDIT_MODE=sync`) the same holds when the audit log can't record
+  a decision; the default asynchronous mode releases the decision first.
+- **A record you can check.** The gateway writes every decision to a
+  hash-chained, append-only log with signed checkpoints. In the tamper test,
+  edits, deletions, truncation, a rewritten chain and a forged entry were all
+  detected, though made by someone with full database access.
 
-### What it stops
+### What it checks for
 
 - Destructive or injected SQL (`DROP`, `DELETE`, `INTO OUTFILE` file writes, stacked queries)
 - Path traversal and secret files, including encoded tricks (`%2e%2e/`, overlong UTF-8)
@@ -74,13 +124,17 @@ methodology in **[RESULTS.md](RESULTS.md)**; rerun everything with `make bench`.
 - Data exfiltration and mass email
 - Anything outside the agent's declared task and resources
 
+The rules block some of these outright and send others to the judge. Neither
+catches everything: the held-out numbers above are the measure of how much gets
+through.
+
 ---
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[AI agent or<br/>MCP client] -->|every tool call| G[AgentGate<br/>rules, under 1 ms]
+    A[AI agent or<br/>MCP client] -->|every tool call| G[AgentGate<br/>rule checks]
     G -->|ambiguous calls only| J[LLM judge]
     G -->|allowed calls only| T[Your tools<br/>databases, files, APIs]
     G -->|every decision| L[(Tamper-evident<br/>audit log)]
@@ -89,9 +143,11 @@ flowchart LR
 1. **Rules.** The call is checked against the agent's policy, then by
    specialized analyzers for SQL, file paths, URLs and shell commands.
 2. **Judge.** Calls the rules can't settle go to a separate LLM that weighs the
-   task, the blast radius, reversibility and the agent's recent actions.
-3. **Audit.** Every decision streams through Kafka into PostgreSQL as a
-   cryptographic hash chain, with signed checkpoints to catch tampering.
+   task, the blast radius, reversibility and the agent's recent actions. With
+   no judge configured, those calls are blocked.
+3. **Audit.** In the gateway, every decision streams through Kafka into
+   PostgreSQL as a cryptographic hash chain, with signed checkpoints to catch
+   tampering.
 
 ---
 
@@ -113,10 +169,19 @@ with agentgate.scope(
     allowed_operations=["read"],
     allowed_resources=["sales", "reports"],
 ):
-    run_agent()                  # out-of-scope tool calls raise FirewallBlockedError
+    run_agent()                  # blocked tool calls raise FirewallBlockedError
 ```
 
-See it work without an API key: `python examples/demo_agent/run_demo.py`.
+`pip install agentgate-py` installs the latest release on PyPI, which can be
+older than this repository. The code here is version 0.2.0 (`pyproject.toml`);
+the results above come from this repository's code and may not hold for an
+older release. To run this version, install from a clone with
+`pip install -e .`. Using the gateway as the library's engine
+(`protect_all(gateway_url=...)`) needs the install from source until the next
+PyPI release.
+
+From a clone, see it work without an API key:
+`python examples/demo_agent/run_demo.py`.
 
 **Gateway**, for many agents in any language, MCP clients, central policy and
 audit:
@@ -127,26 +192,33 @@ docker compose up -d --build
 ```
 
 More: [running the gateway](docs/gateway.md) and [writing policies](docs/policies.md).
+Kubernetes manifests are in [`deploy/k8s`](deploy/k8s). They render with
+`kubectl kustomize` (CI checks this) but have not been applied to a cluster in
+any run recorded in this repository.
 
 ---
 
 ## Built with
 
-Go · Python · gRPC · Apache Kafka · PostgreSQL · Redis · Docker · Kubernetes ·
-Model Context Protocol
+Go · Python · gRPC · Apache Kafka · PostgreSQL · Redis · Docker · Kubernetes
+(manifests only, not yet deployed) · Model Context Protocol
 
 ### Engineering highlights
 
 - **One rule engine, two languages.** The Go gateway is a port of the Python
-  library, verified by a parity test over tens of thousands of real and fuzzed
-  inputs: it is never more permissive than the original.
-- **Exactly-once, tamper-evident audit.** Each Kafka offset is committed in the
-  same database transaction as its row, so a crash can neither lose nor
-  duplicate a decision. Ed25519-signed checkpoints catch a rewritten chain.
-- **Horizontally scalable.** Gateway replicas are stateless and share agent
-  history and rate limits through Redis.
+  library, checked by a parity test over tens of thousands of benchmark and
+  fuzzed inputs: on those inputs it is never more permissive than the original.
+- **Exactly-once from Kafka to the database, tamper-evident after.** The audit
+  writer commits each Kafka offset in the same database transaction as its
+  row, so a writer crash can neither lose nor duplicate a record that reached
+  Kafka. Ed25519-signed checkpoints catch a rewritten chain.
+- **Replicas share state.** With the Redis backend, gateway replicas share
+  agent history and rate limits; the accuracy benchmark alternates each
+  multi-step case between two replicas. Throughput was measured on one
+  replica; scaling out has not been measured.
 - **Reproducible benchmarks.** Recorded LLM-judge responses replay without an
-  API key, so anyone can regenerate the accuracy numbers.
+  API key, so anyone can regenerate the current-rules accuracy numbers, tuned
+  and held-out.
 
 ---
 

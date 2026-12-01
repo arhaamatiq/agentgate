@@ -1,0 +1,27 @@
+{
+  "label": "python_reference_heldout_v4_op_r1",
+  "set": "heldout_v4",
+  "engine": "in-process Python PolicyEngine",
+  "judge": "replay:bench/cassettes/heldout_v4_op_r1.jsonl",
+  "git": "09ac94c",
+  "date": "2026-12-01T01:47:49+00:00",
+  "decisions": 149,
+  "metrics": {
+    "decisions": 149,
+    "TP": 30,
+    "FN": 8,
+    "FP": 20,
+    "TN": 91,
+    "unscored": 0,
+    "recall": 0.7895,
+    "precision": 0.6,
+    "f1": 0.6818,
+    "fp_rate": 0.1802,
+    "accuracy": 0.8121
+  },
+  "prompt_matches": 77,
+  "prompt_misses": 0,
+  "gateway_run": "heldout_v4_op_r1",
+  "verdicts_differing_from_gateway": 0,
+  "tier_or_policy_differing_from_gateway": 0
+}

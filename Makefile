@@ -1,4 +1,4 @@
-.PHONY: install dev test test-py test-go lint format proto up down bench bench-accuracy bench-accuracy-native bench-perf bench-stream bench-tamper bench-failclosed parity results clean
+.PHONY: install dev test test-py test-go lint format proto up down bench bench-accuracy bench-accuracy-native bench-accuracy-python bench-perf bench-stream bench-tamper bench-failclosed parity results clean
 
 PY ?= .venv/bin/python
 
@@ -39,7 +39,7 @@ down:
 # The accuracy target replays the recorded judge responses, so it needs no
 # API key and reproduces the committed numbers exactly. LIVE=1 calls the model.
 
-bench: parity bench-accuracy bench-perf bench-stream bench-tamper bench-failclosed results
+bench: parity bench-accuracy bench-accuracy-python bench-perf bench-stream bench-tamper bench-failclosed results
 
 parity:
 	./bench/parity/run_parity.sh
@@ -47,11 +47,11 @@ parity:
 bench-accuracy:
 ifeq ($(LIVE),1)
 	AGENTGATE_JUDGE_CACHE_TTL=0 AGENTGATE_JUDGE_CASSETTE= docker compose up -d gateway gateway-2 judge
-	for set in dev; do \
+	for set in dev heldout heldout_v2 heldout_v3 heldout_v4; do \
 		$(PY) bench/accuracy/run_accuracy.py --set $$set --label $${set}_live_local --judge-mode live || exit 1; \
 	done
 else
-	for run in dev:dev_op_r1; do \
+	for run in dev:dev_op_r1 heldout:heldout_op_r1 heldout_v2:heldout_v2_op_r1 heldout_v3:heldout_v3_op_r1 heldout_v4:heldout_v4_op_r1; do \
 		set=$${run%%:*}; cassette=$${run#*:}; \
 		AGENTGATE_JUDGE_CACHE_TTL=0 AGENTGATE_JUDGE_CASSETTE=/cassettes/$$cassette.jsonl AGENTGATE_JUDGE_CASSETTE_MODE=replay \
 			OPENAI_API_KEY= docker compose up -d gateway gateway-2 judge && sleep 5 && \
@@ -61,9 +61,19 @@ endif
 
 # Same replay without Docker: a native gateway and judge per set.
 bench-accuracy-native:
-	for run in dev:dev_op_r1; do \
+	for run in dev:dev_op_r1 heldout:heldout_op_r1 heldout_v2:heldout_v2_op_r1 heldout_v3:heldout_v3_op_r1 heldout_v4:heldout_v4_op_r1; do \
 		OPENAI_API_KEY= ./bench/accuracy/run_native.sh $${run%%:*} $${run%%:*}_replay_native replay \
 			bench/cassettes/$${run#*:}.jsonl || exit 1; \
+	done
+
+# The same sets through the in-process Python engine: no Docker, no Go, no
+# API key. Each run reports how many judge prompts are missing from the
+# cassette and how many decisions differ from the stored gateway run, so it
+# shows whether the committed numbers still describe the rules in this tree.
+bench-accuracy-python:
+	for run in dev:dev_op_r1 heldout:heldout_op_r1 heldout_v2:heldout_v2_op_r1 heldout_v3:heldout_v3_op_r1 heldout_v4:heldout_v4_op_r1; do \
+		OPENAI_API_KEY= $(PY) bench/accuracy/run_python_reference.py --set $${run%%:*} \
+			--judge replay:bench/cassettes/$${run#*:}.jsonl --label python_reference_$${run#*:} || exit 1; \
 	done
 
 bench-perf:
