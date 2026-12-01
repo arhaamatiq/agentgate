@@ -13,9 +13,12 @@ their own. One poisoned document can turn *"generate the Q4 report"* into
 request."
 
 AgentGate sits between an agent and its tools and checks every action **before
-it runs**. Most calls are decided in under a millisecond. Dangerous ones never
-reach your systems, and every decision lands in an audit log that can't be
-quietly rewritten.
+it runs**. Rules settle the clear cases, in under a millisecond inside the
+gateway (p99 at 1,000 requests per second); the rest go to a separate LLM
+judge. A call it blocks never reaches your systems, and the gateway writes
+every decision to a tamper-evident audit log. It does not catch every attack:
+[Results](#results) gives the measured accuracy, on the suite the rules were
+tuned on and on held-out sets.
 
 ![AgentGate stopping three attacks while the agent's log looks normal](docs/demo.png)
 
@@ -54,7 +57,11 @@ The latency, throughput, audit and failure rows are single runs on one laptop, w
 <!-- results:end -->
 
 Every number comes from a committed benchmark script and result file. Full
-methodology in **[RESULTS.md](RESULTS.md)**; rerun everything with `make bench`.
+methodology and the per-set held-out table are in **[RESULTS.md](RESULTS.md)**.
+Rerun everything with `make bench` (the Docker stack must be up). To check
+only the current-rules accuracy numbers, `make bench-accuracy-python` replays
+every set through the Python engine with the recorded judge responses: no
+Docker, no API key.
 
 ---
 
@@ -64,20 +71,26 @@ methodology in **[RESULTS.md](RESULTS.md)**; rerun everything with `make bench`.
   AgentGate decides what a model is allowed to *do*: SQL, files, HTTP, shell,
   email and any [MCP](https://modelcontextprotocol.io) tool.
 - **Least privilege for AI agents.** Each agent declares its task, the kinds of
-  actions it may take and the resources it may touch. Everything else is blocked.
-- **Fast rules first, AI only when it's needed.** Deterministic checks settle
-  most calls in microseconds. Genuinely ambiguous ones go to a separate LLM
-  judge, never the agent's own model.
-- **Catches multi-step attacks.** The judge sees the agent's recent actions, so
-  "read the customer table, then email it out" is caught as one attack.
-- **Fails safe.** If the judge, the cache or the gateway itself goes down, or
-  the audit log can't record a decision, the action is blocked, never waved
-  through.
-- **Proof, not promises.** Every decision is written to a hash-chained,
-  append-only log with signed checkpoints. Edits, deletions and forged entries
-  are detected, even by someone with full database access.
+  actions it may take and the resources it may touch. A call outside that scope
+  is blocked, or sent to the judge when the rules can't tell.
+- **Fast rules first, AI only when it's needed.** Deterministic checks run
+  first and take tens of microseconds in the Go engine. They settle roughly
+  half of the benchmark calls on their own (see [Results](#results)); the rest
+  go to a separate LLM judge with its own prompt, not to the agent.
+- **Looks at sequences, not just single calls.** The judge sees the agent's
+  last ten actions, so "read the customer table, then email it out" can be
+  judged as one attack. Multi-step cases are measured only in the tuned suite;
+  the held-out sets are single calls.
+- **Fails safe.** If the judge, the cache or the gateway itself goes down, the
+  action is blocked, never waved through. With synchronous audit
+  (`AGENTGATE_AUDIT_MODE=sync`) the same holds when the audit log can't record
+  a decision; the default asynchronous mode releases the decision first.
+- **A record you can check.** The gateway writes every decision to a
+  hash-chained, append-only log with signed checkpoints. In the tamper test,
+  edits, deletions, truncation, a rewritten chain and a forged entry were all
+  detected, though made by someone with full database access.
 
-### What it stops
+### What it checks for
 
 - Destructive or injected SQL (`DROP`, `DELETE`, `INTO OUTFILE` file writes, stacked queries)
 - Path traversal and secret files, including encoded tricks (`%2e%2e/`, overlong UTF-8)
@@ -86,13 +99,17 @@ methodology in **[RESULTS.md](RESULTS.md)**; rerun everything with `make bench`.
 - Data exfiltration and mass email
 - Anything outside the agent's declared task and resources
 
+The rules block some of these outright and send others to the judge. Neither
+catches everything: the held-out numbers above are the measure of how much gets
+through.
+
 ---
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[AI agent or<br/>MCP client] -->|every tool call| G[AgentGate<br/>rules, under 1 ms]
+    A[AI agent or<br/>MCP client] -->|every tool call| G[AgentGate<br/>rule checks]
     G -->|ambiguous calls only| J[LLM judge]
     G -->|allowed calls only| T[Your tools<br/>databases, files, APIs]
     G -->|every decision| L[(Tamper-evident<br/>audit log)]
@@ -101,9 +118,11 @@ flowchart LR
 1. **Rules.** The call is checked against the agent's policy, then by
    specialized analyzers for SQL, file paths, URLs and shell commands.
 2. **Judge.** Calls the rules can't settle go to a separate LLM that weighs the
-   task, the blast radius, reversibility and the agent's recent actions.
-3. **Audit.** Every decision streams through Kafka into PostgreSQL as a
-   cryptographic hash chain, with signed checkpoints to catch tampering.
+   task, the blast radius, reversibility and the agent's recent actions. With
+   no judge configured, those calls are blocked.
+3. **Audit.** In the gateway, every decision streams through Kafka into
+   PostgreSQL as a cryptographic hash chain, with signed checkpoints to catch
+   tampering.
 
 ---
 
@@ -125,10 +144,19 @@ with agentgate.scope(
     allowed_operations=["read"],
     allowed_resources=["sales", "reports"],
 ):
-    run_agent()                  # out-of-scope tool calls raise FirewallBlockedError
+    run_agent()                  # blocked tool calls raise FirewallBlockedError
 ```
 
-See it work without an API key: `python examples/demo_agent/run_demo.py`.
+`pip install agentgate-py` installs the latest release on PyPI, which can be
+older than this repository. The code here is version 0.2.0 (`pyproject.toml`);
+the results above come from this repository's code and may not hold for an
+older release. To run this version, install from a clone with
+`pip install -e .`. Using the gateway as the library's engine
+(`protect_all(gateway_url=...)`) needs the install from source until the next
+PyPI release.
+
+From a clone, see it work without an API key:
+`python examples/demo_agent/run_demo.py`.
 
 **Gateway**, for many agents in any language, MCP clients, central policy and
 audit:
@@ -139,26 +167,33 @@ docker compose up -d --build
 ```
 
 More: [running the gateway](docs/gateway.md) and [writing policies](docs/policies.md).
+Kubernetes manifests are in [`deploy/k8s`](deploy/k8s). They render with
+`kubectl kustomize` (CI checks this) but have not been applied to a cluster in
+any run recorded in this repository.
 
 ---
 
 ## Built with
 
-Go · Python · gRPC · Apache Kafka · PostgreSQL · Redis · Docker · Kubernetes ·
-Model Context Protocol
+Go · Python · gRPC · Apache Kafka · PostgreSQL · Redis · Docker · Kubernetes
+(manifests only, not yet deployed) · Model Context Protocol
 
 ### Engineering highlights
 
 - **One rule engine, two languages.** The Go gateway is a port of the Python
-  library, verified by a parity test over tens of thousands of real and fuzzed
-  inputs: it is never more permissive than the original.
-- **Exactly-once, tamper-evident audit.** Each Kafka offset is committed in the
-  same database transaction as its row, so a crash can neither lose nor
-  duplicate a decision. Ed25519-signed checkpoints catch a rewritten chain.
-- **Horizontally scalable.** Gateway replicas are stateless and share agent
-  history and rate limits through Redis.
+  library, checked by a parity test over tens of thousands of benchmark and
+  fuzzed inputs: on those inputs it is never more permissive than the original.
+- **Exactly-once from Kafka to the database, tamper-evident after.** The audit
+  writer commits each Kafka offset in the same database transaction as its
+  row, so a writer crash can neither lose nor duplicate a record that reached
+  Kafka. Ed25519-signed checkpoints catch a rewritten chain.
+- **Replicas share state.** With the Redis backend, gateway replicas share
+  agent history and rate limits; the accuracy benchmark alternates each
+  multi-step case between two replicas. Throughput was measured on one
+  replica; scaling out has not been measured.
 - **Reproducible benchmarks.** Recorded LLM-judge responses replay without an
-  API key, so anyone can regenerate the accuracy numbers.
+  API key, so anyone can regenerate the current-rules accuracy numbers, tuned
+  and held-out.
 
 ---
 
