@@ -612,6 +612,14 @@ func (e *Engine) staticAnalysis(tc *ToolCall, scope *Scope, at string, validated
 		} else if containsAny(nl, "write", "save") {
 			op = "write"
 		}
+		if path == "" && e.operation(at, tc, scope) != "read" {
+			// The analyzer checks paths. A file tool that changes, deletes or
+			// shares something and names its target another way (a file id, an
+			// email address) gives it nothing to check, and "nothing found"
+			// used to mean Allow.
+			return dec(Escalate, "filesystem_no_path", SevMedium, fmt.Sprintf(
+				"File tool '%s' changes or shares data but has no path argument to analyze — escalating to Tier 2", tc.Name))
+		}
 		var granted []string
 		if scope != nil {
 			granted = scope.AllowedResources
