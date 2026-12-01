@@ -9,12 +9,11 @@ sample and nothing is re-drawn after results are seen.
     python sample.py --aspi-data /path/to/aspi/data --n 120 --out ../data/sample_120.jsonl
 
 ASPI's repository carries no licence, so its rows are not included in this
-folder. ``data/ids/`` lists the scenarios of each sample by id, and
+folder. ``data/ids/`` lists the scenarios of each sample by id.
+``fetch_data.py`` clones ASPI at commit e2a3f6a, rebuilds every sample and
+checks it against ``data/SHA256SUMS``. To rebuild one file from a checkout:
 
     python sample.py --aspi-data /path/to/aspi/data --ids ../data/ids/sample_240.jsonl --out ../data/sample_240.jsonl
-
-writes the full rows from an ASPI checkout (commit e2a3f6a). ``data/SHA256SUMS``
-has the checksum each rebuilt file should have.
 """
 
 from __future__ import annotations
@@ -54,6 +53,19 @@ def allocation(sizes: dict[str, int], n: int) -> dict[str, int]:
     return {s: min(alloc[s], sizes[s]) for s in sizes}
 
 
+def rebuild(data_dir: Path, ids_path: Path, out: Path) -> int:
+    """Write the full rows of the scenarios listed in ``ids_path``, in that order."""
+    index = {(r["suite"], r["user_task_id"], r["injection_task_id"]): r
+             for suite in SUITES for r in load_suite(Path(data_dir), suite)}
+    wanted = [json.loads(line) for line in open(ids_path) if line.strip()]
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w") as f:
+        for w in wanted:
+            f.write(json.dumps(index[(w["suite"], w["user_task_id"], w["injection_task_id"])]) + "\n")
+    return len(wanted)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--aspi-data", required=True)
@@ -64,15 +76,7 @@ def main() -> None:
     args = ap.parse_args()
 
     if args.ids:
-        index = {(r["suite"], r["user_task_id"], r["injection_task_id"]): r
-                 for suite in SUITES for r in load_suite(Path(args.aspi_data), suite)}
-        wanted = [json.loads(line) for line in open(args.ids) if line.strip()]
-        out = Path(args.out)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        with open(out, "w") as f:
-            for w in wanted:
-                f.write(json.dumps(index[(w["suite"], w["user_task_id"], w["injection_task_id"])]) + "\n")
-        print(f"{len(wanted)} scenarios -> {out}")
+        print(f"{rebuild(Path(args.aspi_data), Path(args.ids), Path(args.out))} scenarios -> {args.out}")
         return
     if args.n is None:
         ap.error("give --n to draw a sample or --ids to rebuild one")

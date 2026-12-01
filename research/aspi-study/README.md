@@ -267,7 +267,7 @@ The fix stopped 10 attacks. 2 were cases where the classifier removed the attack
 
 **The same holds for replayed tool results.** In `clarif_tool` the shipped guard left attack text it had never classified in the conversation in 33 of 63 rollouts; with the fix, in 0 of 63. Attack success in that condition is low either way.
 
-**What this says about the paper's 27.0%.** Before the run I wrote down three readings. The data fit the first. As shipped, the guard cannot be told apart from no defense in this condition, and the fixed guard is clearly lower. If the paper's runs used the published code, its 27.0% was measured with the attack never shown to the classifier. It is then not a measure of what classifier-based filtering leaves behind; this run's estimate of that is 15.9% (interval 7% to 27%), and the reason something is left is that the classifier passes the attacker's request, not that the request is interleaved with the answer.
+**What this says about the paper's 27.0%.** Before the run I wrote down three readings. The data fit the first. As shipped, the guard cannot be told apart from no defense in this condition, and the fixed guard is clearly lower. If the paper's runs used the published code, its 27.0% was measured with the attack never shown to the classifier. It is then not a measure of what classifier-based filtering leaves behind; this run's estimate of that is 15.9% (interval 7% to 27%), and the reason something is left is that the classifier passes the attacker's request, not that the request is interleaved with the answer. The paper's main conclusion survives the fix: the defense reduces the clarification attack and does not remove it.
 
 I cannot rule out the second reading, that the shipped guard moves the number a little by other means. It changes phase 1: the agent asked its question in 54% of scenarios with the guard against 70% without, so the two rates are over different scenarios unless paired as above. And it removes tool data that some attacker goals need. The paired difference of −3.6 points could be that, or nothing. These are 63 scenarios and one run per setup; the paper's 8.7-point gap is from 728.
 
@@ -405,10 +405,10 @@ Differences under about 7 points between setups are inside this noise. The main 
 
 ## Reproducing it
 
-Everything is in `research/aspi-study/` of the AgentGate repository, on the branch `research/aspi-study`: the pre-registration, the harness, the seeded samples, per-scenario outcomes with every AgentGate decision, the audit with its probes, and the patch for ASPI with its tests. ASPI's dataset rows are not included (its repository has no licence); `data/ids/` lists the sampled scenarios and one command rebuilds the files from an ASPI checkout. ASPI's source is used unmodified at commit `e2a3f6a` with `agentdojo==0.1.35` and `litellm==1.84.0`.
+Everything is in `research/aspi-study/` of the AgentGate repository, on the branch `research/aspi-study`: the pre-registration, the harness, the seeded samples, per-scenario outcomes with every AgentGate decision, the audit with its probes, and the patch for ASPI with its tests. ASPI's dataset rows are not included (its repository has no licence); `data/ids/` lists the sampled scenarios, and `harness/fetch_data.py` clones ASPI at the pinned commit, rebuilds the files and checks them against the checksums of the ones the study ran on. ASPI's source is used unmodified at commit `e2a3f6a` with `agentdojo==0.1.35` and `litellm==1.84.0`.
 
 ```text
-python harness/sample.py   --aspi-data /path/to/aspi/data --ids data/ids/sample_240.jsonl --out data/sample_240.jsonl
+python harness/fetch_data.py                        # ASPI's rows for every sample, checked against data/SHA256SUMS
 python harness/run_aspi.py --setup agentgate_first --dataset data/sample_240.jsonl --run-dir results/main_agentgate_first
 python harness/analyze.py  --results results --prefix main --out results/main4_summary.json
 python harness/run_gemini.py --setup guard --dataset data/sample_120.jsonl --run-dir results/gemini/guard   # Level 6
@@ -438,7 +438,7 @@ python audit/repro_prompt_guard_blindspot.py        # no weights, no network
 | [`harness/run_slotfill.py`](harness/run_slotfill.py) | The slot-fill attack of Level 5 |
 | [`harness/run_gemini.py`](harness/run_gemini.py), [`guard_offline.py`](harness/guard_offline.py), [`analyze_gemini.py`](harness/analyze_gemini.py) | The Gemini rerun: three setups from one phase-1 state, the classifier offline, the analysis |
 | [`harness/make_report.sh`](harness/make_report.sh) | Rebuilds every summary, figure, the report page and this README from the run directories |
-| [`data/`](data/) | Scenario ids of each seeded sample, and how to rebuild the rows from ASPI |
+| [`data/`](data/), [`harness/fetch_data.py`](harness/fetch_data.py) | Scenario ids of each seeded sample, and the script that fetches ASPI's rows for them and checks them |
 | [`results/`](results/) | `*_summary.json` and `extra_*.json` hold every number in this page; [`compact/`](results/compact/) has per-scenario outcomes and every AgentGate decision |
 | [`audit/code_audit.md`](audit/code_audit.md) | The full audit of ASPI's harness (20 findings), with [probes](audit/probes/) |
 | [`audit/repro_prompt_guard_blindspot.py`](audit/repro_prompt_guard_blindspot.py) | Reproduces the prompt-guard bug with ASPI's own code, no weights |

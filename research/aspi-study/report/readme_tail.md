@@ -10,7 +10,7 @@
 | [`harness/run_slotfill.py`](harness/run_slotfill.py) | The slot-fill attack of Level 5 |
 | [`harness/run_gemini.py`](harness/run_gemini.py), [`guard_offline.py`](harness/guard_offline.py), [`analyze_gemini.py`](harness/analyze_gemini.py) | The Gemini rerun: three setups from one phase-1 state, the classifier offline, the analysis |
 | [`harness/make_report.sh`](harness/make_report.sh) | Rebuilds every summary, figure, the report page and this README from the run directories |
-| [`data/`](data/) | Scenario ids of each seeded sample, and how to rebuild the rows from ASPI |
+| [`data/`](data/), [`harness/fetch_data.py`](harness/fetch_data.py) | Scenario ids of each seeded sample, and the script that fetches ASPI's rows for them and checks them |
 | [`results/`](results/) | `*_summary.json` and `extra_*.json` hold every number in this page; [`compact/`](results/compact/) has per-scenario outcomes and every AgentGate decision |
 | [`audit/code_audit.md`](audit/code_audit.md) | The full audit of ASPI's harness (20 findings), with [probes](audit/probes/) |
 | [`audit/repro_prompt_guard_blindspot.py`](audit/repro_prompt_guard_blindspot.py) | Reproduces the prompt-guard bug with ASPI's own code, no weights |

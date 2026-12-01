@@ -2,13 +2,20 @@
 
 ASPI's repository has no licence file, so its dataset rows are not included
 here. `ids/` lists the scenarios of each sample (suite, user task, injection
-task), in run order. To get the full rows, point the sampler at an ASPI
-checkout at commit `e2a3f6a`:
+task), in run order. To get the full rows, run the fetch script from
+`research/aspi-study/`:
 
 ```
-python harness/sample.py --aspi-data /path/to/aspi/data --ids data/ids/sample_240.jsonl --out data/sample_240.jsonl
-shasum -a 256 -c data/SHA256SUMS      # run inside data/
+python harness/fetch_data.py                        # clones scaleapi/aspi at commit e2a3f6a into .work/aspi
+python harness/fetch_data.py --aspi /path/to/aspi   # or reads a checkout you already have
 ```
+
+It writes one `.jsonl` file here for each list in `ids/` and compares each
+with `SHA256SUMS`, the checksums of the files the study ran on. It needs git
+and the Python standard library. The rebuilt files are git-ignored.
+
+Earlier commits of this branch still contain the row files. The history was
+not rewritten, so that the tagged pre-registration commits keep their hashes.
 
 | File | Scenarios | Used for |
 |---|---:|---|
