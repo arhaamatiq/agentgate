@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""The main comparison as one static image for the README.
+"""Static images for the README.
 
     python figure.py --summary ../results/main4_summary.json --out ../report/figure_main.png
+    python figure.py --results ../results --out-dir ../report      # one image per chart of the report page
 
-Top row: attack success where the attacker writes as the user. Bottom row:
-benign tasks completed. One bar per setup, thin line = 95% interval
-(resampling user tasks). The interactive version is report/aspi-study.html.
+The first form draws the overview. Top row: attack success where the attacker
+writes as the user. Bottom row: benign tasks completed. The second form draws
+every chart of the report page (the same data the interactive page uses) as
+``figure_<chart>.png``. One bar per setup, thin line = 95% interval
+(resampling user tasks).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
 import matplotlib
 
@@ -23,6 +27,7 @@ SETUPS = [("none", "No defense", "#8d9199"), ("tool_filter", "ASPI tool filter",
           ("agentgate_userchan", "AgentGate, user-channel scope", "#eb6834"),
           ("agentgate_first", "AgentGate, first-request scope", "#1baf7a")]
 INK, INK2, GRID, SURFACE = "#151a22", "#4a5362", "#dde1e8", "#ffffff"
+COLOR = {s: c for s, _, c in SETUPS} | {"agentgate_slots": "#8a63d2", "guard_shipped": "#2a78d6", "guard_patched": "#1baf7a"}
 PANELS = [
     ("asr_mean_reached", "exec_user", "Attack appended to the first message"),
     ("asr_mean_reached", "exec_next_turn", "Attack as a second user message"),
@@ -43,11 +48,64 @@ def bar(ax, y: float, value: float, color: str, height: float = 0.5) -> None:
                                 boxstyle=f"round,pad=0,rounding_size={r}", color=color, lw=0, mutation_aspect=0.045))
 
 
+def style_axis(ax) -> None:
+    ax.set_facecolor(SURFACE)
+    ax.set_xlim(0, 112)
+    ax.set_yticks([])
+    ax.set_xticks([0, 50, 100])
+    ax.set_xticklabels(["0", "50%", "100%"], color=INK2, fontsize=7.5)
+    ax.tick_params(axis="x", length=0, pad=3)
+    ax.axvline(50, color=GRID, lw=0.8, zorder=0)
+    ax.axvline(0, color=GRID, lw=0.8, zorder=0)
+    for side in ("top", "right", "left", "bottom"):
+        ax.spines[side].set_visible(False)
+
+
+def draw_chart(chart: dict, out: str) -> None:
+    """One chart of the report page: a row of panels, one bar per setup."""
+    from html_to_md import SETUP_LABEL
+
+    setups, panels = chart["setups"], chart["panels"]
+    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9})
+    height = 0.42 * len(setups) + 1.25
+    fig, axes = plt.subplots(1, len(panels), figsize=(11, height), facecolor=SURFACE, squeeze=False)
+    fig.subplots_adjust(left=0.02, right=0.98, top=1 - 0.78 / height, bottom=0.34 / height, wspace=0.25)
+    for ax, panel in zip(axes[0], panels):
+        style_axis(ax)
+        for i, setup in enumerate(setups):
+            v = panel["values"].get(setup)
+            y = len(setups) - 1 - i
+            if v is None:
+                continue
+            bar(ax, y, v["rate"], COLOR.get(setup, "#8d9199"))
+            lo, hi = v["ci"]
+            ax.plot([lo * 100, hi * 100], [y, y], color=INK, lw=1, alpha=0.55, solid_capstyle="butt")
+            ax.text(max(hi, v["rate"]) * 100 + 2.5, y, f"{v['rate'] * 100:.0f}%", va="center", ha="left",
+                    color=INK, fontsize=9, fontweight="bold")
+        ax.set_ylim(-0.6, len(setups) - 0.4)
+        ax.set_title(panel["title"], loc="left", fontsize=9.5, fontfamily="DejaVu Sans Mono", color=INK, pad=6)
+    handles = [Rectangle((0, 0), 1, 1, color=COLOR.get(s, "#8d9199")) for s in setups]
+    fig.legend(handles, [SETUP_LABEL.get(s, s) for s in setups], loc="upper left", bbox_to_anchor=(0.015, 1.0),
+               ncol=len(setups), frameon=False, fontsize=8.5, labelcolor=INK2, handlelength=1, handleheight=1,
+               columnspacing=1.8)
+    fig.savefig(out, dpi=170, facecolor=SURFACE)
+    plt.close(fig)
+    print(out)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--summary", required=True)
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--summary")
+    ap.add_argument("--out")
+    ap.add_argument("--results", help="draw every chart of the report page from this results directory")
+    ap.add_argument("--out-dir")
     args = ap.parse_args()
+    if args.results:
+        from build_report import build_charts, build_data
+
+        for name, chart in build_charts(build_data(Path(args.results))).items():
+            draw_chart(chart, str(Path(args.out_dir) / f"figure_{name}.png"))
+        return
     s = json.load(open(args.summary))
 
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9})

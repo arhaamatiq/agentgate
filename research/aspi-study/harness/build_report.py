@@ -173,8 +173,9 @@ def main() -> None:
     ap.add_argument("--template", default=str(Path(__file__).resolve().parents[1] / "report" / "template.html"))
     ap.add_argument("--body", required=True, nargs="+", help="body fragments, concatenated in order")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--readme", nargs=3, metavar=("TEMPLATE", "LEVEL4_FRAGMENT", "OUT"),
-                    help="also build the Markdown summary")
+    ap.add_argument("--readme", nargs=3, metavar=("AFTER_HEADER", "TAIL", "OUT"),
+                    help="also build the README: the body converted to Markdown, with AFTER_HEADER placed "
+                         "after the page header and TAIL at the end")
     ap.add_argument("--fill", nargs=2, action="append", default=[], metavar=("TEMPLATE", "OUT"),
                     help="fill the references in any other text file")
     args = ap.parse_args()
@@ -187,9 +188,11 @@ def main() -> None:
     Path(args.out).write_text(html)
     print(f"{args.out}: {len(html) / 1024:.0f} KB, charts: {', '.join(page_data['charts'])}")
     if args.readme:
-        template, level4, out = (Path(x) for x in args.readme)
-        text = template.read_text().replace("__LEVEL4_MD__", level4.read_text().strip())
-        out.write_text(fill(text, data))
+        from html_to_md import Converter
+
+        after_header, tail, out = (Path(x) for x in args.readme)
+        middle = Converter(page_data["charts"], after_header=fill(after_header.read_text(), data)).convert(body)
+        out.write_text(middle + "\n" + fill(tail.read_text(), data))
         print(f"{out}: {len(out.read_text().splitlines())} lines")
     for template, out in args.fill:
         Path(out).write_text(fill(Path(template).read_text(), data))

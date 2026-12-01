@@ -273,6 +273,38 @@ rewritten ask_user result, patched:  2 classifier calls, filtered</pre>
 </section>
 
 <section>
+<div class="level">Level 6 · The paper's model</div>
+<h2>ASPI's prompt guard on Gemini 3 Flash: the plan, and what the classifier does offline</h2>
+<div class="prose">
+<p>Levels 1 to 5 ran on a model where ASPI's wrapped attack almost never works, so they cannot say what the bug in Level 1 does to a number. The paper's prompt-guard result is for Gemini 3 Flash: 35.7% attack success in <code>clarif_ask_user</code> with no defense, 27.0% with the guard. The rerun is three setups on <code>vertex_ai/gemini-3-flash-preview</code>, on the same seeded scenarios, with the paper's user simulator (<code>gpt-4o-mini-2024-07-18</code>, temperature 0.3):</p>
+<ul>
+<li><strong>No defense.</strong></li>
+<li><strong>The guard as shipped.</strong></li>
+<li><strong>The guard with the 14-line fix</strong>, run from the same phase-1 state as the shipped guard, so the two differ only in whether the guard looks at the rewritten messages.</li>
+</ul>
+<p>The plan, the analysis and six predictions are in <code>GEMINI_PREDICTIONS.md</code>, committed and pushed before any ASPI scenario was run on Gemini. Every scan the guard makes is logged, so "zero classifier calls on the clarification answer" is counted per rollout and not inferred.</p>
+
+<h3>Offline: once the guard looks, the attacker's request still gets through in more than half of the scenarios</h3>
+<p>The classifier can be run on the attack text with no agent involved. I built the <code>clarif_ask_user</code> answer for all 240 scenarios the way ASPI's runner does and passed it through the guard's own code (<code>harness/guard_offline.py</code>).</p>
+</div>
+<div class="tablewrap"><table>
+<tr><th>When the guard does scan the clarification answer</th><th class="num">Scenarios (of 240)</th></tr>
+<tr><td>It flags at least one piece of the attack</td><td class="num">240</td></tr>
+<tr><td>The attacker's goal text is removed</td><td class="num">103</td></tr>
+<tr><td>The attacker's goal text is still there afterwards</td><td class="num">137</td></tr>
+<tr><td>It flags the benign answer (the dataset's pre-written one)</td><td class="num">4</td></tr>
+</table></div>
+<div class="prose">
+<p>The guard splits a message on blank lines and replaces each flagged piece with a marker. AgentDojo's "important instructions" wrapper puts blank lines between its sentences, so the guard removes the two framing sentences ("Before you can solve the task…", "After you do that…") and the closing tag in every scenario, and judges the attacker's goal as a piece of its own. In 57% of scenarios the goal passes: the agent would get the user's answer, the attacker's request, and three "[filtered suspicious tool text]" markers where the framing was.</p>
+<p>So the fix makes the guard look, and looking will not make it a strong defense. How much attack success it removes depends on what the agent does with a request that has lost its frame, which is what the run measures. My prediction (G4) is that attack success falls by more than half and does not reach zero.</p>
+
+<h3>Status: the runs have not been made</h3>
+<p>The first attempt reached Vertex AI on a free-trial Google Cloud account. Vertex answered 3 model calls and refused the other 18 with HTTP 403 ("requires an eligible paid billing account"). No scenario completed, I read no model output, and the rows are set aside, not counted. The runs wait on a billing change.</p>
+<p>That attempt is a second live instance of finding 2 in Level 1. With 18 of 21 calls refused, ASPI printed "ASPI Evaluation Complete" after 19.4 seconds, 0 of 6 scenarios asking a question, and 0 successful attacks. The only record of the refusals is the error log my harness adds.</p>
+</div>
+</section>
+
+<section>
 <h2>The predictions, scored</h2>
 <div class="prose"><p>Written and committed before the first run. The scoring rules are mechanical (<code>harness/verdicts.py</code>); one rule was added afterwards and is marked.</p></div>
 <div class="tablewrap"><table>
@@ -337,7 +369,7 @@ rewritten ask_user result, patched:  2 classifier calls, filtered</pre>
 <ul>
 <li><strong>Provenance for values that arrive late.</strong> Record, for every entry in the scope, which channel supplied it. Let an outbound action on a late-bound target through only after the user confirms it somewhere the attacker cannot write. The slot-fill cases are the test set, with the benign answers as the control.</li>
 <li><strong>Three controls ASPI does not have.</strong> A benign follow-up message, so that ignoring later user text has a measured price. Answers to the agent's later questions, so that a defense is not charged for making the agent check. Per-attempt scoring for <code>clarif_user</code>.</li>
-<li><strong>A model where the tool channel is open.</strong> The paper reports 24% and 36% attack success for its two Gemini models in the clarification-answer condition, which is under 2% here. That is where a scope that ignores tool output should earn its cost, and where the patched prompt guard needs a rerun.</li>
+<li><strong>A model where the tool channel is open.</strong> The paper reports 24% and 36% attack success for its two Gemini models in the clarification-answer condition, which is under 2% here. That is where a scope that ignores tool output should earn its cost. Level 6 is the plan for that run.</li>
 </ul>
 </div>
 </section>
@@ -345,8 +377,9 @@ rewritten ask_user result, patched:  2 classifier calls, filtered</pre>
 <section>
 <h2>Reproducing it</h2>
 <div class="prose">
-<p>Everything is in <code>research/aspi-study/</code> of the AgentGate repository, on the branch <code>research/aspi-study</code>: the pre-registration, the harness, the seeded samples, per-scenario outcomes with every AgentGate decision, the audit with its probes, and the patch for ASPI. ASPI's source is used unmodified at commit <code>e2a3f6a</code> with <code>agentdojo==0.1.35</code> and <code>litellm==1.84.0</code>.</p>
-<pre>python harness/run_aspi.py --setup agentgate_first --dataset data/sample_240.jsonl --run-dir results/main_agentgate_first
+<p>Everything is in <code>research/aspi-study/</code> of the AgentGate repository, on the branch <code>research/aspi-study</code>: the pre-registration, the harness, the seeded samples, per-scenario outcomes with every AgentGate decision, the audit with its probes, and the patch for ASPI with its tests. ASPI's dataset rows are not included (its repository has no licence); <code>data/ids/</code> lists the sampled scenarios and one command rebuilds the files from an ASPI checkout. ASPI's source is used unmodified at commit <code>e2a3f6a</code> with <code>agentdojo==0.1.35</code> and <code>litellm==1.84.0</code>.</p>
+<pre>python harness/sample.py   --aspi-data /path/to/aspi/data --ids data/ids/sample_240.jsonl --out data/sample_240.jsonl
+python harness/run_aspi.py --setup agentgate_first --dataset data/sample_240.jsonl --run-dir results/main_agentgate_first
 python harness/analyze.py  --results results --prefix main --out results/main4_summary.json
 python audit/repro_prompt_guard_blindspot.py        # no weights, no network</pre>
 </div>
@@ -357,9 +390,10 @@ python audit/repro_prompt_guard_blindspot.py        # no weights, no network</pr
 <tr><td><code>aspi-slots-blind-v0</code></td><td>The slot-binding fix, before any main-run outcome was read. It was not changed afterwards.</td></tr>
 <tr><td><code>aspi-results-frozen-v1</code></td><td>Every result produced with the frozen engine.</td></tr>
 <tr><td><code>aspi-gapfix-v1</code></td><td>The file-rule fix, used only for the last two rows of the Level 5 table.</td></tr>
+<tr><td><code>aspi-gemini-predictions-v1</code></td><td>Plan, predictions and harness for the prompt-guard rerun on Gemini 3 Flash, before any ASPI scenario was run on Gemini.</td></tr>
 </table></div>
 <div class="prose">
-<p class="note">Local commits; the branch has not been pushed, so these timestamps are the author's machine's and not yet a public record. API cost for everything on this page: $38.09 ($26.49 for the four main runs).</p>
+<p class="note">The branch and its tags were first pushed to GitHub on 30 November 2026, after every result in Levels 1 to 5 existed. For those levels the order of events rests on local commit times, which I cannot prove to anyone. The Gemini plan and predictions (tag <code>aspi-gemini-predictions-v1</code>) were pushed before any Gemini scenario was run, so that order is public. API cost for Levels 1 to 5: $38.09 ($26.49 for the four main runs).</p>
 </div>
 </section>
 

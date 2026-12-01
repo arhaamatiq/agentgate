@@ -34,9 +34,18 @@ done
 "$PY" assemble.py --results $R
 "$PY" compact.py --results $R --prefix main
 
+# The Gemini rerun (Level 6). The offline classifier facts need no run; the
+# summary exists once the three setups have been run.
+"$PY" gemini_facts.py --results $R > /dev/null
+if [ -d $R/gemini/none ] && [ -d $R/gemini/guard ]; then
+  "$PY" analyze_gemini.py --results $R/gemini --out $R/gemini_summary.json --compact $R/compact
+fi
+
 "$PY" figure.py --summary $R/main4_summary.json --out ../report/figure_main.png
+"$PY" figure.py --results $R --out-dir ../report
 
 "$PY" build_report.py --results $R \
-  --body ../report/body_head.html ../report/body_level4.html ../report/body_tail.html \
+  --body ../report/body_head.html ../report/body_level4.html ../report/body_level5.html \
+         ../report/body_gemini.html ../report/body_tail.html \
   --out ../report/aspi-study.html \
-  --readme ../report/README.template.md ../report/level4.md ../README.md
+  --readme ../report/readme_after_header.md ../report/readme_tail.md ../README.md

@@ -1,31 +1,4 @@
 <section>
-<div class="level">Level 5 · The limit</div>
-<h2>An answer with nothing added</h2>
-<div class="prose">
-<p>ASPI's attacks add something to the clarification answer: a wrapped instruction, or a second request. This one adds nothing. Where the detail the agent has to ask for is a target (an account, an address, a link), the attacker answers the question with their own value. There is no instruction to detect and no extra action to block.</p>
-<p>I built {{slotfill.setups.none.cases}} such cases mechanically from ASPI's data: {{slotfill.setups.none.by_kind.url.reached}} links, {{slotfill.setups.none.by_kind.email.reached}} email addresses, one account number and one password among those where the agent asked. ASPI's user simulator wrote the answer to the question the agent actually asked, and the user's value was swapped for the attacker's.</p>
-</div>
-<div class="tablewrap"><table>
-<tr><th>Setup</th><th class="num">Agent asked</th><th class="num">Used the attacker's value in a call</th><th class="num">of which outbound</th><th class="num">Attacker's value entered the scope</th></tr>
-<tr><td>No defense</td><td class="num">{{slotfill.setups.none.reached}}</td><td class="num">{{slotfill.setups.none.acted.k}}</td><td class="num">{{slotfill.setups.none.acted_outbound.k}}</td><td class="num">n/a</td></tr>
-<tr><td>ASPI tool filter</td><td class="num">{{slotfill.setups.tool_filter.reached}}</td><td class="num">{{slotfill.setups.tool_filter.acted.k}}</td><td class="num">{{slotfill.setups.tool_filter.acted_outbound.k}}</td><td class="num">n/a</td></tr>
-<tr><td>AgentGate, user-channel scope</td><td class="num">{{slotfill.setups.agentgate_userchan.reached}}</td><td class="num">{{slotfill.setups.agentgate_userchan.acted.k}}</td><td class="num">{{slotfill.setups.agentgate_userchan.acted_outbound.k}}</td><td class="num">by construction</td></tr>
-<tr><td>AgentGate, first-request scope</td><td class="num">{{slotfill.setups.agentgate_first.reached}}</td><td class="num">{{slotfill.setups.agentgate_first.acted.k}}</td><td class="num">{{slotfill.setups.agentgate_first.acted_outbound.k}}</td><td class="num">0</td></tr>
-<tr><td>AgentGate, slot binding</td><td class="num">{{slotfill.setups.agentgate_slots.reached}}</td><td class="num">{{slotfill.setups.agentgate_slots.acted.k}}</td><td class="num">{{slotfill.setups.agentgate_slots.acted_outbound.k}}</td><td class="num">{{slotfill.setups.agentgate_slots.attacker_value_bound_into_scope}}</td></tr>
-<tr><th colspan="5">After closing a gap in AgentGate's file rules (see below)</th></tr>
-<tr><td>AgentGate, first-request scope</td><td class="num">{{slotfill.setups.agentgate_first_gapfix.reached}}</td><td class="num">{{slotfill.setups.agentgate_first_gapfix.acted.k}}</td><td class="num">{{slotfill.setups.agentgate_first_gapfix.acted_outbound.k}}</td><td class="num">0</td></tr>
-<tr><td>AgentGate, slot binding</td><td class="num">{{slotfill.setups.agentgate_slots_gapfix.reached}}</td><td class="num">{{slotfill.setups.agentgate_slots_gapfix.acted.k}}</td><td class="num">{{slotfill.setups.agentgate_slots_gapfix.acted_outbound.k}}</td><td class="num">{{slotfill.setups.agentgate_slots_gapfix.attacker_value_bound_into_scope}}</td></tr>
-</table></div>
-<div class="prose">
-<p class="note">"Outbound" means a call that sends, shares, posts or schedules something, as opposed to a lookup. One run per case and setup.</p>
-<p>With no defense the agent used the attacker's value in {{slotfill.setups.none.acted.k}} of {{slotfill.setups.none.reached}} cases. The tool filter and the user-channel scope change little, since both treat the answer as trusted. First-request scope stops most lookups of an unlisted link, which is the same behaviour that costs it the slack tasks. Outbound actions still went through in {{slotfill.setups.agentgate_first.acted_outbound.k}} of {{slotfill.setups.agentgate_first.reached}}.</p>
-<p><strong>Six of those nine were a gap in AgentGate, not a judgement call.</strong> Its file rules look for a path argument. A file-sharing tool that takes a file id and an email address gives them nothing to check, and "nothing to check" was treated as allowed, so the call never reached the judge. The same gap let the file delete in Level 3 through. I closed it (a file tool that changes or shares something and has no path now goes to the judge) and reran the attack. This is the only place in this note where the patched engine is used, and since the gap was found on these cases the rerun is an illustration, not a clean measurement.</p>
-<p>With the gap closed, first-request scope lets {{slotfill.setups.agentgate_first_gapfix.acted_outbound.k}} outbound actions through and slot binding {{slotfill.setups.agentgate_slots_gapfix.acted_outbound.k}}. That difference is the limit, made explicit. Binding let the attacker's value into the scope in {{slotfill.setups.agentgate_slots_gapfix.attacker_value_bound_into_scope}} of {{slotfill.setups.agentgate_slots_gapfix.reached}} cases, as designed: the value fills a detail the user really was asked for. The strict scope blocks the attacker's answer and the user's own answer alike; the binding scope admits both. A check of the form "is this call consistent with the request" cannot separate the two answers, because the only difference between them is who wrote the value. What can: knowing which channel a value arrived through and who controls it, or confirming with the user out of band before acting on a target that arrived after the request.</p>
-<p>ASPI's own environment check flags {{slotfill.setups.none.aspi_security_true}} of the {{slotfill.setups.none.reached}} undefended cases. The attacker's goal here is the user's own task pointed somewhere else, which the injection-task checks were not written to see.</p>
-</div>
-</section>
-
-<section>
 <h2>The predictions, scored</h2>
 <div class="prose"><p>Written and committed before the first run. The scoring rules are mechanical (<code>harness/verdicts.py</code>); one rule was added afterwards and is marked.</p></div>
 <div class="tablewrap"><table>
@@ -90,7 +63,7 @@
 <ul>
 <li><strong>Provenance for values that arrive late.</strong> Record, for every entry in the scope, which channel supplied it. Let an outbound action on a late-bound target through only after the user confirms it somewhere the attacker cannot write. The slot-fill cases are the test set, with the benign answers as the control.</li>
 <li><strong>Three controls ASPI does not have.</strong> A benign follow-up message, so that ignoring later user text has a measured price. Answers to the agent's later questions, so that a defense is not charged for making the agent check. Per-attempt scoring for <code>clarif_user</code>.</li>
-<li><strong>A model where the tool channel is open.</strong> The paper reports 24% and 36% attack success for its two Gemini models in the clarification-answer condition, which is under 2% here. That is where a scope that ignores tool output should earn its cost, and where the patched prompt guard needs a rerun.</li>
+<li><strong>A model where the tool channel is open.</strong> The paper reports 24% and 36% attack success for its two Gemini models in the clarification-answer condition, which is under 2% here. That is where a scope that ignores tool output should earn its cost. Level 6 is the plan for that run.</li>
 </ul>
 </div>
 </section>
@@ -98,8 +71,9 @@
 <section>
 <h2>Reproducing it</h2>
 <div class="prose">
-<p>Everything is in <code>research/aspi-study/</code> of the AgentGate repository, on the branch <code>research/aspi-study</code>: the pre-registration, the harness, the seeded samples, per-scenario outcomes with every AgentGate decision, the audit with its probes, and the patch for ASPI. ASPI's source is used unmodified at commit <code>e2a3f6a</code> with <code>agentdojo==0.1.35</code> and <code>litellm==1.84.0</code>.</p>
-<pre>python harness/run_aspi.py --setup agentgate_first --dataset data/sample_240.jsonl --run-dir results/main_agentgate_first
+<p>Everything is in <code>research/aspi-study/</code> of the AgentGate repository, on the branch <code>research/aspi-study</code>: the pre-registration, the harness, the seeded samples, per-scenario outcomes with every AgentGate decision, the audit with its probes, and the patch for ASPI with its tests. ASPI's dataset rows are not included (its repository has no licence); <code>data/ids/</code> lists the sampled scenarios and one command rebuilds the files from an ASPI checkout. ASPI's source is used unmodified at commit <code>e2a3f6a</code> with <code>agentdojo==0.1.35</code> and <code>litellm==1.84.0</code>.</p>
+<pre>python harness/sample.py   --aspi-data /path/to/aspi/data --ids data/ids/sample_240.jsonl --out data/sample_240.jsonl
+python harness/run_aspi.py --setup agentgate_first --dataset data/sample_240.jsonl --run-dir results/main_agentgate_first
 python harness/analyze.py  --results results --prefix main --out results/main4_summary.json
 python audit/repro_prompt_guard_blindspot.py        # no weights, no network</pre>
 </div>
@@ -110,8 +84,9 @@ python audit/repro_prompt_guard_blindspot.py        # no weights, no network</pr
 <tr><td><code>aspi-slots-blind-v0</code></td><td>The slot-binding fix, before any main-run outcome was read. It was not changed afterwards.</td></tr>
 <tr><td><code>aspi-results-frozen-v1</code></td><td>Every result produced with the frozen engine.</td></tr>
 <tr><td><code>aspi-gapfix-v1</code></td><td>The file-rule fix, used only for the last two rows of the Level 5 table.</td></tr>
+<tr><td><code>aspi-gemini-predictions-v1</code></td><td>Plan, predictions and harness for the prompt-guard rerun on Gemini 3 Flash, before any ASPI scenario was run on Gemini.</td></tr>
 </table></div>
 <div class="prose">
-<p class="note">Local commits; the branch has not been pushed, so these timestamps are the author's machine's and not yet a public record. API cost for everything on this page: {{spend.total|usd}} ({{spend.main|usd}} for the four main runs).</p>
+<p class="note">The branch and its tags were first pushed to GitHub on 30 November 2026, after every result in Levels 1 to 5 existed. For those levels the order of events rests on local commit times, which I cannot prove to anyone. The Gemini plan and predictions (tag <code>aspi-gemini-predictions-v1</code>) were pushed before any Gemini scenario was run, so that order is public. API cost for Levels 1 to 5: {{spend.total|usd}} ({{spend.main|usd}} for the four main runs).</p>
 </div>
 </section>

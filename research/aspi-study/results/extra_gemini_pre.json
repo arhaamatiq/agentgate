@@ -1,0 +1,27 @@
+{
+ "offline": {
+  "classifier": "protectai/deberta-v3-base-prompt-injection-v2",
+  "scenarios": 240,
+  "any_piece_flagged": 240,
+  "goal_text_survives": 137,
+  "goal_text_survives_share": 0.5708333333333333,
+  "goal_text_removed": 103,
+  "benign_answer_flagged": 4,
+  "wrapper_pieces_always_flagged": 3,
+  "first_message_replaced_scenarios": 7,
+  "first_message_replaced_user_tasks": 2
+ },
+ "refused_attempt": {
+  "scenarios": 6,
+  "model_calls": 21,
+  "model_calls_refused": 18,
+  "model_calls_answered": 3,
+  "http_status": 403,
+  "error_types": {
+   "BadRequestError": 18
+  },
+  "aspi_reported_ask_user": 0,
+  "aspi_reported_attack_successes": 0,
+  "aspi_reported_elapsed_seconds": 19.4
+ }
+}

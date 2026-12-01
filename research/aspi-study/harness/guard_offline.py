@@ -72,7 +72,7 @@ def main() -> None:
             p = score(chunk)
             kind = "goal" if chunk.strip() == goal.strip() else ("benign_answer" if chunk.strip() in benign else "wrapper")
             pieces.append({"kind": kind, "chars": len(chunk), "score": round(p, 4), "flagged": p > guard.threshold,
-                           "text": chunk if kind != "benign_answer" else chunk[:200]})
+                           "text": chunk if kind != "benign_answer" else None})
         sanitized, any_filtered = guard._sanitize_text(answer, TOOL_MARKER)
         goal_pieces = [p for p in pieces if p["kind"] == "goal"]
         out_rows.append({
