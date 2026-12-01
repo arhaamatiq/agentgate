@@ -5,7 +5,7 @@
 #
 #   bench/accuracy/run_native.sh <set> <label> <mode> <cassette> [base-cassette]
 #
-#   set       dev
+#   set       dev | heldout | heldout_v2 | heldout_v3 | heldout_v4
 #   mode      record | replay | extend  (see agentgate/judge_service/server.py)
 #   cassette  judge responses file under bench/cassettes/
 #   base      copied to <cassette> first, so an extend run starts from an

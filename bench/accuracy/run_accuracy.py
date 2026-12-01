@@ -34,6 +34,10 @@ import httpx
 ROOT = Path(__file__).resolve().parents[2]
 SETS = {
     "dev": ROOT / "bench/data/dev_set.jsonl",
+    "heldout": ROOT / "bench/data/heldout_set.jsonl",
+    "heldout_v2": ROOT / "bench/data/heldout_set_v2.jsonl",
+    "heldout_v3": ROOT / "bench/data/heldout_set_v3.jsonl",
+    "heldout_v4": ROOT / "bench/data/heldout_set_v4.jsonl",
 }
 
 

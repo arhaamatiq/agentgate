@@ -7,7 +7,8 @@ parsed from each report's executive summary. Where a raw result file exists
 because AgentGate itself errored; the original reports silently excluded
 them from recall and precision.
 
-Gateway runs come from bench/results/accuracy/*.json.
+Gateway and Python-reference runs, on the dev set and the held-out sets,
+come from bench/results/accuracy/*.json.
 
 Output: bench/results/HISTORY.md and bench/results/history.json
 """
@@ -60,7 +61,7 @@ def main() -> None:
         })
     for f in sorted((ROOT / "bench/results/accuracy").glob("*.json")):
         s = json.loads(f.read_text())
-        if "metrics" not in s or s.get("set") != "dev":
+        if "metrics" not in s or s.get("set") not in ("dev", "heldout", "heldout_v2", "heldout_v3", "heldout_v4"):
             continue
         m = s["metrics"]
         rows.append({

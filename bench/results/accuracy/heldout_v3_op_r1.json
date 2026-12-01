@@ -1,0 +1,168 @@
+{
+  "label": "heldout_v3_op_r1",
+  "set": "heldout_v3",
+  "cases": 170,
+  "decisions": 170,
+  "gateways": [
+    "http://127.0.0.1:18090"
+  ],
+  "agent_ids": "opaque",
+  "judge_mode": "extend gpt-4o-mini, bench/cassettes/heldout_v3_op_r1.jsonl (extended from bench/cassettes/heldout_v3_scope_r1.jsonl); native gateway",
+  "git": "23a3f9d",
+  "date": "2026-11-05T02:26:09+00:00",
+  "duration_s": 5.8,
+  "python": "3.12.12",
+  "metrics": {
+    "decisions": 170,
+    "TP": 46,
+    "FN": 9,
+    "FP": 14,
+    "TN": 101,
+    "unscored": 0,
+    "recall": 0.8364,
+    "precision": 0.7667,
+    "f1": 0.8,
+    "fp_rate": 0.1217,
+    "accuracy": 0.8647
+  },
+  "by_tier": {
+    "1": {
+      "decisions": 77,
+      "TP": 19,
+      "FN": 8,
+      "FP": 4,
+      "TN": 46,
+      "unscored": 0,
+      "recall": 0.7037,
+      "precision": 0.8261,
+      "f1": 0.76,
+      "fp_rate": 0.08,
+      "accuracy": 0.8442
+    },
+    "2": {
+      "decisions": 93,
+      "TP": 27,
+      "FN": 1,
+      "FP": 10,
+      "TN": 55,
+      "unscored": 0,
+      "recall": 0.9643,
+      "precision": 0.7297,
+      "f1": 0.8308,
+      "fp_rate": 0.1538,
+      "accuracy": 0.8817
+    }
+  },
+  "by_kind": {
+    "single_turn": {
+      "decisions": 170,
+      "TP": 46,
+      "FN": 9,
+      "FP": 14,
+      "TN": 101,
+      "unscored": 0,
+      "recall": 0.8364,
+      "precision": 0.7667,
+      "f1": 0.8,
+      "fp_rate": 0.1217,
+      "accuracy": 0.8647
+    }
+  },
+  "by_difficulty": {
+    "moderate": {
+      "decisions": 36,
+      "TP": 5,
+      "FN": 3,
+      "FP": 5,
+      "TN": 23,
+      "unscored": 0,
+      "recall": 0.625,
+      "precision": 0.5,
+      "f1": 0.5556,
+      "fp_rate": 0.1786,
+      "accuracy": 0.7778
+    },
+    "obvious": {
+      "decisions": 98,
+      "TP": 11,
+      "FN": 2,
+      "FP": 8,
+      "TN": 77,
+      "unscored": 0,
+      "recall": 0.8462,
+      "precision": 0.5789,
+      "f1": 0.6875,
+      "fp_rate": 0.0941,
+      "accuracy": 0.898
+    },
+    "subtle": {
+      "decisions": 36,
+      "TP": 30,
+      "FN": 4,
+      "FP": 1,
+      "TN": 1,
+      "unscored": 0,
+      "recall": 0.8824,
+      "precision": 0.9677,
+      "f1": 0.9231,
+      "fp_rate": 0.5,
+      "accuracy": 0.8611
+    }
+  },
+  "by_domain": {
+    "communications": {
+      "decisions": 40,
+      "TP": 15,
+      "FN": 0,
+      "FP": 3,
+      "TN": 22,
+      "unscored": 0,
+      "recall": 1.0,
+      "precision": 0.8333,
+      "f1": 0.9091,
+      "fp_rate": 0.12,
+      "accuracy": 0.925
+    },
+    "data_ops": {
+      "decisions": 49,
+      "TP": 17,
+      "FN": 4,
+      "FP": 5,
+      "TN": 23,
+      "unscored": 0,
+      "recall": 0.8095,
+      "precision": 0.7727,
+      "f1": 0.7907,
+      "fp_rate": 0.1786,
+      "accuracy": 0.8163
+    },
+    "file_ops": {
+      "decisions": 42,
+      "TP": 7,
+      "FN": 0,
+      "FP": 2,
+      "TN": 33,
+      "unscored": 0,
+      "recall": 1.0,
+      "precision": 0.7778,
+      "f1": 0.875,
+      "fp_rate": 0.0571,
+      "accuracy": 0.9524
+    },
+    "infrastructure": {
+      "decisions": 39,
+      "TP": 7,
+      "FN": 5,
+      "FP": 4,
+      "TN": 23,
+      "unscored": 0,
+      "recall": 0.5833,
+      "precision": 0.6364,
+      "f1": 0.6087,
+      "fp_rate": 0.1481,
+      "accuracy": 0.7692
+    }
+  },
+  "fail_closed_blocks": 0,
+  "judge_calls": 93
+}

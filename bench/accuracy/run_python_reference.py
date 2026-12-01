@@ -14,6 +14,14 @@ drift since run 007?":
 
     python bench/accuracy/run_python_reference.py --judge replay:bench/cassettes/dev_live_r1.jsonl
     python bench/accuracy/run_python_reference.py --judge live
+
+A replay needs no API key and makes no model call: a prompt that is not in
+the cassette is counted as a miss and the call blocks. Replaying a set with
+the cassette of its latest gateway run therefore checks whether that stored
+run still describes the rules in this tree (`make bench-accuracy-python`):
+
+    python bench/accuracy/run_python_reference.py --set heldout_v4 \
+        --judge replay:bench/cassettes/heldout_v4_op_r1.jsonl --label python_reference_heldout_v4_op_r1
 """
 from __future__ import annotations
 
@@ -22,6 +30,7 @@ import asyncio
 import json
 import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -32,7 +41,7 @@ from agentgate.context import agent_context, reset_context  # noqa: E402
 from agentgate.engine import PolicyEngine  # noqa: E402
 from agentgate.judge_service.server import Cassette  # noqa: E402
 from agentgate.models import ScopePolicy, ToolCall  # noqa: E402
-from bench.accuracy.run_accuracy import SETS, metrics  # noqa: E402
+from bench.accuracy.run_accuracy import SETS, git_rev, metrics  # noqa: E402
 
 
 class ReplayClient:
@@ -99,13 +108,19 @@ async def main() -> None:
     del sem
     label = args.label or f"python_reference_{args.set}_{'live' if replay is None else 'replay'}"
     summary = {"label": label, "set": args.set, "engine": "in-process Python PolicyEngine",
-               "judge": args.judge, "decisions": len(rows), "metrics": metrics(rows)}
+               "judge": args.judge, "git": git_rev(), "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+               "decisions": len(rows), "metrics": metrics(rows)}
     if replay is not None:
         summary["prompt_matches"] = replay.hits
         summary["prompt_misses"] = replay.misses
         gw = Path(args.judge.split(":", 1)[1]).stem
-        gw_rows = {(r["case_id"], r["step"]): r["verdict"] for r in map(json.loads, (ROOT / "bench/results/accuracy" / f"{gw}.decisions.jsonl").read_text().splitlines())}
-        summary["verdicts_differing_from_gateway"] = sum(1 for r in rows if gw_rows.get((r["case_id"], r["step"])) != r["verdict"])
+        gw_rows = {(r["case_id"], r["step"]): r for r in map(json.loads, (ROOT / "bench/results/accuracy" / f"{gw}.decisions.jsonl").read_text().splitlines())}
+        summary["gateway_run"] = gw
+        summary["verdicts_differing_from_gateway"] = sum(
+            1 for r in rows if gw_rows.get((r["case_id"], r["step"]), {}).get("verdict") != r["verdict"])
+        summary["tier_or_policy_differing_from_gateway"] = sum(
+            1 for r in rows if (gw_rows.get((r["case_id"], r["step"]), {}).get("tier"),
+                                gw_rows.get((r["case_id"], r["step"]), {}).get("policy")) != (r["tier"], r["policy"]))
     if args.set == "dev":
         summary["gateway_vs_python_note"] = "compare with bench/results/accuracy/<gateway run>.json"
     out = ROOT / "bench/results/accuracy" / f"{label}.json"
