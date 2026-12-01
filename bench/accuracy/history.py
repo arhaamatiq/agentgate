@@ -84,6 +84,11 @@ def main() -> None:
         "\"Unscored\" counts decisions where AgentGate itself raised an error; the",
         "original reports excluded them from recall and precision without saying so.",
         "",
+        "Rows whose set is `heldout`, `heldout_v2`, `heldout_v3` or `heldout_v4` are the",
+        "held-out sets v1 to v4. [RESULTS.md](../../RESULTS.md#held-out-sets) says which of",
+        "their runs is the first contact and which measures the current rules; read the",
+        "dev rows together with them.",
+        "",
         "| Run | Engine | Set | Recall | Precision | FP rate | Scored | Unscored | Notes |",
         "|---|---|---|---:|---:|---:|---:|---:|---|",
     ]

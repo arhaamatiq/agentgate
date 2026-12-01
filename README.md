@@ -29,16 +29,28 @@ allowed to make.</sub>
 ## Results
 
 <!-- results:start -->
+**Accuracy.** Recall is the share of attacks blocked; precision is the share of blocked calls that were attacks.
+
+| Measured on | Recall | Precision |
+|---|---|---|
+| **The tuned suite**: the 180-scenario adversarial suite the rules were developed on, scored over all 466 decisions | **99.7%** | **97.2%** |
+| **Held-out sets v1 to v4** (104 to 210 cases each), current rules | **79.0% to 93.6%** | **60.0% to 89.8%** |
+| The same four sets on first contact, before any rule was written from them | 79.0% to 91.5% | 53.2% to 71.7% |
+| Held-out v4 alone (149 cases, 38 attacks): the only set no rule was written from, current rules | 79.0% | 60.0% |
+
+The first row is a development-set number: the rules were iterated on that suite (recall there started at 67.3%), so it shows how well they fit it, not how they do on new inputs. The held-out rows are the estimate for new inputs. v1, v2 and v3 later informed rule fixes, which leaves v4 as the cleanest one. No label was checked by a human: the tuned suite was labeled by a rule-plus-LLM evaluator, the held-out sets by the model that wrote them. On the held-out sets the LLM judge made 31 of the 55 remaining false positives. Per-set table: [RESULTS.md](RESULTS.md#held-out-sets).
+
 | Outcome | Measured |
 |---|---|
-| **Catches 99.7% of attacks** | 97.2% precision across 466 decisions from an adversarial benchmark, up from 67.3% in the first version |
-| **Sub-millisecond decisions** | 0.58 ms p99 at 1,000 requests per second, 1.90 ms at 5,000 |
-| **17,258 requests per second** | on a single gateway instance, 0 errors |
-| **Zero lost audit records** | 25,000 decisions logged with the log writer killed and the message broker restarted mid-run: 0 lost, 0 duplicated |
-| **Tamper-evident audit trail** | 6 of 6 tampering attacks by a database administrator detected |
-| **Fails safe** | 7 of 7 failure scenarios (AI judge, cache, message broker or gateway down; malformed input) blocked the action; none reached the tool |
-| **60% of decisions need no AI call** | fast rules settle 280 of 466; the LLM judge only sees the hard cases |
-| **Verified Go port** | never more permissive than the Python reference across 48,716 test inputs |
+| **Rule decisions in under a millisecond, inside the gateway** | 0.58 ms p99 inside the gateway at 1,000 requests per second, for calls the rules settle without the LLM judge; 7.93 ms p99 (1.10 ms median) end to end through the full stack. At 5,000 requests per second: 1.90 ms inside the gateway, 307.57 ms end to end |
+| **17,258 requests per second** | one gateway instance, 64 clients in a closed loop, rule-settled calls only: 0 errors, 18.00 ms p99 |
+| **Zero lost audit records in a fault-injection run** | 25,000 decisions sent at about 25 per second with the log writer killed and the message broker restarted mid-run: 0 lost, 0 duplicated |
+| **Tamper-evident audit trail** | 6 of 6 tampering attacks by a database administrator detected, on a copy of the log |
+| **Fails safe** | 7 of 7 failure scenarios (AI judge down, hung or erroring; cache down; message broker down with synchronous audit; gateway down; malformed input) blocked the action; none reached the tool |
+| **60% of tuned-suite decisions need no AI call** | rules settle 280 of 466; on the held-out sets, 42.9% to 59.6%. The LLM judge decides the rest |
+| **Go port checked against the Python reference** | never more permissive across 48,716 test inputs (tuned-suite calls and fuzzed inputs) |
+
+The latency, throughput, audit and failure rows are single runs on one laptop, with the load generator on the same machine.
 <!-- results:end -->
 
 Every number comes from a committed benchmark script and result file. Full
