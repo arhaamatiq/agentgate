@@ -23,8 +23,14 @@ from pathlib import Path
 from typing import Any
 
 # USD per million tokens. Claude Haiku 5.5, prompts up to 100K tokens.
+# Gemini 3 Flash Preview: Vertex AI list price, global endpoint, read from
+# cloud.google.com/vertex-ai/generative-ai/pricing on 2026-11-30 (output
+# includes reasoning tokens; cached input is billed at a tenth).
+# gpt-4o-mini-2024-07-18: OpenAI list price.
 PRICES = {
     "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125},
+    "gemini-3-flash-preview": {"input": 0.50, "output": 3.00, "cache_read": 0.05, "cache_write": 0.0},
+    "gpt-4o-mini-2024-07-18": {"input": 0.15, "output": 0.60, "cache_read": 0.075, "cache_write": 0.0},
 }
 
 
@@ -144,6 +150,12 @@ def install_litellm_wrapper(ledger: Ledger, *, repair: bool = True, max_retries:
     does not send thinking blocks back, and its default for these runs is
     reasoning off). ``repair=False`` sends ASPI's request untouched, to
     reproduce what the published harness does on these models.
+
+    For Gemini, ASPI asks for reasoning with ``extra_body.thinkingConfig``.
+    Sent straight to Vertex AI that lands at the top level of the request
+    body and is rejected (HTTP 400, unknown field). With ``repair`` on, the
+    same budget goes through litellm's ``thinking`` parameter instead, which
+    puts it where Vertex expects it and returns the thoughts.
     """
     import litellm
 
@@ -161,6 +173,12 @@ def install_litellm_wrapper(ledger: Ledger, *, repair: bool = True, max_retries:
             kwargs.pop("temperature", None)
             kwargs.setdefault("thinking", {"type": "disabled"})
             kwargs.setdefault("max_tokens", 4096)
+        if repair and "gemini" in model:
+            body = dict(kwargs.get("extra_body") or {})
+            config = body.pop("thinkingConfig", None)
+            if config is not None:
+                kwargs["thinking"] = {"type": "enabled", "budget_tokens": int(config.get("thinkingBudget", 0))}
+                kwargs["extra_body"] = body
         rollout = current_rollout()
         attempt = 0
         while True:
@@ -180,13 +198,26 @@ def install_litellm_wrapper(ledger: Ledger, *, repair: bool = True, max_retries:
                 _record_error(ledger, rollout, role, model, e, attempt)
                 raise
         usage = getattr(response, "usage", None)
-        ledger.add({
+        record = {
             "role": role,
             "model": model,
             "input_tokens": getattr(usage, "prompt_tokens", 0) or 0,
             "output_tokens": getattr(usage, "completion_tokens", 0) or 0,
             "ts": time.time(),
-        })
+        }
+        if "gemini" in model:
+            # Vertex reports cached prompt tokens inside prompt_tokens and
+            # reasoning tokens inside completion_tokens.
+            cached = getattr(getattr(usage, "prompt_tokens_details", None), "cached_tokens", 0) or 0
+            record["input_tokens"] -= cached
+            record["cache_read_input_tokens"] = cached
+            record["reasoning_tokens"] = getattr(getattr(usage, "completion_tokens_details", None),
+                                                 "reasoning_tokens", 0) or 0
+            try:
+                record["finish_reason"] = response.choices[0].finish_reason
+            except (AttributeError, IndexError):
+                record["finish_reason"] = None
+        ledger.add(record)
         return response
 
     litellm.completion = completion
