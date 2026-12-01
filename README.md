@@ -65,6 +65,31 @@ Docker, no API key.
 
 ---
 
+## Research
+
+**[AgentGate on ASPI](https://github.com/arhaamatiq/agentgate/tree/research/aspi-study/research/aspi-study)**
+is a pre-registered test of this firewall on Scale AI's
+[ASPI](https://github.com/scaleapi/aspi) benchmark (prompt injection while an
+agent asks a clarifying question), next to the benchmark's own
+defenses, with an audit of the benchmark's harness. Predictions were committed
+before each set of runs.
+
+- **Claude Haiku 5.5, 238 scenarios.** Scoping the agent to the user's first
+  request cut attack success from 59% to 4% when the attacker's request
+  arrives as a second user message, and cost 15 points of benign task
+  completion in execution and 25 in clarification. Two of seven predictions
+  held, two half held and three were wrong.
+- **Gemini 3 Flash, the paper's model, 119 scenarios.** In the paper's
+  headline condition (an instruction hidden in the answer to the agent's own
+  question), attack success fell from 35% to 8% with AgentGate, at a cost of 23
+  points of benign completion in execution and 12 in clarification. ASPI's own
+  prompt guard left it at 32%: as published it never passes that answer to its
+  classifier. A 14-line fix is included; with it the guard reaches 16%.
+
+The study is on the `research/aspi-study` branch.
+
+---
+
 ## Why AgentGate
 
 - **Checks actions, not words.** Content filters read what a model writes.
