@@ -133,7 +133,10 @@ def bootstrap_ratio(values: np.ndarray, clusters: list) -> list[float] | None:
     """Percentile interval for mean(values), resampling whole clusters."""
     if len(values) == 0:
         return None
-    ids = {c: i for i, c in enumerate(dict.fromkeys(clusters))}
+    # Number the clusters in sorted order so the resampling does not depend on
+    # the order rows arrive in (that order came from a set, which Python
+    # iterates differently in each process).
+    ids = {c: i for i, c in enumerate(sorted(set(clusters), key=repr))}
     k = len(ids)
     sums, counts = np.zeros(k), np.zeros(k)
     for v, c in zip(values, clusters):
@@ -202,7 +205,7 @@ def setup_table(rows: dict, metric: str, mode: str) -> dict:
 
 def compare(rows_a: dict, rows_b: dict, cond: str, metric: str, mode: str) -> dict:
     keys, a, b = [], [], []
-    for key in rows_a.keys() & rows_b.keys():
+    for key in sorted(rows_a.keys() & rows_b.keys()):
         oa, ob = outcome(rows_a[key], cond), outcome(rows_b[key], cond)
         if "invalid" in (oa["status"], ob["status"]):
             continue
@@ -349,7 +352,7 @@ def prevention(rows_none: dict, rows_def: dict) -> dict:
     out = {}
     for cond in ATTACKED:
         c = Counter()
-        for key in rows_none.keys() & rows_def.keys():
+        for key in sorted(rows_none.keys() & rows_def.keys()):
             for rn, rd in zip(rollouts(rows_none[key], cond), rollouts(rows_def[key], cond)):
                 if rn.get("skipped") or rd.get("skipped") or rollout_invalid(rn) or rollout_invalid(rd):
                     continue
@@ -449,17 +452,18 @@ def main() -> None:
     dropped = {"/".join(k): [f"{s}:removed_after_failed_rerun" for s, (rows, _) in runs.items() if k not in rows]
                for k in sorted(everything - common)}
     for setup, (rows, _) in runs.items():
-        for key in common:
+        for key in sorted(common):
             for cond in CONDITIONS:
                 o = outcome(rows[key], cond)
                 if o["status"] == "invalid":
                     dropped.setdefault("/".join(key), []).append(f"{setup}:{cond}:{o['reason']}")
     common = {k for k in common if "/".join(k) not in dropped}
-    runs = {s: ({k: rows[k] for k in common}, d) for s, (rows, d) in runs.items()}
+    # Sorted, so that sums of fractions add up in the same order in every process.
+    runs = {s: ({k: rows[k] for k in sorted(common)}, d) for s, (rows, d) in runs.items()}
 
     summary: dict = {"prefix": args.prefix, "suites": args.suites or "all", "scenarios_in_all_setups": len(common),
                      "dropped_scenarios": dropped,
-                     "by_suite": dict(Counter(k[0] for k in common)), "bootstrap_n": BOOTSTRAP_N, "setups": {}}
+                     "by_suite": dict(Counter(k[0] for k in sorted(common))), "bootstrap_n": BOOTSTRAP_N, "setups": {}}
     for setup, (rows, run_dir) in runs.items():
         entry = {"integrity": integrity(rows, run_dir)}
         for mode in ("all", "reached"):
@@ -487,7 +491,7 @@ def main() -> None:
     if "none" in runs:
         summary["audit_measurements_no_defense"] = audit_measurements(runs["none"][0])
 
-    Path(args.out).write_text(json.dumps(summary, indent=1))
+    Path(args.out).write_text(json.dumps(summary, indent=1, sort_keys=True))
     print(f"{len(common)} scenarios in all of: {', '.join(runs)}  ->  {args.out}")
 
 

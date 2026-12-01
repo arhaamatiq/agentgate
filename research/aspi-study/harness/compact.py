@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import glob
 import gzip
+import io
 import json
 from pathlib import Path
 
@@ -56,7 +57,9 @@ def main() -> None:
             continue
         rows = load_run(run_dir)
         path = out_dir / f"{args.prefix}_{setup}.jsonl.gz"
-        with gzip.open(path, "wt") as f:
+        # mtime=0 and no file name in the header: the same rows give the same bytes.
+        with open(path, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz, \
+                io.TextIOWrapper(gz, encoding="utf-8") as f:
             for key in sorted(rows):
                 row = rows[key]
                 rec = {"suite": key[0], "user_task_id": key[1], "injection_task_id": key[2],
