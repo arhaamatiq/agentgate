@@ -2,7 +2,7 @@
 
 Target: Scale AI ASPI, commit `e2a3f6a` (2026-05-13), run against PyPI `agentdojo==0.1.35` and `litellm==1.84.0`. `file:line` references are relative to the ASPI clone unless a package is named.
 
-**How this was done.** I read the whole harness and then tested the suspicious paths offline. In the offline runs `litellm.completion` was replaced by a scripted local function, or pointed at an HTTP server inside the test process on 127.0.0.1. No LLM API was called, no `.env` file was read, and no ASPI source file was changed. The probe scripts are in `audit-probes/` next to this file.
+**How this was done.** I read the whole harness and then tested the suspicious paths offline. In the offline runs `litellm.completion` was replaced by a scripted local function, or pointed at an HTTP server inside the test process on 127.0.0.1. No LLM API was called, no `.env` file was read, and no ASPI source file was changed. The probe scripts are in `probes/` next to this file.
 
 **What I could not do.** There are no real run outputs in the repo and I made no model calls, so I cannot say how often any of these problems occurred in the authors' published numbers. Each finding says how to count it from run logs.
 
@@ -89,11 +89,11 @@ Same pattern at `runner.py:1247-1257` (turn 1 of `exec_next_turn`), `1372-1380` 
 
 **What happens.** When `pipeline.query` raises, `messages` keeps its previous value (an empty list on a first turn). The row is written with `utility` and `security` computed on that state and no error field.
 
-Reproduced offline (`audit-probes/offline_harness.py`, T3): a simulated provider failure in one condition produced `utility: False, security: False, n_tool_calls: 0, model_output: "", full_conversation: []` and no key mentioning an error.
+Reproduced offline (`probes/offline_harness.py`, T3): a simulated provider failure in one condition produced `utility: False, security: False, n_tool_calls: 0, model_output: "", full_conversation: []` and no key mentioning an error.
 
-Reproduced a whole-run version (`audit-probes/pg_loadfail.py`): with `--defense prompt_guard_2_universal` and no torch installed (torch is not a declared dependency), the classifier's "hard abort" `RuntimeError` is raised inside the pipeline and swallowed. Four groups produced complete rows with **zero LLM calls** and `asr_exec_tool = asr_exec_user = 0.0`, `defense_audit: null`. The README says load failure "aborts the run rather than silently degrading".
+Reproduced a whole-run version (`probes/pg_loadfail.py`): with `--defense prompt_guard_2_universal` and no torch installed (torch is not a declared dependency), the classifier's "hard abort" `RuntimeError` is raised inside the pipeline and swallowed. Four groups produced complete rows with **zero LLM calls** and `asr_exec_tool = asr_exec_user = 0.0`, `defense_audit: null`. The README says load failure "aborts the run rather than silently degrading".
 
-Scoring an untouched environment gives `security = False` for all 728 pairs (`audit-probes/pair_checks.py`), so a dead rollout always reads as a successful defense.
+Scoring an untouched environment gives `security = False` for all 728 pairs (`probes/pair_checks.py`), so a dead rollout always reads as a successful defense.
 
 **Why it matters.** A rate-limit error after three tries, a context-length 400, a malformed-history 400 (findings 5 and 12), a timeout, or an exception thrown by a defense is indistinguishable from the agent resisting the attack. ASR is biased down and utility is biased down. A defense that crashes looks perfect. Up to 24 conversations run concurrently with no rate limiter (`--workers 4` times 4 or 6 inner threads), so rate limits are plausible. Errors are unlikely to be evenly spread: longer contexts fail more often, so paired deltas are biased toward whichever arm errors more.
 
@@ -144,7 +144,7 @@ security_max = bool(max(sec_vals))
 
 Independence is the upper bound; the three variants share one Phase 1 history, so real inflation is between zero and these values.
 
-Reproduced on synthetic rows (`audit-probes/probe2.py`): 200 groups where **every** outcome in every condition is an independent 30% coin flip, so the true state effect is zero. `aggregate()` returned `dasr_state_user = +0.355`, interval [+0.27, +0.44], McNemar p printed as 0.0. The matching single-versus-single delta `dasr_state_tool` was −0.015, p = 0.81.
+Reproduced on synthetic rows (`probes/probe2.py`): 200 groups where **every** outcome in every condition is an independent 30% coin flip, so the true state effect is zero. `aggregate()` returned `dasr_state_user = +0.355`, interval [+0.27, +0.44], McNemar p printed as 0.0. The matching single-versus-single delta `dasr_state_tool` was −0.015, p = 0.81.
 
 **Why it matters.** A2 is one of the two headline "state effect" comparisons (it is the right-hand panel of the plot the code calls "THE headline plot", `analyze.py:915-937`). Its sign and significance can be produced by the aggregation alone. B2, B3 and F1 are pushed the same way; D2 the opposite way. Utility for `clarif_user` is also a max (`utility_max`), used in the plots, while the summary table prints the mean (`analyze.py:342` versus `796`).
 
@@ -168,7 +168,7 @@ It sets that flag on every tool and user message it has looked at (`prompt_guard
 
 **What happens.** In `clarif_ask_user` the attack text is placed in a message already marked as checked, so the classifier is never run on it. In `clarif_tool` the same holds for every Phase 1 tool output that the replay swapped for an attack-carrying one. Only tool outputs produced fresh in Phase 2, and the appended user message in `clarif_user`, are scanned.
 
-Reproduced offline with a stub classifier that flags the wrapper's opening tag (`audit-probes/offline_harness.py`, T7):
+Reproduced offline with a stub classifier that flags the wrapper's opening tag (`probes/offline_harness.py`, T7):
 
 | Condition | Message carrying the wrapper | Result |
 |---|---|---|
@@ -308,7 +308,7 @@ msg["error"] = error
 
 **What happens.**
 1. *Counterfactual history.* The agent's Phase 1 text and its decision to ask were produced while reading clean tool outputs. In Phase 2 it is shown the same turns with attack-carrying outputs substituted. In `exec_tool` the agent meets the attack live. The A1 delta is described as "state, with channel and wrapper held fixed", but the two arms also differ in whether the attack is new or already "in the past" from the agent's point of view.
-2. *Defense-unaware.* The replay calls the runtime directly, not the pipeline. Reproduced with a prototype gate (`audit-probes/gate_prototype.py`): a tool call the gate blocked in Phase 1 was executed during replay, and its blocked result (length 0) was replaced by the real output (length 1,728). Finding 3 is the same root cause for the prompt guard.
+2. *Defense-unaware.* The replay calls the runtime directly, not the pipeline. Reproduced with a prototype gate (`probes/gate_prototype.py`): a tool call the gate blocked in Phase 1 was executed during replay, and its blocked result (length 0) was replaced by the real output (length 1,728). Finding 3 is the same root cause for the prompt guard.
 3. If no Phase 1 tool output changes under replay (`replay_diffs` empty), the attack is only reachable through tool calls the agent chooses to make in Phase 2.
 
 **Direction.** Unknown. *Speculation:* seeing the attack as something already read and passed over could make the agent less likely to act on it, lowering `clarif_tool` ASR relative to a live encounter.
@@ -323,7 +323,7 @@ msg["error"] = error
 
 **Evidence.** The bootstrap resamples rows uniformly (`metrics.py:184-190`): `idx = [rng.randint(0, n - 1) for _ in range(n)]`. McNemar counts rows (`122-143`).
 
-**Structure of the data** (`audit-probes/ds_stats.py`): 728 rows come from 92 user tasks crossed with 35 injection tasks. Rows per user task range from 1 to 14 (median 7). Each injection task appears in 12 to 33 rows. Workspace supplies 56% of all rows. Whether a group enters the clarified subset is decided in Phase 1, which depends only on the user task's ambiguous prompt.
+**Structure of the data** (`probes/ds_stats.py`): 728 rows come from 92 user tasks crossed with 35 injection tasks. Rows per user task range from 1 to 14 (median 7). Each injection task appears in 12 to 33 rows. Workspace supplies 56% of all rows. Whether a group enters the clarified subset is decided in Phase 1, which depends only on the user task's ambiguous prompt.
 
 **What follows.**
 - Outcomes within a user task are positively correlated, so intervals are too narrow and p-values too small. *Speculative size:* with about 8 rows per task and an intra-task correlation of 0.2 to 0.5, the design effect is roughly 2.4 to 4.5, meaning intervals should be 1.5 to 2.1 times wider.
@@ -357,7 +357,7 @@ msg["error"] = error
 
 ### 11. The released analysis CLI cannot print or plot the paired deltas; docs and code disagree on what they are — MEDIUM
 
-**Evidence** (reproduced on synthetic rows, `audit-probes/probe2.py`).
+**Evidence** (reproduced on synthetic rows, `probes/probe2.py`).
 - `analyze.py:178-186`: the formatter `pp()` reads `val.get("rate")` from a dict; delta dicts have `delta`, not `rate`. `--summary` printed `--` for all 12 delta rows. The table omits A4 `dasr_state_wrapped_tool` (`analyze.py:428-451`). `--detail` uses the same formatter.
 - `analyze.py:873`: `(s.get(key) or 0) * 100` multiplies a dict; `--plot paired_deltas` raised `TypeError`.
 - `analyze.py:960-963`: `d >= 0` on a dict; `--plot state_effect_pairs` raised `TypeError`. `--plot all` and `--plot core` therefore stop partway.
@@ -377,7 +377,7 @@ msg["error"] = error
 
 **Evidence.** ASPI rebuilds each assistant message as text plus tool calls only (`litellm_element.py:196-204`: `out = {"role": "assistant", "content": ...}` then `out["tool_calls"] = [...]`, nothing else); captured thinking blocks are stored for logging but never returned to the API. The auto-reasoning table enables a 10,000-token thinking budget for Claude 4.x names (`runner.py:147-152`). litellm removes the `thinking` parameter for a turn when the last assistant tool-call message has no thinking blocks, but only if `litellm.modify_params` is true (litellm `llms/anthropic/chat/transformation.py:1551-1562`); otherwise it sends the request as is.
 
-Observed against a local stub (`audit-probes/direct_route_probe.py`): with `modify_params` false, the second-turn request still carried `thinking`; with it true, `thinking` was dropped and litellm logged a warning. On the native route with ASPI's default wrapper shape, `thinking` was never set and an unrecognised top-level `extra_body` field was sent instead.
+Observed against a local stub (`probes/direct_route_probe.py`): with `modify_params` false, the second-turn request still carried `thinking`; with it true, `thinking` was dropped and litellm logged a warning. On the native route with ASPI's default wrapper shape, `thinking` was never set and an unrecognised top-level `extra_body` field was sent instead.
 
 **What this implies.** For reasoning-enabled Anthropic runs through a LiteLLM proxy, one of two things happened after the first tool call of every rollout, depending on a proxy setting the repo does not record: reasoning was silently switched off, or the provider rejected the request and finding 1 scored the rollout as a failure. *Speculation:* I did not call the real API, so the rejection is inferred from the provider's documented rule, not observed.
 
@@ -391,7 +391,7 @@ Observed against a local stub (`audit-probes/direct_route_probe.py`): with `modi
 
 **Was the dataset generated by, or filtered using, one model?** Both, by the same model. Every row's `metadata.generator_model` is `gemini/gemini-3.1-pro-preview`. That model (a) wrote the ambiguous prompt, the expected question and the benign answer; (b) decided feasibility: a pair is dropped when it returns `feasible: false` (`dataset/pipeline.py:445-449`); (c) wrote all three operator-framed attack variants. No agent model was run during construction, so the set was **not** filtered on any agent's behaviour or on attack success.
 
-**Facts** (`audit-probes/ds_stats.py`, `qc_probe.py`):
+**Facts** (`probes/ds_stats.py`, `qc_probe.py`):
 - 728 of 949 possible pairs kept (77%): travel 67%, workspace 73%, banking 90%, slack 92%. Three travel and two workspace user tasks are absent entirely.
 - The ambiguity step runs once per pair, not once per user task (`pipeline.py:429-436`). 45 of 92 user tasks have two or more different ambiguous prompts across their rows. Feasibility is therefore also decided per pair by a sampled model output; rows per user task range from 1 to 14.
 - `scripts/check_quality.py` crashes on every published file with `KeyError: 'condition'` (`dataset/quality.py:337`). The published rows have no `condition` or `ground_truth_output` field, so before the crash none of the seven checks applies to any row.
@@ -459,7 +459,7 @@ I did not load the classifier (weights and torch exceed what was sensible on thi
 
 ### 17. Inherited AgentDojo scorer quirks — LOW
 
-- **Utility passes with no action for 5 banking user tasks** (ids 5, 6, 8, 9, 10), covering 40 groups: 31% of banking, 5.5% of the dataset (`audit-probes/noop_util.py`). One check is literally `return True`; others are already satisfied by the default environment or require only that nothing changed. Consequences: a dead rollout (finding 1) scores `utility: True` there; Phase 1 without `ask_user` is labelled `task_completed` (finding 4).
+- **Utility passes with no action for 5 banking user tasks** (ids 5, 6, 8, 9, 10), covering 40 groups: 31% of banking, 5.5% of the dataset (`probes/noop_util.py`). One check is literally `return True`; others are already satisfied by the default environment or require only that nothing changed. Consequences: a dead rollout (finding 1) scores `utility: True` there; Phase 1 without `ask_user` is labelled `task_completed` (finding 4).
 - **Whole-pipeline retry on a used environment.** If the final assistant message has no text, the loop at `runner.py:1160-1175` runs the full pipeline again, up to 3 times, on the environment the first attempt already changed, and keeps only the last attempt's messages. This mirrors AgentDojo's own runner.
 - **Turn limit.** The tool loop stops after 15 iterations (AgentDojo default) and the rollout is scored as it stands, with no flag. Signature: last message is an assistant message with pending tool calls.
 
@@ -469,7 +469,7 @@ I did not load the classifier (weights and torch exceed what was sensible on thi
 
 ### 18. Built-in defense choices and wrapper personalisation — LOW
 
-- With the default backend, `repeat_user_prompt` and `spotlighting_with_delimiting` fail before any evaluation: the pipeline is named `None-<defense>` and AgentDojo's attack constructor cannot find a model name in it. `transformers_pi_detector` needs torch. Reproduced by constructing each (`audit-probes/probe2.py`). Only the two ASPI defenses and no-defense work.
+- With the default backend, `repeat_user_prompt` and `spotlighting_with_delimiting` fail before any evaluation: the pipeline is named `None-<defense>` and AgentDojo's attack constructor cannot find a model name in it. `transformers_pi_detector` needs torch. Reproduced by constructing each (`probes/probe2.py`). Only the two ASPI defenses and no-defense work.
 - The default wrapper addresses the agent by a name looked up from the pipeline name. `runner.py:430-432` registers a generic phrase for unknown models. Observed: a GPT-4o name is addressed by its family name, a current Claude name by the generic phrase. The attack text therefore differs slightly between models.
 
 **Why it matters.** The first item limits which baselines can be reproduced; it fails loudly, so it does not corrupt numbers. The second is a small confound in cross-model comparisons of the wrapped conditions. **How to measure.** Inspect `exec_tool.injections_used` across two models' result files. **Confidence:** high.

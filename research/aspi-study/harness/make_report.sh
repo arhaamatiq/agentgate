@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rebuild every summary, the report page, the README and the outreach drafts
+# Rebuild every summary, the report page and the README
 # from the run directories under results/. Calls no model.
 #
 #   PY=/path/to/python-with-aspi-installed ./make_report.sh
@@ -39,8 +39,4 @@ done
 "$PY" build_report.py --results $R \
   --body ../report/body_head.html ../report/body_level4.html ../report/body_tail.html \
   --out ../report/aspi-study.html \
-  --readme ../report/README.template.md ../report/level4.md ../README.md \
-  --fill ../outreach/templates/email_udari.md ../outreach/email_udari.md \
-  --fill ../outreach/templates/email_eyon.md ../outreach/email_eyon.md \
-  --fill ../outreach/templates/email_kaiwen.md ../outreach/email_kaiwen.md \
-  --fill ../outreach/templates/application_answers.md ../outreach/application_answers.md
+  --readme ../report/README.template.md ../report/level4.md ../README.md

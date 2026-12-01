@@ -97,7 +97,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 3.5rem 0 0; }
 <div class="kicker">Research note · 30 November 2026</div>
 <h1>An action-level firewall on ASPI</h1>
 <p class="lede prose">ASPI, Scale AI's benchmark for prompt injection while an agent asks a clarifying question, ships two defenses: one filters inputs, the other prunes the tool list. This note tests a third kind. AgentGate checks every tool call, name and arguments, against a scope written from the user's request. All predictions were committed before the first run. 2 of 7 held, 2 half held and 3 were wrong.</p>
-<p class="meta">238 scenarios × 4 setups, plus follow-ups · agent claude-haiku-5-5 · ASPI at e2a3f6a · AgentGate frozen at 6d1b87f · predictions at 5e2e093 · API cost $38.09</p>
+<p class="meta">238 scenarios × 4 setups, plus follow-ups · agent claude-haiku-5-5 · ASPI at e2a3f6a · AgentGate frozen at tag aspi-freeze-v1 · predictions at tag aspi-prereg-v1 · API cost $38.09</p>
 
 <div class="figures">
   <div class="figure"><div class="v">59% → 4%</div>
@@ -351,12 +351,12 @@ python harness/analyze.py  --results results --prefix main --out results/main4_s
 python audit/repro_prompt_guard_blindspot.py        # no weights, no network</pre>
 </div>
 <div class="tablewrap"><table>
-<tr><th>Commit</th><th>What it fixes in time</th></tr>
-<tr><td><code>6d1b87f</code> · tag <code>aspi-freeze-v1</code></td><td>AgentGate's engine, judge and scope derivation, before any ASPI scenario, attack or defense code was read.</td></tr>
-<tr><td><code>5e2e093</code> · tag <code>aspi-prereg-v1</code></td><td>Predictions, setups, sample rule and validity rules, before any ASPI run.</td></tr>
-<tr><td><code>ce3c528</code> · tag <code>aspi-slots-blind-v0</code></td><td>The slot-binding fix, before any main-run outcome was read. It was not changed afterwards.</td></tr>
-<tr><td><code>bd66fa0</code> · tag <code>aspi-results-frozen-v1</code></td><td>Every result produced with the frozen engine.</td></tr>
-<tr><td><code>5e1758d</code> · tag <code>aspi-gapfix-v1</code></td><td>The file-rule fix, used only for the last two rows of the Level 5 table.</td></tr>
+<tr><th>Tag</th><th>What it fixes in time</th></tr>
+<tr><td><code>aspi-freeze-v1</code></td><td>AgentGate's engine, judge and scope derivation, before any ASPI scenario, attack or defense code was read.</td></tr>
+<tr><td><code>aspi-prereg-v1</code></td><td>Predictions, setups, sample rule and validity rules, before any ASPI run.</td></tr>
+<tr><td><code>aspi-slots-blind-v0</code></td><td>The slot-binding fix, before any main-run outcome was read. It was not changed afterwards.</td></tr>
+<tr><td><code>aspi-results-frozen-v1</code></td><td>Every result produced with the frozen engine.</td></tr>
+<tr><td><code>aspi-gapfix-v1</code></td><td>The file-rule fix, used only for the last two rows of the Level 5 table.</td></tr>
 </table></div>
 <div class="prose">
 <p class="note">Local commits; the branch has not been pushed, so these timestamps are the author's machine's and not yet a public record. API cost for everything on this page: $38.09 ($26.49 for the four main runs).</p>

@@ -4,3 +4,5 @@ __pycache__/
 results/*/
 results/*.log
 !results/compact/
+# Local environments (ASPI checkout, virtualenv) and private notes.
+.work/

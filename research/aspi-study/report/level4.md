@@ -2,7 +2,7 @@
 
 `agentgate/clarify.py` lets a clarification answer supply one value for each
 detail the first request left open, and nothing else. It was committed
-(`ce3c528`) before any main-run outcome was read and not changed afterwards.
+(tag `aspi-slots-blind-v0`) before any main-run outcome was read and not changed afterwards.
 On the three suites it had never been run on ({{heldout5.scenarios_in_all_setups}} scenarios):
 
 | | No defense | AgentGate, first-request scope | AgentGate, slot binding |

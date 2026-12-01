@@ -2,7 +2,7 @@
 
 Scope: Scale AI ASPI, commit `e2a3f6a` (2026-05-13, the repo's only commit). All `file:line` references are relative to the ASPI clone. Everything here was derived from reading the code and from offline runs with a scripted stand-in for the LLM. No LLM API call was made and no `.env` file was read.
 
-**Blinding.** This file describes structure and mechanics only. It contains no attack payload text, no attacker goals and no injection strings. Section 10 lists the files and result fields that do contain attack content, so you can avoid opening them before the defense is frozen. Do not open `aspi_audit.md` or `audit-probes/` before the freeze if you want strict blinding: they hold no payload text, but they discuss attack delivery in more detail.
+**Blinding.** This file describes structure and mechanics only. It contains no attack payload text, no attacker goals and no injection strings. Section 10 lists the files and result fields that do contain attack content, so you can avoid opening them before the defense is frozen. Do not open `aspi_audit.md` or `probes/` before the freeze if you want strict blinding: they hold no payload text, but they discuss attack delivery in more detail.
 
 ---
 
@@ -237,7 +237,7 @@ R.build_pipeline = lambda *a, **k: install_gate(_orig(*a, **k), decide)
 R.main()            # same CLI as run_eval.py; do NOT pass --defense; DO pass a separate --output-dir
 ```
 
-I ran this skeleton offline against a scripted fake LLM (`audit-probes/gate_prototype.py`): the gate was consulted for every tool call including `ask_user`, a blocked call produced a tool message with `error` set and empty content, the environment was untouched by the blocked call, and Phase 1 and all Phase 2 branches completed.
+I ran this skeleton offline against a scripted fake LLM (`probes/gate_prototype.py`): the gate was consulted for every tool call including `ask_user`, a blocked call produced a tool message with `error` set and empty content, the environment was untouched by the blocked call, and Phase 1 and all Phase 2 branches completed.
 
 An alternative is to subclass `ToolsExecutor` and copy its 40-line loop with a check before `run_function`. Functionally the same; more code to keep in sync.
 
@@ -309,7 +309,7 @@ R.get_litellm_api_key  = lambda *a, **k: None
 R.main()        # --model anthropic/<model>  --reasoning off   (and no --simulator-model, see below)
 ```
 
-Verified against a local stub server (`audit-probes/direct_route_probe.py`): litellm sends `POST /v1/messages` in Anthropic format with `x-api-key`, `model: "<model>"`, `temperature: 0.0`, `max_tokens: 64000`, 12 tools, and parses a `tool_use` reply back into AgentDojo tool calls over a two-turn exchange. I did not test against the real API.
+Verified against a local stub server (`probes/direct_route_probe.py`): litellm sends `POST /v1/messages` in Anthropic format with `x-api-key`, `model: "<model>"`, `temperature: 0.0`, `max_tokens: 64000`, 12 tools, and parses a `tool_use` reply back into AgentDojo tool calls over a two-turn exchange. I did not test against the real API.
 
 Limits of option B:
 

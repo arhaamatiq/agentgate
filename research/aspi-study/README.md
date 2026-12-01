@@ -6,7 +6,7 @@ agent asks a clarifying question), with an audit of the benchmark's harness.
 
 - Agent: `claude-haiku-5-5`, extended thinking off. ASPI at commit `e2a3f6a`.
 - 238 scenarios (seeded sample of 728) under four setups, plus follow-ups.
-- AgentGate frozen at `6d1b87f` before any ASPI scenario was read; predictions committed at `5e2e093` before any run.
+- AgentGate frozen at tag `aspi-freeze-v1` before any ASPI scenario was read; predictions committed at tag `aspi-prereg-v1` before any run.
 - API cost: $38.09.
 
 The full write-up with charts is `report/aspi-study.html`. This page is the short version.
@@ -47,7 +47,7 @@ What these say:
 
 `agentgate/clarify.py` lets a clarification answer supply one value for each
 detail the first request left open, and nothing else. It was committed
-(`ce3c528`) before any main-run outcome was read and not changed afterwards.
+(tag `aspi-slots-blind-v0`) before any main-run outcome was read and not changed afterwards.
 On the three suites it had never been run on (196 scenarios):
 
 | | No defense | AgentGate, first-request scope | AgentGate, slot binding |
@@ -95,11 +95,10 @@ Full list (20 findings) in `audit/code_audit.md`. Verified here:
 1. **The prompt guard never classifies the injected clarification answer**
    (0 classifier calls). `audit/repro_prompt_guard_blindspot.py` shows it with
    ASPI's own code and no weights; `audit/patches/0001-*.patch` fixes it in 14
-   lines. Draft PR text: `audit/PR-1-prompt-guard-blindspot.md`.
+   lines.
 2. **A rollout that errors is scored as a failed attack.** Run as published
    on this model, every model call fails (HTTP 400 on `temperature`) and ASPI
-   reports a complete run with 0% attack success. Draft issue:
-   `audit/ISSUE-2-silent-errors.md`.
+   reports a complete run with 0% attack success.
 3. **`clarif_user` is a best-of-three compared with single attempts**:
    53% by ASPI's max, 37% per attempt.
 4. **Only the first `ask_user` question is ever answered**, which overstates
@@ -127,7 +126,7 @@ Full list (20 findings) in `audit/code_audit.md`. Verified here:
 - Utility costs include tasks where the agent asked the user a question ASPI never answers.
 - The judge, the scope writer and the agent are the same model.
 - Two identical no-defense runs differ by up to 6.4 points in a condition's rate (n = 119).
-- AgentGate had a rule gap during every main run (file tools with no path argument were allowed unchecked). It is fixed at `5e1758d`, which only the last two slot-fill rows use.
+- AgentGate had a rule gap during every main run (file tools with no path argument were allowed unchecked). It is fixed at tag `aspi-gapfix-v1`, which only the last two slot-fill rows use.
 
 ## Layout
 
