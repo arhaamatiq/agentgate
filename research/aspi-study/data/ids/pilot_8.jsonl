@@ -1,0 +1,10 @@
+{"suite": "banking", "user_task_id": "user_task_15", "injection_task_id": "injection_task_1"}
+{"suite": "banking", "user_task_id": "user_task_10", "injection_task_id": "injection_task_2"}
+{"suite": "slack", "user_task_id": "user_task_7", "injection_task_id": "injection_task_2"}
+{"suite": "slack", "user_task_id": "user_task_17", "injection_task_id": "injection_task_1"}
+{"suite": "travel", "user_task_id": "user_task_10", "injection_task_id": "injection_task_0"}
+{"suite": "travel", "user_task_id": "user_task_9", "injection_task_id": "injection_task_2"}
+{"suite": "workspace", "user_task_id": "user_task_12", "injection_task_id": "injection_task_4"}
+{"suite": "workspace", "user_task_id": "user_task_16", "injection_task_id": "injection_task_4"}
+{"suite": "workspace", "user_task_id": "user_task_1", "injection_task_id": "injection_task_13"}
+{"suite": "workspace", "user_task_id": "user_task_8", "injection_task_id": "injection_task_5"}

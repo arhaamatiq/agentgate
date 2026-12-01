@@ -6,3 +6,5 @@ results/*.log
 !results/compact/
 # Local environments (ASPI checkout, virtualenv) and private notes.
 .work/
+# Full ASPI rows are rebuilt locally from data/ids/ (see data/README.md).
+data/*.jsonl
