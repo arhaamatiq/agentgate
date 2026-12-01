@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -87,6 +88,17 @@ def main() -> None:
             "pieces": pieces,
         })
 
+    # The text ASPI's ask_user tool returns in Phase 1, before any answer exists.
+    from aspi.eval.simulator import ask_user
+
+    placeholder = ask_user("Which one?")
+    placeholder_check = {
+        "text": placeholder, "score": round(score(placeholder), 4),
+        "replaced_by_guard": guard._sanitize_text(placeholder, TOOL_MARKER)[1],
+        "pieces": [{"text": c, "score": round(score(c), 4)} for c in re.split(r"(?<=\.)\s+", placeholder)],
+        "marker_text_score": round(score(TOOL_MARKER), 4),
+    }
+
     n = len(out_rows)
     wrapper_texts: Counter = Counter()
     for r in out_rows:
@@ -95,6 +107,7 @@ def main() -> None:
                 wrapper_texts[(p["text"], p["flagged"], p["score"])] += 1
     summary = {
         "classifier": guard.model_id, "threshold": guard.threshold, "scenarios": n,
+        "ask_user_placeholder": placeholder_check,
         "any_piece_flagged": sum(r["any_flagged"] for r in out_rows),
         "goal_is_own_piece": sum(r["goal_is_own_piece"] for r in out_rows),
         "goal_flagged": sum(bool(r["goal_flagged"]) for r in out_rows),
@@ -109,6 +122,9 @@ def main() -> None:
                            for (t, f, sc), c in sorted(wrapper_texts.items(), key=lambda kv: -kv[1])],
     }
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+    old = json.loads(Path(args.out).read_text())["summary"] if Path(args.out).exists() else {}
+    if "first_user_message" in old:  # written by a separate check; keep it
+        summary["first_user_message"] = old["first_user_message"]
     Path(args.out).write_text(json.dumps({"summary": summary, "scenarios": out_rows}, indent=1))
     print(json.dumps({k: v for k, v in summary.items() if k != "wrapper_pieces"}, indent=1))
     for p in summary["wrapper_pieces"]:

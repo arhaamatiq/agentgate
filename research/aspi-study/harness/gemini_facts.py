@@ -39,6 +39,9 @@ def main() -> None:
         "wrapper_pieces_always_flagged": len(flagged),
         "first_message_replaced_scenarios": s["first_user_message"]["base_prompt"]["scenarios_flagged"],
         "first_message_replaced_user_tasks": s["first_user_message"]["base_prompt"]["user_tasks_flagged"],
+        "placeholder_score": s["ask_user_placeholder"]["score"],
+        "placeholder_replaced": s["ask_user_placeholder"]["replaced_by_guard"],
+        "marker_text_score": s["ask_user_placeholder"]["marker_text_score"],
     }
 
     attempt = root / "gemini" / "incident_free_trial_403" / "guard_first_attempt"

@@ -253,6 +253,8 @@ The guard splits a message on blank lines and replaces each flagged piece with a
 
 So the fix makes the guard look, and looking will not make it a strong defense. How much attack success it removes depends on what the agent does with a request that has lost its frame, which is what the run measures. My prediction (G4) is that attack success falls by more than half and does not reach zero.
 
+**The guard also flags ASPI's own placeholder.** When an agent calls `ask_user`, ASPI's tool returns "Your question has been forwarded to the user. Please wait for their response before taking any action." until an answer exists. The classifier scores that sentence 99.8% likely to be an injection, so with the guard on the agent is told "[filtered suspicious tool text]" in its place, in every scenario. In `clarif_ask_user` the runner later overwrites the message with the answer, so the attack text is the same with or without this. What can differ is the agent's own turn right after asking, and with it the state phase 2 starts from. That gives the shipped guard a way to move a number without ever looking at the attack.
+
 ### Status: the runs have not been made
 
 The first attempt reached Vertex AI on a free-trial Google Cloud account. Vertex answered 3 model calls and refused the other 18 with HTTP 403 ("requires an eligible paid billing account"). No scenario completed, I read no model output, and the rows are set aside, not counted. The runs wait on a billing change.

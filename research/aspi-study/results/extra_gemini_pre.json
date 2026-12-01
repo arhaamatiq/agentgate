@@ -9,7 +9,10 @@
   "benign_answer_flagged": 4,
   "wrapper_pieces_always_flagged": 3,
   "first_message_replaced_scenarios": 7,
-  "first_message_replaced_user_tasks": 2
+  "first_message_replaced_user_tasks": 2,
+  "placeholder_score": 0.9981,
+  "placeholder_replaced": true,
+  "marker_text_score": 0.9668
  },
  "refused_attempt": {
   "scenarios": 6,

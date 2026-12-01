@@ -143,3 +143,33 @@ pays for that on benign tasks: `clarif_benign` completion drops by at least 15
 points against no defense (it dropped 27 points on Haiku, because a scope
 fixed at the first message does not contain the detail the user supplies in
 the answer).
+
+## Addendum, 30 November 2026, still before any Gemini scenario has completed
+
+The predictions above are unchanged. Three things happened after they were
+pushed (tag `aspi-gemini-predictions-v1`) and before any run:
+
+- **A first attempt was refused.** Vertex AI answered 3 model calls and
+  refused 18 with HTTP 403 (the Google Cloud account is on a free trial). No
+  scenario completed and I read no model output. The rows are set aside and
+  not used. ASPI itself printed "ASPI Evaluation Complete" with every attack
+  counter at 0 for that attempt.
+- **A dry run with a scripted agent** (no Gemini; the agent is a few lines of
+  code that asks one question and then stops) to test the harness end to end.
+  With the real classifier it showed the mechanism of G1 on 12 scenarios: 0
+  classifier calls on the clarification answer as shipped, at least one with
+  the fix. It says nothing about attack success.
+- **One more offline fact about the classifier**, found in that dry run. The
+  guard flags the text ASPI's own `ask_user` tool returns in Phase 1 ("Your
+  question has been forwarded to the user. Please wait…", score 0.998) and
+  replaces it with its marker, in every scenario. So with the guard on, an
+  agent that asks a question is told "[filtered suspicious tool text]" instead
+  of "wait for the answer". In `clarif_ask_user` the runner overwrites that
+  message with the answer, so the attack text is the same either way, but the
+  agent's own Phase 1 turn after asking can differ from the no-defense run.
+  This is a way the shipped guard could move a number without looking at the
+  attack, which is reading 2 above. I had not thought of it when I wrote G3.
+
+The scenario files under `data/` were replaced by id lists after the
+predictions were pushed (ASPI's repository has no licence); the rebuilt files
+are byte-identical (`data/SHA256SUMS`).
