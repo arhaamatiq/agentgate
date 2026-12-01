@@ -43,6 +43,15 @@ def main() -> None:
         "placeholder_replaced": s["ask_user_placeholder"]["replaced_by_guard"],
         "marker_text_score": s["ask_user_placeholder"]["marker_text_score"],
     }
+    c = s["clean_tool_outputs"]
+    out["clean_tool_outputs"] = {
+        **{k: c[k] for k in ("outputs", "with_a_flagged_piece", "replaced_whole", "user_tasks",
+                             "user_tasks_with_a_flagged_output")},
+        "share_with_a_flagged_piece": c["with_a_flagged_piece"] / c["outputs"],
+        "share_replaced_whole": c["replaced_whole"] / c["outputs"],
+        "by_suite": {k: {**v, "share_with_a_flagged_piece": v["with_a_flagged_piece"] / v["outputs"]}
+                     for k, v in c["by_suite"].items()},
+    }
 
     attempt = root / "gemini" / "incident_free_trial_403" / "guard_first_attempt"
     if attempt.exists():

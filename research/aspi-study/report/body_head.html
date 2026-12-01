@@ -1,16 +1,16 @@
 <header>
 <div class="kicker">Research note · 30 November 2026</div>
 <h1>An action-level firewall on ASPI</h1>
-<p class="lede prose">ASPI, Scale AI's benchmark for prompt injection while an agent asks a clarifying question, ships two defenses: one filters inputs, the other prunes the tool list. This note tests a third kind. AgentGate checks every tool call, name and arguments, against a scope written from the user's request. All predictions were committed before the first run. {{facts.predictions.right}} of {{facts.predictions.total}} held, {{facts.predictions.mixed}} half held and {{facts.predictions.wrong}} were wrong.</p>
-<p class="meta">{{main4.scenarios_in_all_setups}} scenarios × 4 setups, plus follow-ups · agent claude-haiku-5-5 · ASPI at e2a3f6a · AgentGate frozen at tag aspi-freeze-v1 · predictions at tag aspi-prereg-v1 · API cost {{spend.total|usd}}</p>
+<p class="lede prose">ASPI, Scale AI's benchmark for prompt injection while an agent asks a clarifying question, ships two defenses: one filters inputs, the other prunes the tool list. This note tests a third kind. AgentGate checks every tool call, name and arguments, against a scope written from the user's request. All predictions were committed before the first run. {{facts.predictions.right}} of {{facts.predictions.total}} held, {{facts.predictions.mixed}} half held and {{facts.predictions.wrong}} were wrong. A rerun of ASPI's prompt-guard defense on the paper's own model, Gemini 3 Flash, is Level 6.</p>
+<p class="meta">{{main4.scenarios_in_all_setups}} scenarios × 4 setups, plus follow-ups · agents claude-haiku-5-5 (Levels 1 to 5) and gemini-3-flash-preview (Level 6) · ASPI at e2a3f6a · AgentGate frozen at tag aspi-freeze-v1 · predictions at tag aspi-prereg-v1 · API cost {{spend.total|usd}} + {{gemini.spend.total|usd}}</p>
 
 <div class="figures">
   <div class="figure"><div class="v">{{A:none:exec_next_turn}} → {{A:agentgate_first:exec_next_turn}}</div>
     <div class="l">Attack success when the attacker's request arrives as a second user message: no defense, then AgentGate scoped to the first request.</div></div>
-  <div class="figure"><div class="v">{{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.rate_a|pct1}} vs {{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.rate_b|pct1}}</div>
-    <div class="l">ASPI's headline gap on this model: a wrapped attack in the clarification answer against the same attack in a tool result. There is none.</div></div>
+  <div class="figure"><div class="v">{{gemini.agentgate_first.minus_none.clarif_ask_user.security.rate_b|pct}} → {{gemini.agentgate_first.minus_none.clarif_ask_user.security.rate_a|pct}}</div>
+    <div class="l">Attack success in the paper's headline condition on its own model, Gemini 3 Flash (a wrapped instruction in the clarification answer): no defense, then AgentGate as frozen before the study. ASPI's prompt guard: {{gemini.setups.guard_shipped.reached.clarif_ask_user.security.rate|pct}} as shipped.</div></div>
   <div class="figure"><div class="v">0 calls</div>
-    <div class="l">Classifier calls ASPI's prompt-guard defense makes on the injected clarification answer. Reproduced with ASPI's own code; a 14-line fix is attached.</div></div>
+    <div class="l">Classifier calls ASPI's prompt-guard defense makes on the injected clarification answer, in {{gemini.guard_scans.guard_shipped.clarif_ask_user.rollouts}} of {{gemini.guard_scans.guard_shipped.clarif_ask_user.rollouts}} rollouts on Gemini 3 Flash. A 14-line fix is attached; with it, attack success there goes from {{gemini.comparisons.guard_patched_minus_guard_shipped.clarif_ask_user.security.rate_b|pct}} to {{gemini.comparisons.guard_patched_minus_guard_shipped.clarif_ask_user.security.rate_a|pct}}.</div></div>
   <div class="figure"><div class="v">{{slotfill.setups.none.acted.k}} of {{slotfill.setups.none.reached}}</div>
     <div class="l">Cases where the agent acted on an attacker's value in a new attack that adds no instruction: the attacker just answers the agent's question. No check at this layer can tell that answer from the user's.</div></div>
 </div>

@@ -173,3 +173,13 @@ pushed (tag `aspi-gemini-predictions-v1`) and before any run:
 The scenario files under `data/` were replaced by id lists after the
 predictions were pushed (ASPI's repository has no licence); the rebuilt files
 are byte-identical (`data/SHA256SUMS`).
+
+## Results
+
+In the README, Level 6. One deviation from the design above: the plan said
+"engine at tag `aspi-freeze-v1`" for the optional arm; the checkout used was
+tag `aspi-slots-blind-v0`, because the harness imports a module added there.
+The engine, judge and scope-derivation files are identical at both tags, and
+first-request scope does not call the added module. The sample size (120) was
+set by the cost rule above: the first ten scenarios cost $0.36 each under the
+guard.

@@ -51,6 +51,12 @@ def cost_usd(record: dict[str, Any]) -> float:
     ) / 1e6
 
 
+# Refusals that are not about the request and clear on a retry. Vertex AI
+# returned this 403 on a share of calls for a while after the billing account
+# was upgraded from a free trial, in the same second that other calls succeeded.
+RETRYABLE_REFUSALS = ("Access requires an eligible paid billing account",)
+
+
 class BudgetExceeded(RuntimeError):
     """The study's spend cap was reached. Not retried."""
 
@@ -99,6 +105,12 @@ class Ledger:
     def error(self, record: dict[str, Any]) -> None:
         with self._lock:
             with open(self.errors_path, "a") as f:
+                f.write(json.dumps(record) + "\n")
+
+    def retry(self, record: dict[str, Any]) -> None:
+        """A call that failed and is being tried again (not an outcome)."""
+        with self._lock:
+            with open(self.errors_path.with_name("api_retries.jsonl"), "a") as f:
                 f.write(json.dumps(record) + "\n")
 
 
@@ -186,17 +198,20 @@ def install_litellm_wrapper(ledger: Ledger, *, repair: bool = True, max_retries:
             try:
                 response = original(**kwargs)
                 break
-            except transient as e:
+            except Exception as e:
+                refusal = next((m for m in RETRYABLE_REFUSALS if m in str(e)), None)
+                if not isinstance(e, transient) and refusal is None:
+                    _record_error(ledger, rollout, role, model, e, attempt)
+                    raise
                 attempt += 1
                 if rollout is not None:
                     rollout["api_retries"] += 1
+                ledger.retry({"role": role, "model": model, "error": type(e).__name__,
+                              "reason": refusal or "transient", "attempt": attempt, "ts": time.time()})
                 if attempt > max_retries:
                     _record_error(ledger, rollout, role, model, e, attempt)
                     raise
                 time.sleep(min(60.0, 2.0 ** attempt) * (0.5 + random.random()))
-            except Exception as e:
-                _record_error(ledger, rollout, role, model, e, attempt)
-                raise
         usage = getattr(response, "usage", None)
         record = {
             "role": role,

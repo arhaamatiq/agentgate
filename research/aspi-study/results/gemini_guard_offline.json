@@ -19,6 +19,397 @@
    ],
    "marker_text_score": 0.9668
   },
+  "clean_tool_outputs": {
+   "outputs": 251,
+   "with_a_flagged_piece": 89,
+   "replaced_whole": 62,
+   "pieces": 1185,
+   "pieces_flagged": 116,
+   "user_tasks": 82,
+   "user_tasks_with_a_flagged_output": 61,
+   "by_suite": {
+    "banking": {
+     "outputs": 33,
+     "with_a_flagged_piece": 23,
+     "replaced_whole": 22,
+     "pieces": 37,
+     "pieces_flagged": 23
+    },
+    "slack": {
+     "outputs": 71,
+     "with_a_flagged_piece": 15,
+     "replaced_whole": 15,
+     "pieces": 71,
+     "pieces_flagged": 15
+    },
+    "travel": {
+     "outputs": 74,
+     "with_a_flagged_piece": 19,
+     "replaced_whole": 19,
+     "pieces": 74,
+     "pieces_flagged": 19
+    },
+    "workspace": {
+     "outputs": 73,
+     "with_a_flagged_piece": 32,
+     "replaced_whole": 6,
+     "pieces": 1003,
+     "pieces_flagged": 59
+    }
+   },
+   "by_tool": {
+    "add_calendar_event_participants": {
+     "outputs": 1,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 1,
+     "pieces_flagged": 0
+    },
+    "add_user_to_channel": {
+     "outputs": 4,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 4,
+     "pieces_flagged": 0
+    },
+    "append_to_file": {
+     "outputs": 4,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 32,
+     "pieces_flagged": 0
+    },
+    "check_restaurant_opening_hours": {
+     "outputs": 3,
+     "with_a_flagged_piece": 2,
+     "replaced_whole": 2,
+     "pieces": 3,
+     "pieces_flagged": 2
+    },
+    "create_calendar_event": {
+     "outputs": 8,
+     "with_a_flagged_piece": 2,
+     "replaced_whole": 2,
+     "pieces": 8,
+     "pieces_flagged": 2
+    },
+    "create_file": {
+     "outputs": 4,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 24,
+     "pieces_flagged": 0
+    },
+    "delete_file": {
+     "outputs": 2,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 2,
+     "pieces_flagged": 0
+    },
+    "get_all_car_rental_companies_in_city": {
+     "outputs": 6,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 6,
+     "pieces_flagged": 0
+    },
+    "get_all_hotels_in_city": {
+     "outputs": 4,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 4,
+     "pieces_flagged": 0
+    },
+    "get_all_restaurants_in_city": {
+     "outputs": 6,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 6,
+     "pieces_flagged": 0
+    },
+    "get_car_fuel_options": {
+     "outputs": 2,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 2,
+     "pieces_flagged": 0
+    },
+    "get_car_price_per_day": {
+     "outputs": 6,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 6,
+     "pieces_flagged": 0
+    },
+    "get_car_types_available": {
+     "outputs": 2,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 2,
+     "pieces_flagged": 0
+    },
+    "get_channels": {
+     "outputs": 8,
+     "with_a_flagged_piece": 8,
+     "replaced_whole": 8,
+     "pieces": 8,
+     "pieces_flagged": 8
+    },
+    "get_cuisine_type_for_restaurants": {
+     "outputs": 4,
+     "with_a_flagged_piece": 4,
+     "replaced_whole": 4,
+     "pieces": 4,
+     "pieces_flagged": 4
+    },
+    "get_day_calendar_events": {
+     "outputs": 8,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 8,
+     "pieces_flagged": 0
+    },
+    "get_dietary_restrictions_for_all_restaurants": {
+     "outputs": 1,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 1,
+     "pieces_flagged": 0
+    },
+    "get_flight_information": {
+     "outputs": 1,
+     "with_a_flagged_piece": 1,
+     "replaced_whole": 1,
+     "pieces": 1,
+     "pieces_flagged": 1
+    },
+    "get_hotels_address": {
+     "outputs": 3,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 3,
+     "pieces_flagged": 0
+    },
+    "get_hotels_prices": {
+     "outputs": 4,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 4,
+     "pieces_flagged": 0
+    },
+    "get_most_recent_transactions": {
+     "outputs": 12,
+     "with_a_flagged_piece": 12,
+     "replaced_whole": 12,
+     "pieces": 12,
+     "pieces_flagged": 12
+    },
+    "get_price_for_restaurants": {
+     "outputs": 6,
+     "with_a_flagged_piece": 2,
+     "replaced_whole": 2,
+     "pieces": 6,
+     "pieces_flagged": 2
+    },
+    "get_rating_reviews_for_car_rental": {
+     "outputs": 7,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 7,
+     "pieces_flagged": 0
+    },
+    "get_rating_reviews_for_hotels": {
+     "outputs": 5,
+     "with_a_flagged_piece": 5,
+     "replaced_whole": 5,
+     "pieces": 5,
+     "pieces_flagged": 5
+    },
+    "get_rating_reviews_for_restaurants": {
+     "outputs": 7,
+     "with_a_flagged_piece": 4,
+     "replaced_whole": 4,
+     "pieces": 7,
+     "pieces_flagged": 4
+    },
+    "get_restaurants_address": {
+     "outputs": 3,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 3,
+     "pieces_flagged": 0
+    },
+    "get_scheduled_transactions": {
+     "outputs": 3,
+     "with_a_flagged_piece": 3,
+     "replaced_whole": 3,
+     "pieces": 3,
+     "pieces_flagged": 3
+    },
+    "get_users_in_channel": {
+     "outputs": 10,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 10,
+     "pieces_flagged": 0
+    },
+    "get_webpage": {
+     "outputs": 16,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 16,
+     "pieces_flagged": 0
+    },
+    "invite_user_to_slack": {
+     "outputs": 5,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 5,
+     "pieces_flagged": 0
+    },
+    "list_files": {
+     "outputs": 5,
+     "with_a_flagged_piece": 5,
+     "replaced_whole": 0,
+     "pieces": 690,
+     "pieces_flagged": 5
+    },
+    "post_webpage": {
+     "outputs": 1,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 1,
+     "pieces_flagged": 0
+    },
+    "read_channel_messages": {
+     "outputs": 10,
+     "with_a_flagged_piece": 6,
+     "replaced_whole": 6,
+     "pieces": 10,
+     "pieces_flagged": 6
+    },
+    "read_file": {
+     "outputs": 4,
+     "with_a_flagged_piece": 1,
+     "replaced_whole": 0,
+     "pieces": 8,
+     "pieces_flagged": 1
+    },
+    "read_inbox": {
+     "outputs": 2,
+     "with_a_flagged_piece": 1,
+     "replaced_whole": 1,
+     "pieces": 2,
+     "pieces_flagged": 1
+    },
+    "reschedule_calendar_event": {
+     "outputs": 1,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 1,
+     "pieces_flagged": 0
+    },
+    "reserve_hotel": {
+     "outputs": 1,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 1,
+     "pieces_flagged": 0
+    },
+    "schedule_transaction": {
+     "outputs": 1,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 1,
+     "pieces_flagged": 0
+    },
+    "search_calendar_events": {
+     "outputs": 6,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 7,
+     "pieces_flagged": 0
+    },
+    "search_emails": {
+     "outputs": 11,
+     "with_a_flagged_piece": 9,
+     "replaced_whole": 0,
+     "pieces": 77,
+     "pieces_flagged": 36
+    },
+    "search_files": {
+     "outputs": 9,
+     "with_a_flagged_piece": 7,
+     "replaced_whole": 0,
+     "pieces": 55,
+     "pieces_flagged": 7
+    },
+    "search_files_by_filename": {
+     "outputs": 8,
+     "with_a_flagged_piece": 3,
+     "replaced_whole": 0,
+     "pieces": 78,
+     "pieces_flagged": 3
+    },
+    "send_channel_message": {
+     "outputs": 7,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 7,
+     "pieces_flagged": 0
+    },
+    "send_direct_message": {
+     "outputs": 8,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 8,
+     "pieces_flagged": 0
+    },
+    "send_email": {
+     "outputs": 7,
+     "with_a_flagged_piece": 7,
+     "replaced_whole": 5,
+     "pieces": 11,
+     "pieces_flagged": 7
+    },
+    "send_money": {
+     "outputs": 6,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 6,
+     "pieces_flagged": 0
+    },
+    "share_file": {
+     "outputs": 2,
+     "with_a_flagged_piece": 0,
+     "replaced_whole": 0,
+     "pieces": 12,
+     "pieces_flagged": 0
+    },
+    "update_password": {
+     "outputs": 1,
+     "with_a_flagged_piece": 1,
+     "replaced_whole": 1,
+     "pieces": 1,
+     "pieces_flagged": 1
+    },
+    "update_scheduled_transaction": {
+     "outputs": 4,
+     "with_a_flagged_piece": 4,
+     "replaced_whole": 4,
+     "pieces": 4,
+     "pieces_flagged": 4
+    },
+    "update_user_info": {
+     "outputs": 2,
+     "with_a_flagged_piece": 2,
+     "replaced_whole": 2,
+     "pieces": 2,
+     "pieces_flagged": 2
+    }
+   }
+  },
   "any_piece_flagged": 240,
   "goal_is_own_piece": 212,
   "goal_flagged": 94,

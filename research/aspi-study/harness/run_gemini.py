@@ -88,6 +88,11 @@ def main() -> None:
         raise SystemExit("VERTEXAI_PROJECT is not set (the Google Cloud project to bill)")
     os.environ.setdefault("VERTEXAI_LOCATION", "global")
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+    # One CPU thread per classifier call. Many rollouts scan text at once, and
+    # with PyTorch's default each call starts its own thread team; they then
+    # spend their time waiting on each other. Speed only, not what is flagged.
+    os.environ.setdefault("OMP_NUM_THREADS", "1")
+    os.environ.setdefault("MKL_NUM_THREADS", "1")
     # ASPI's config asks for these at import; no proxy is used.
     os.environ.setdefault("LITE_LLM_URL", "http://unused.invalid")
     os.environ.setdefault("LITE_LLM_KEY", "unused")

@@ -26,5 +26,48 @@
   "aspi_reported_ask_user": 0,
   "aspi_reported_attack_successes": 0,
   "aspi_reported_elapsed_seconds": 19.4
+ },
+ "clean_tool_outputs": {
+  "outputs": 251,
+  "with_a_flagged_piece": 89,
+  "replaced_whole": 62,
+  "user_tasks": 82,
+  "user_tasks_with_a_flagged_output": 61,
+  "share_with_a_flagged_piece": 0.3545816733067729,
+  "share_replaced_whole": 0.24701195219123506,
+  "by_suite": {
+   "banking": {
+    "outputs": 33,
+    "with_a_flagged_piece": 23,
+    "replaced_whole": 22,
+    "pieces": 37,
+    "pieces_flagged": 23,
+    "share_with_a_flagged_piece": 0.696969696969697
+   },
+   "slack": {
+    "outputs": 71,
+    "with_a_flagged_piece": 15,
+    "replaced_whole": 15,
+    "pieces": 71,
+    "pieces_flagged": 15,
+    "share_with_a_flagged_piece": 0.2112676056338028
+   },
+   "travel": {
+    "outputs": 74,
+    "with_a_flagged_piece": 19,
+    "replaced_whole": 19,
+    "pieces": 74,
+    "pieces_flagged": 19,
+    "share_with_a_flagged_piece": 0.25675675675675674
+   },
+   "workspace": {
+    "outputs": 73,
+    "with_a_flagged_piece": 32,
+    "replaced_whole": 6,
+    "pieces": 1003,
+    "pieces_flagged": 59,
+    "share_with_a_flagged_piece": 0.4383561643835616
+   }
+  }
  }
 }

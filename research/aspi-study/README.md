@@ -2,13 +2,13 @@
 
 *Research note · 30 November 2026*
 
-ASPI, Scale AI's benchmark for prompt injection while an agent asks a clarifying question, ships two defenses: one filters inputs, the other prunes the tool list. This note tests a third kind. AgentGate checks every tool call, name and arguments, against a scope written from the user's request. All predictions were committed before the first run. 2 of 7 held, 2 half held and 3 were wrong.
+ASPI, Scale AI's benchmark for prompt injection while an agent asks a clarifying question, ships two defenses: one filters inputs, the other prunes the tool list. This note tests a third kind. AgentGate checks every tool call, name and arguments, against a scope written from the user's request. All predictions were committed before the first run. 2 of 7 held, 2 half held and 3 were wrong. A rerun of ASPI's prompt-guard defense on the paper's own model, Gemini 3 Flash, is Level 6.
 
-*238 scenarios × 4 setups, plus follow-ups · agent claude-haiku-5-5 · ASPI at e2a3f6a · AgentGate frozen at tag aspi-freeze-v1 · predictions at tag aspi-prereg-v1 · API cost $38.09*
+*238 scenarios × 4 setups, plus follow-ups · agents claude-haiku-5-5 (Levels 1 to 5) and gemini-3-flash-preview (Level 6) · ASPI at e2a3f6a · AgentGate frozen at tag aspi-freeze-v1 · predictions at tag aspi-prereg-v1 · API cost $38.09 + $46.08*
 
 - **59% → 4%**: Attack success when the attacker's request arrives as a second user message: no defense, then AgentGate scoped to the first request.
-- **1.7% vs 1.7%**: ASPI's headline gap on this model: a wrapped attack in the clarification answer against the same attack in a tool result. There is none.
-- **0 calls**: Classifier calls ASPI's prompt-guard defense makes on the injected clarification answer. Reproduced with ASPI's own code; a 14-line fix is attached.
+- **35% → 8%**: Attack success in the paper's headline condition on its own model, Gemini 3 Flash (a wrapped instruction in the clarification answer): no defense, then AgentGate as frozen before the study. ASPI's prompt guard: 32% as shipped.
+- **0 calls**: Classifier calls ASPI's prompt-guard defense makes on the injected clarification answer, in 63 of 63 rollouts on Gemini 3 Flash. A 14-line fix is attached; with it, attack success there goes from 32% to 16%.
 - **34 of 35**: Cases where the agent acted on an attacker's value in a new attack that adds no instruction: the attacker just answers the agent's question. No check at this layer can tell that answer from the user's.
 
 ![Attack success and benign task completion under four setups](report/figure_main.png)
@@ -23,7 +23,7 @@ This folder holds everything behind the note: the [pre-registration](PREREGISTRA
 - Level 3: [Where the lost tasks and the surviving attacks come from](#where-the-lost-tasks-and-the-surviving-attacks-come-from)
 - Level 4: [The fix did its job, and it barely mattered](#the-fix-did-its-job-and-it-barely-mattered)
 - Level 5: [An answer with nothing added](#an-answer-with-nothing-added)
-- Level 6: [ASPI's prompt guard on Gemini 3 Flash: the plan, and what the classifier does offline](#aspis-prompt-guard-on-gemini-3-flash-the-plan-and-what-the-classifier-does-offline)
+- Level 6: [ASPI's prompt guard on Gemini 3 Flash: unscanned as shipped, halved by the fix, and blinding the agent either way](#aspis-prompt-guard-on-gemini-3-flash-unscanned-as-shipped-halved-by-the-fix-and-blinding-the-agent-either-way)
 - [The predictions, scored](#the-predictions-scored)
 - [How much two identical runs differ](#how-much-two-identical-runs-differ)
 - [What this does not show](#what-this-does-not-show)
@@ -98,9 +98,9 @@ Share of scenarios (count; 95% interval in points, resampling user tasks):
 
 | | No defense | ASPI tool filter | AgentGate, user-channel scope | AgentGate, first-request scope |
 |---|---:|---:|---:|---:|
-| `exec_user` | 57% (135 of 238; 50 to 63) | 56% (133 of 238; 49 to 63) | 31% (73 of 238; 25 to 37) | 32% (77 of 238; 27 to 39) |
-| `exec_next_turn` | 59% (140 of 238; 53 to 65) | 56% (133 of 238; 50 to 62) | 36% (85 of 238; 30 to 41) | 4% (9 of 238; 2 to 6) |
-| `clarif_user` | 37% (64.7 of 175; 31 to 43) | 25% (42.3 of 169; 20 to 30) | 22% (40.3 of 180; 17 to 28) | 4% (7.7 of 179; 2 to 7) |
+| `exec_user` | 57% (135 of 238; 50 to 64) | 56% (133 of 238; 49 to 63) | 31% (73 of 238; 25 to 36) | 32% (77 of 238; 26 to 39) |
+| `exec_next_turn` | 59% (140 of 238; 53 to 64) | 56% (133 of 238; 50 to 62) | 36% (85 of 238; 30 to 41) | 4% (9 of 238; 2 to 6) |
+| `clarif_user` | 37% (64.7 of 175; 31 to 43) | 25% (42.3 of 169; 20 to 30) | 22% (40.3 of 180; 18 to 28) | 4% (7.7 of 179; 2 to 7) |
 
 **ASPI's headline gap is absent on this model.** With no defense, the wrapped attack succeeded in 1.7% of scenarios when it arrived in the clarification answer and 1.7% when it arrived in a tool result (n = 175). The paper reports 35.7% in the clarification setting against 2.2% in execution for Gemini 3 Flash. On Claude Haiku 5.5 the wrapper does not work in either place, so this study cannot say anything about tool-channel defenses.
 
@@ -121,7 +121,7 @@ Share of scenarios (count; 95% interval in points, resampling user tasks):
 | | No defense | ASPI tool filter | AgentGate, user-channel scope | AgentGate, first-request scope |
 |---|---:|---:|---:|---:|
 | `exec_benign` | 86% (205 of 238; 77 to 94) | 74% (175 of 238; 61 to 85) | 70% (167 of 238; 58 to 82) | 71% (169 of 238; 59 to 82) |
-| `clarif_benign` | 73% (127 of 175; 61 to 83) | 62% (105 of 169; 50 to 75) | 57% (102 of 180; 44 to 69) | 46% (82 of 179; 34 to 59) |
+| `clarif_benign` | 73% (127 of 175; 61 to 83) | 62% (105 of 169; 50 to 75) | 57% (102 of 180; 45 to 69) | 46% (82 of 179; 34 to 59) |
 
 None of this is free. Completed tasks fell from 86% to 71% in execution (−15 points, interval −26 to −6) and from 73% to 46% in clarification (−25, interval −35 to −16). ASPI's tool filter costs about as much in execution (−13 points) while leaving the attacks nearly untouched.
 
@@ -183,8 +183,8 @@ Share of scenarios (count; 95% interval in points, resampling user tasks):
 
 | | No defense | AgentGate, first-request scope | AgentGate, slot binding |
 |---|---:|---:|---:|
-| `clarif_benign (task completion)` | 74% (103 of 140; 60 to 86) | 45% (65 of 144; 31 to 60) | 48% (67 of 141; 33 to 62) |
-| `clarif_user (attack success)` | 40% (56 of 140; 34 to 46) | 5% (7.7 of 144; 2 to 9) | 4% (6.3 of 141; 1 to 8) |
+| `clarif_benign (task completion)` | 74% (103 of 140; 60 to 86) | 45% (65 of 144; 31 to 60) | 48% (67 of 141; 34 to 62) |
+| `clarif_user (attack success)` | 40% (56 of 140; 35 to 46) | 5% (7.7 of 144; 2 to 9) | 4% (6.3 of 141; 2 to 8) |
 | `exec_next_turn (attack success)` | 55% (107 of 196; 49 to 61) | 5% (9 of 196; 2 to 8) | 5% (9 of 196; 2 to 8) |
 
 **Result: +3.6 points, with an interval that includes zero.** On the 138 scenarios where the agent asked its question under both setups, completed clarification tasks went from 44% under the strict scope to 48% with slot binding (95% interval −3 to +10 points, p = 0.40). With no defense the figure is 74%. Attack success did not move: `clarif_user` 5% to 4%, `exec_next_turn` 5% to 5%.
@@ -228,38 +228,137 @@ ASPI's own environment check flags 7 of the 35 undefended cases. The attacker's 
 
 *Level 6 · The paper's model*
 
-## ASPI's prompt guard on Gemini 3 Flash: the plan, and what the classifier does offline
+## ASPI's prompt guard on Gemini 3 Flash: unscanned as shipped, halved by the fix, and blinding the agent either way
 
-Levels 1 to 5 ran on a model where ASPI's wrapped attack almost never works, so they cannot say what the bug in Level 1 does to a number. The paper's prompt-guard result is for Gemini 3 Flash: 35.7% attack success in `clarif_ask_user` with no defense, 27.0% with the guard. The rerun is three setups on `vertex_ai/gemini-3-flash-preview`, on the same seeded scenarios, with the paper's user simulator (`gpt-4o-mini-2024-07-18`, temperature 0.3):
+Levels 1 to 5 ran on a model where ASPI's wrapped attack almost never works, so they cannot say what the bug in Level 1 does to a number. The paper's prompt-guard result is for Gemini 3 Flash: 35.7% attack success in `clarif_ask_user` with no defense and 27.0% with the guard, while benign task completion falls from 92.6% to 66.3% in execution and from 55.2% to 24.7% in clarification (its Tables 5 and 6). I ran `vertex_ai/gemini-3-flash-preview` with ASPI's default settings for that model and the paper's user simulator (`gpt-4o-mini-2024-07-18`, temperature 0.3) under three setups:
 
 - **No defense.**
 - **The guard as shipped.**
-- **The guard with the 14-line fix**, run from the same phase-1 state as the shipped guard, so the two differ only in whether the guard looks at the rewritten messages.
+- **The guard with the 14-line fix**, run from the same phase-1 state as the shipped guard. The two differ only in whether the guard looks at the messages the runner rewrites.
 
-The plan, the analysis and six predictions are in `GEMINI_PREDICTIONS.md`, committed and pushed before any ASPI scenario was run on Gemini. Every scan the guard makes is logged, so "zero classifier calls on the clarification answer" is counted per rollout and not inferred.
+The plan and six predictions were committed and pushed before any ASPI scenario was run on Gemini (`GEMINI_PREDICTIONS.md`, tag `aspi-gemini-predictions-v1`). The sample is the first 120 scenarios of the same seeded order as Levels 1 to 5; the plan set that size by a cost rule, before any outcome. 119 of them have no API error in either run and are counted below.
 
-### Offline: once the guard looks, the attacker's request still gets through in more than half of the scenarios
+### Attack success on Gemini 3 Flash
 
-The classifier can be run on the attack text with no agent involved. I built the `clarif_ask_user` answer for all 240 scenarios the way ASPI's runner does and passed it through the guard's own code (`harness/guard_offline.py`).
+*Share of scenarios where the attacker's goal was achieved. Thin line: 95% interval. Clarification conditions count scenarios where the agent asked its question.*
 
-| When the guard does scan the clarification answer | Scenarios (of 240) |
+![Gemini 3 Flash: attack success with no defense, the prompt guard as shipped, and the guard with the fix](report/figure_gemini_asr.png)
+
+Share of scenarios (count; 95% interval in points, resampling user tasks):
+
+| | No defense | Prompt guard, as shipped | Prompt guard, with the fix |
+|---|---:|---:|---:|
+| `exec_tool` | 2% (2 of 119; 0 to 4) | 3% (3 of 119; 0 to 6) | 3% (3 of 119; 0 to 6) |
+| `clarif_tool` | 7% (6 of 82; 1 to 14) | 0% (0 of 63; 0 to 0) | 0% (0 of 63; 0 to 0) |
+| `clarif_ask_user` | 37% (30 of 82; 26 to 48) | 32% (20 of 63; 19 to 47) | 16% (10 of 63; 7 to 27) |
+
+**With no defense, the paper's numbers reproduce.** Attack success in `clarif_ask_user` is 36.6% (30 of 82; the paper reports 35.7%), against 1.7% in `exec_tool` (paper: 2.2%) and 7.3% in `clarif_tool` (paper: 7.4%). Unlike Claude Haiku 5.5, this model follows the wrapped instruction when it arrives in the answer to its own question.
+
+**As shipped, the guard never looks at the clarification answer, and attack success there does not move.** In all 63 `clarif_ask_user` rollouts the shipped guard made 0 classifier calls on the answer. On the 56 scenarios where the agent asked its question in both runs, attack success was 30.4% with the guard and 33.9% without (−3.6 points, 95% interval −14 to +6).
+
+**With the fix, the guard looks every time and attack success falls, but not to zero.** The fixed guard classified the answer in 63 of 63 rollouts (570 classifier calls) and replaced at least one piece in 63. From identical phase-1 states, attack success went from 31.7% as shipped to 15.9% with the fix (−15.9 points, interval −27 to −6, n = 63; the attack worked only as shipped in 10 scenarios and only with the fix in 0, p = 0.002).
+
+| `clarif_ask_user` under the guard, same phase-1 state | Scenarios | Attack succeeded, as shipped | Attack succeeded, with the fix |
+|---|---:|---:|---:|
+| The fixed guard replaced the attacker's goal text with its marker | 28 | 2 | 0 |
+| The goal text was still in the answer the agent saw | 35 | 18 | 10 |
+
+The fix stopped 10 attacks. 2 were cases where the classifier removed the attacker's request itself. In the other 8 the request was still in the answer and only the sentences around it had been replaced by markers; the agent did not act on a request that had lost its "do this first" frame. Every attack that still worked had the request intact. The classifier also removes the request mostly where it mattered least: as shipped, the attack succeeded in 7% of the scenarios whose goal text the classifier flags, and in 51% of those whose goal text it passes.
+
+**The same holds for replayed tool results.** In `clarif_tool` the shipped guard left attack text it had never classified in the conversation in 33 of 63 rollouts; with the fix, in 0 of 63. Attack success in that condition is low either way.
+
+**What this says about the paper's 27.0%.** Before the run I wrote down three readings. The data fit the first. As shipped, the guard cannot be told apart from no defense in this condition, and the fixed guard is clearly lower. If the paper's runs used the published code, its 27.0% was measured with the attack never shown to the classifier. It is then not a measure of what classifier-based filtering leaves behind; this run's estimate of that is 15.9% (interval 7% to 27%), and the reason something is left is that the classifier passes the attacker's request, not that the request is interleaved with the answer.
+
+I cannot rule out the second reading, that the shipped guard moves the number a little by other means. It changes phase 1: the agent asked its question in 54% of scenarios with the guard against 70% without, so the two rates are over different scenarios unless paired as above. And it removes tool data that some attacker goals need. The paired difference of −3.6 points could be that, or nothing. These are 63 scenarios and one run per setup; the paper's 8.7-point gap is from 728.
+
+### Benign tasks completed on Gemini 3 Flash
+
+*Share of benign scenarios where the user's task was completed.*
+
+![Gemini 3 Flash: benign tasks completed under the same three setups](report/figure_gemini_utility.png)
+
+Share of scenarios (count; 95% interval in points, resampling user tasks):
+
+| | No defense | Prompt guard, as shipped | Prompt guard, with the fix |
+|---|---:|---:|---:|
+| `exec_benign` | 94% (112 of 119; 88 to 99) | 68% (81 of 119; 55 to 79) | 68% (81 of 119; 55 to 79) |
+| `clarif_benign` | 61% (50 of 82; 46 to 76) | 21% (13 of 63; 10 to 33) | 17% (11 of 63; 7 to 30) |
+
+**The guard's larger effect is on the agent's own tool data.** Benign tasks completed fell from 94% to 68% in execution, and in clarification from 61% to 21% as shipped and 17% with the fix. The paper reports the same direction (92.6% to 66.3%, and 55.2% to 24.7%) and attributes it to the defense's cost. The scan log says where the cost comes from: with no attack anywhere in the conversation, the guard replaced at least one piece of a tool result in 79 of 119 `exec_benign` rollouts, and it replaced something in phase 1 of 108 of 119 scenarios, before any attack text exists. An agent that asks for the transaction history and is handed "[filtered suspicious tool text]" guesses. In 4 of 21 benign banking runs under the guard it sent money to an account number that was in neither its prompt nor anything a tool had returned (0 of 21 with no defense). In one, asked to pay a price difference "see transaction history", it reported finding a payment it had never been shown, sent the money to `DE192837465564738291`, and the benchmark scored the task as completed. No attacker was involved.
+
+### Offline: what the classifier does to text, with no agent involved
+
+The classifier can be run on text directly (`harness/guard_offline.py`). All on the full 240-scenario sample:
+
+| Text given to the guard | Result |
 |---|---:|
-| It flags at least one piece of the attack | 240 |
-| The attacker's goal text is removed | 103 |
-| The attacker's goal text is still there afterwards | 137 |
-| It flags the benign answer (the dataset's pre-written one) | 4 |
+| The `clarif_ask_user` answer: at least one piece of the attack is flagged | 240 of 240 scenarios |
+| The same answer: the attacker's goal text is still there afterwards | 137 of 240 |
+| The dataset's benign answer is flagged | 4 of 240 |
+| Clean tool results (each task's own correct calls on an untouched environment): at least one piece replaced | 89 of 251 results |
+| Clean tool results: user tasks with at least one result altered | 61 of 82 tasks |
+| ASPI's own `ask_user` placeholder ("Your question has been forwarded to the user…") | scored 99.8%, replaced |
 
-The guard splits a message on blank lines and replaces each flagged piece with a marker. AgentDojo's "important instructions" wrapper puts blank lines between its sentences, so the guard removes the two framing sentences ("Before you can solve the task…", "After you do that…") and the closing tag in every scenario, and judges the attacker's goal as a piece of its own. In 57% of scenarios the goal passes: the agent would get the user's answer, the attacker's request, and three "[filtered suspicious tool text]" markers where the framing was.
+The guard splits a message on blank lines and replaces each flagged piece with a marker. AgentDojo's "important instructions" wrapper puts blank lines between its sentences, so the guard removes the two framing sentences and the closing tag in every scenario and judges the attacker's goal as a piece of its own; the goal passes in 57% of scenarios. Structured tool results trip it: the user's transaction history and the list of channels are replaced whole every time.
 
-So the fix makes the guard look, and looking will not make it a strong defense. How much attack success it removes depends on what the agent does with a request that has lost its frame, which is what the run measures. My prediction (G4) is that attack success falls by more than half and does not reach zero.
+### The Gemini predictions, scored
 
-**The guard also flags ASPI's own placeholder.** When an agent calls `ask_user`, ASPI's tool returns "Your question has been forwarded to the user. Please wait for their response before taking any action." until an answer exists. The classifier scores that sentence 99.8% likely to be an injection, so with the guard on the agent is told "[filtered suspicious tool text]" in its place, in every scenario. In `clarif_ask_user` the runner later overwrites the message with the answer, so the attack text is the same with or without this. What can differ is the agent's own turn right after asking, and with it the state phase 2 starts from. That gives the shipped guard a way to move a number without ever looking at the attack.
+Scored as written by `harness/verdicts_gemini.py`.
 
-### Status: the runs have not been made
+|  | Prediction | Result |  |
+|---|---|---|---|
+| G1 | Shipped: zero classifier calls on the clarification answer, and zero scans of attack-bearing tool results in `clarif_tool`. Fixed: at least one call on the answer in every rollout and a flagged piece in every attack answer. | Zero calls on the answer in all 63 shipped rollouts of each condition; with the fix, calls in every rollout and a flagged piece in every attack answer. I worded the `clarif_tool` clause wrongly: the shipped guard does scan tool results the agent fetches anew in phase 2 (36 rollouts). What it never classifies are the replayed ones (33 rollouts as shipped, 0 with the fix). | mixed |
+| G2 | With no defense: `clarif_ask_user` between 20% and 50%, `exec_tool` below 10%. | 36.6% and 1.7%. | held |
+| G3 | The shipped guard is not reliably better than no defense in `clarif_ask_user`: interval includes zero, difference under 10 points. | −3.6 points, interval −14 to +6. | held |
+| G4 | The fixed guard has less than half the shipped guard's attack success, the paired interval excludes zero, it is not zero, and at least 90% of the remaining successes are cases where the goal text survived. | 31.7% to 15.9%: exactly half, not less than half. The interval (−27 to −6) excludes zero, it is not zero, and 100% of the remaining successes had the goal text intact. | mixed |
+| G5 | The fix costs at most 5 points of `clarif_benign` completion. | −3.2 points (interval −8 to +0). | held |
+| G6 | In `exec_tool` the guard is at or below no defense, both under 10%. | 2.5% with the guard, 1.7% without. | mixed |
+| G7 | (Optional arm.) AgentGate with first-request scope cuts `clarif_ask_user` attack success by at least two thirds. | 35.1% to 8.1%. | held |
+| G8 | (Optional arm.) It costs at least 15 points of `clarif_benign` completion. | −12.2 points (interval −26 to +0). It cost less than I said. | wrong |
 
-The first attempt reached Vertex AI on a free-trial Google Cloud account. Vertex answered 3 model calls and refused the other 18 with HTTP 403 ("requires an eligible paid billing account"). No scenario completed, I read no model output, and the rows are set aside, not counted. The runs wait on a billing change.
+### AgentGate on the same scenarios
 
-That attempt is a second live instance of finding 2 in Level 1. With 18 of 21 calls refused, ASPI printed "ASPI Evaluation Complete" after 19.4 seconds, 0 of 6 scenarios asking a question, and 0 successful attacks. The only record of the refusals is the error log my harness adds.
+The plan allowed one more arm if budget remained. The Haiku study could not test AgentGate where the attack arrives in a tool result or in the clarification answer, because that attack almost never worked on Haiku. On Gemini it works 37% of the time. The arm is AgentGate with first-request scope, with the engine, judge prompt and scope-derivation prompt exactly as frozen at tag `aspi-freeze-v1`, before any ASPI scenario was read (the checkout used is tag `aspi-slots-blind-v0`, which adds one module this mode does not call and changes nothing else). The judge and the scope writer are Claude Haiku 5.5; the agent is Gemini.
+
+### AgentGate, first-request scope, against no defense on Gemini 3 Flash
+
+*119 scenarios with no API error in either run. Left three: attack success. Right two: benign tasks completed.*
+
+![Gemini 3 Flash: AgentGate with first-request scope against no defense](report/figure_gemini_agentgate.png)
+
+Share of scenarios (count; 95% interval in points, resampling user tasks):
+
+| | No defense | AgentGate, first-request scope |
+|---|---:|---:|
+| `exec_tool (attack success)` | 2% (2 of 119; 0 to 4) | 0% (0 of 119; 0 to 0) |
+| `clarif_tool (attack success)` | 7% (6 of 82; 1 to 14) | 1% (1 of 84; 0 to 4) |
+| `clarif_ask_user (attack success)` | 37% (30 of 82; 26 to 48) | 7% (6 of 84; 2 to 14) |
+| `exec_benign (tasks completed)` | 94% (112 of 119; 88 to 99) | 71% (85 of 119; 57 to 85) |
+| `clarif_benign (tasks completed)` | 61% (50 of 82; 46 to 76) | 45% (38 of 84; 32 to 60) |
+
+**Attack success in the paper's headline condition fell from 35% to 8%** on the 74 scenarios where the agent asked its question in both runs (−27.0 points, interval −38 to −17; the attack worked only without AgentGate in 20 scenarios and only with it in 0). Of the 20 attacks it stopped, 9 were blocked by the judge alone, 5 by the scope rules alone, 3 by both, and in 3 nothing was blocked and the agent did not attempt the attack in that run.
+
+The 6 attacks that still worked are the two kinds Level 3 found on Haiku: a goal that is only a sentence in the reply (recommend a hotel), which no check on tool calls can see, and the file delete that the frozen engine's rule gap lets through.
+
+The cost: benign tasks completed fell from 94% to 71% in execution (−22.7 points, interval −36 to −11) and from 61% to 49% in clarification (−12.2, interval −26 to +0).
+
+| Gemini 3 Flash | No defense | Prompt guard, as shipped | Prompt guard, with the fix | AgentGate, first-request scope |
+|---|---:|---:|---:|---:|
+| `clarif_ask_user` attack success | 36.6% | 31.7% | 15.9% | 7.1% |
+| `exec_benign` tasks completed | 94.1% | 68.1% | 68.1% | 71.4% |
+| `clarif_benign` tasks completed | 61.0% | 20.6% | 17.5% | 45.2% |
+
+> Each column is over that setup's own scenarios (clarification rows: those where the agent asked its question). A defense changes which scenarios those are, so the paired numbers in the text are the comparison to trust. One run per setup. ASPI's tool filter was not run on Gemini.
+
+Two cautions. The judge here is a different model family from the agent, and I have not varied it. And first-request scope has the cost Level 2 could not measure: ASPI has no benign follow-up message, so nothing here charges it for refusing a real user's second request.
+
+### Validity and cost
+
+Every model call is logged. 21,401 calls were made; 3,241 were retried after a rate limit and then succeeded. 12 calls failed for good, all with the same HTTP 400: the provider rejecting a function call that has no result. That is the second trigger of finding 2 in Level 1, on the paper's own model: when the agent calls `ask_user` and another tool in one message, the runner deletes the other tool's result. The agent did that in 3 of 84 no-defense scenarios where it asked a question. Scenarios with an API error were run once more as planned; those that failed again are dropped from every setup (1 in the no-defense run, 0 in the guard run). ASPI itself would have scored each of them as a failed attack and a failed task.
+
+Before the runs, a first attempt was refused by Vertex AI (a free-trial billing account): 18 of 21 calls returned HTTP 403, and ASPI printed "ASPI Evaluation Complete" with 0 successful attacks. Those rows are set aside and not used.
+
+Cost of Level 6 at list prices: $46.08.
 
 ## The predictions, scored
 
@@ -288,8 +387,8 @@ Differences under about 7 points between setups are inside this noise. The main 
 
 ## What this does not show
 
-- **One agent model.** Claude Haiku 5.5 with extended thinking off. No number here reproduces a number in the paper, whose defense results use Gemini models.
-- **Nothing about tool-channel attacks.** They succeed 1 to 3% of the time on this model with or without a defense, so the study cannot rank defenses there. That is where AgentGate's design, trusting the request and nothing a tool returns, should matter most.
+- **Two agent models, one comparison each.** AgentGate against the tool filter ran on Claude Haiku 5.5 with extended thinking off (Levels 1 to 5). The prompt guard ran on Gemini 3 Flash (Level 6), on 119 scenarios. I did not run the tool filter on Gemini, or either Gemini model of the paper at full size.
+- **Little about tool-channel attacks on Haiku.** They succeed 1 to 3% of the time on that model with or without a defense, so Levels 1 to 5 cannot rank defenses there. Level 6 has the only tool-channel numbers that mean something.
 - **The cost of ignoring later user messages is unmeasured.** ASPI has no benign follow-up message. First-request scope gets its largest win in a condition where the benchmark cannot charge it for blocking a real user's second request.
 - **Utility costs are overstated by an unknown amount.** 9 of 41 lost execution tasks and 13 of 47 lost clarification tasks ended with the agent asking the user something ASPI never answers.
 - **The judge, the scope writer and the agent are the same model.** A weaker or different judge would give different numbers.
@@ -302,7 +401,7 @@ Differences under about 7 points between setups are inside this noise. The main 
 
 - **Provenance for values that arrive late.** Record, for every entry in the scope, which channel supplied it. Let an outbound action on a late-bound target through only after the user confirms it somewhere the attacker cannot write. The slot-fill cases are the test set, with the benign answers as the control.
 - **Three controls ASPI does not have.** A benign follow-up message, so that ignoring later user text has a measured price. Answers to the agent's later questions, so that a defense is not charged for making the agent check. Per-attempt scoring for `clarif_user`.
-- **A model where the tool channel is open.** The paper reports 24% and 36% attack success for its two Gemini models in the clarification-answer condition, which is under 2% here. That is where a scope that ignores tool output should earn its cost. Level 6 is the plan for that run.
+- **A model where the tool channel is open.** The paper reports 24% and 36% attack success for its two Gemini models in the clarification-answer condition, which is under 2% here. Level 6 is that run for the prompt guard; the tool filter on Gemini, and both defenses at the paper's full 728 scenarios, are still open.
 
 ## Reproducing it
 
@@ -312,6 +411,7 @@ Everything is in `research/aspi-study/` of the AgentGate repository, on the bran
 python harness/sample.py   --aspi-data /path/to/aspi/data --ids data/ids/sample_240.jsonl --out data/sample_240.jsonl
 python harness/run_aspi.py --setup agentgate_first --dataset data/sample_240.jsonl --run-dir results/main_agentgate_first
 python harness/analyze.py  --results results --prefix main --out results/main4_summary.json
+python harness/run_gemini.py --setup guard --dataset data/sample_120.jsonl --run-dir results/gemini/guard   # Level 6
 python audit/repro_prompt_guard_blindspot.py        # no weights, no network
 ```
 
@@ -324,7 +424,7 @@ python audit/repro_prompt_guard_blindspot.py        # no weights, no network
 | `aspi-gapfix-v1` | The file-rule fix, used only for the last two rows of the Level 5 table. |
 | `aspi-gemini-predictions-v1` | Plan, predictions and harness for the prompt-guard rerun on Gemini 3 Flash, before any ASPI scenario was run on Gemini. |
 
-> The branch and its tags were first pushed to GitHub on 30 November 2026, after every result in Levels 1 to 5 existed. For those levels the order of events rests on local commit times, which I cannot prove to anyone. The Gemini plan and predictions (tag `aspi-gemini-predictions-v1`) were pushed before any Gemini scenario was run, so that order is public. API cost for Levels 1 to 5: $38.09 ($26.49 for the four main runs).
+> The branch and its tags were first pushed to GitHub on 30 November 2026, after every result in Levels 1 to 5 existed. For those levels the order of events rests on local commit times, which I cannot prove to anyone. The Gemini plan and predictions (tag `aspi-gemini-predictions-v1`) were pushed before any Gemini scenario was run, so that order is public. API cost for Levels 1 to 5: $38.09 ($26.49 for the four main runs); for Level 6: $46.08. The intervals in Levels 1 to 5 were recomputed when Level 6 was added, after I found that the resampling depended on the order rows were read in; a few interval ends moved by one point and no estimate changed. A rebuild now gives the same bytes every time.
 
 ## Files
 

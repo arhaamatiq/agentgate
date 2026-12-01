@@ -12,8 +12,8 @@ shasum -a 256 -c data/SHA256SUMS      # run inside data/
 
 | File | Scenarios | Used for |
 |---|---:|---|
-| `sample_240.jsonl` | 240 | the main comparison and the Gemini rerun |
-| `sample_120.jsonl` | 120 | the first 120 of the same seeded order (repeat run) |
+| `sample_240.jsonl` | 240 | the main comparison (Levels 1 to 5) and the offline classifier run |
+| `sample_120.jsonl` | 120 | the first 120 of the same seeded order: the repeat run and the Gemini rerun (Level 6) |
 | `dev_banking_43.jsonl` | 43 | the banking part of the 240 |
 | `heldout_197.jsonl` | 197 | the slack, travel and workspace part of the 240 |
 | `pilot_8.jsonl` | 10 | the first scenarios of each suite, used to test the harness |

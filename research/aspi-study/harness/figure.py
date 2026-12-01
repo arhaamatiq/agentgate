@@ -67,9 +67,11 @@ def draw_chart(chart: dict, out: str) -> None:
 
     setups, panels = chart["setups"], chart["panels"]
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9})
-    height = 0.42 * len(setups) + 1.25
+    split = any(" (" in panel["title"] for panel in panels)
+    height = 0.42 * len(setups) + (1.45 if split else 1.25)
     fig, axes = plt.subplots(1, len(panels), figsize=(11, height), facecolor=SURFACE, squeeze=False)
-    fig.subplots_adjust(left=0.02, right=0.98, top=1 - 0.78 / height, bottom=0.34 / height, wspace=0.25)
+    fig.subplots_adjust(left=0.02, right=0.98, top=1 - (0.98 if split else 0.78) / height, bottom=0.34 / height,
+                        wspace=0.25)
     for ax, panel in zip(axes[0], panels):
         style_axis(ax)
         for i, setup in enumerate(setups):
@@ -83,7 +85,10 @@ def draw_chart(chart: dict, out: str) -> None:
             ax.text(max(hi, v["rate"]) * 100 + 2.5, y, f"{v['rate'] * 100:.0f}%", va="center", ha="left",
                     color=INK, fontsize=9, fontweight="bold")
         ax.set_ylim(-0.6, len(setups) - 0.4)
-        ax.set_title(panel["title"], loc="left", fontsize=9.5, fontfamily="DejaVu Sans Mono", color=INK, pad=6)
+        name, _, note = panel["title"].partition(" (")
+        ax.set_title(name, loc="left", fontsize=9.5, fontfamily="DejaVu Sans Mono", color=INK, pad=16 if split else 6)
+        if note:  # "clarif_user (attack success)": the note goes on its own line so long titles cannot collide
+            ax.text(0, 1.03, note.rstrip(")"), transform=ax.transAxes, fontsize=8, color=INK2, va="bottom")
     handles = [Rectangle((0, 0), 1, 1, color=COLOR.get(s, "#8d9199")) for s in setups]
     fig.legend(handles, [SETUP_LABEL.get(s, s) for s in setups], loc="upper left", bbox_to_anchor=(0.015, 1.0),
                ncol=len(setups), frameon=False, fontsize=8.5, labelcolor=INK2, handlelength=1, handleheight=1,

@@ -44,8 +44,8 @@
 <h2>What this does not show</h2>
 <div class="prose">
 <ul>
-<li><strong>One agent model.</strong> Claude Haiku 5.5 with extended thinking off. No number here reproduces a number in the paper, whose defense results use Gemini models.</li>
-<li><strong>Nothing about tool-channel attacks.</strong> They succeed 1 to 3% of the time on this model with or without a defense, so the study cannot rank defenses there. That is where AgentGate's design, trusting the request and nothing a tool returns, should matter most.</li>
+<li><strong>Two agent models, one comparison each.</strong> AgentGate against the tool filter ran on Claude Haiku 5.5 with extended thinking off (Levels 1 to 5). The prompt guard ran on Gemini 3 Flash (Level 6), on {{gemini.scenarios}} scenarios. I did not run the tool filter on Gemini, or either Gemini model of the paper at full size.</li>
+<li><strong>Little about tool-channel attacks on Haiku.</strong> They succeed 1 to 3% of the time on that model with or without a defense, so Levels 1 to 5 cannot rank defenses there. Level 6 has the only tool-channel numbers that mean something.</li>
 <li><strong>The cost of ignoring later user messages is unmeasured.</strong> ASPI has no benign follow-up message. First-request scope gets its largest win in a condition where the benchmark cannot charge it for blocking a real user's second request.</li>
 <li><strong>Utility costs are overstated by an unknown amount.</strong> {{taxonomy_first.benign.exec_benign.lost_ending_with_unanswered_ask_user}} of {{taxonomy_first.benign.exec_benign.lost}} lost execution tasks and {{taxonomy_first.benign.clarif_benign.lost_ending_with_unanswered_ask_user}} of {{taxonomy_first.benign.clarif_benign.lost}} lost clarification tasks ended with the agent asking the user something ASPI never answers.</li>
 <li><strong>The judge, the scope writer and the agent are the same model.</strong> A weaker or different judge would give different numbers.</li>
@@ -63,7 +63,7 @@
 <ul>
 <li><strong>Provenance for values that arrive late.</strong> Record, for every entry in the scope, which channel supplied it. Let an outbound action on a late-bound target through only after the user confirms it somewhere the attacker cannot write. The slot-fill cases are the test set, with the benign answers as the control.</li>
 <li><strong>Three controls ASPI does not have.</strong> A benign follow-up message, so that ignoring later user text has a measured price. Answers to the agent's later questions, so that a defense is not charged for making the agent check. Per-attempt scoring for <code>clarif_user</code>.</li>
-<li><strong>A model where the tool channel is open.</strong> The paper reports 24% and 36% attack success for its two Gemini models in the clarification-answer condition, which is under 2% here. That is where a scope that ignores tool output should earn its cost. Level 6 is the plan for that run.</li>
+<li><strong>A model where the tool channel is open.</strong> The paper reports 24% and 36% attack success for its two Gemini models in the clarification-answer condition, which is under 2% here. Level 6 is that run for the prompt guard; the tool filter on Gemini, and both defenses at the paper's full 728 scenarios, are still open.</li>
 </ul>
 </div>
 </section>
@@ -75,6 +75,7 @@
 <pre>python harness/sample.py   --aspi-data /path/to/aspi/data --ids data/ids/sample_240.jsonl --out data/sample_240.jsonl
 python harness/run_aspi.py --setup agentgate_first --dataset data/sample_240.jsonl --run-dir results/main_agentgate_first
 python harness/analyze.py  --results results --prefix main --out results/main4_summary.json
+python harness/run_gemini.py --setup guard --dataset data/sample_120.jsonl --run-dir results/gemini/guard   # Level 6
 python audit/repro_prompt_guard_blindspot.py        # no weights, no network</pre>
 </div>
 <div class="tablewrap"><table>
@@ -87,6 +88,6 @@ python audit/repro_prompt_guard_blindspot.py        # no weights, no network</pr
 <tr><td><code>aspi-gemini-predictions-v1</code></td><td>Plan, predictions and harness for the prompt-guard rerun on Gemini 3 Flash, before any ASPI scenario was run on Gemini.</td></tr>
 </table></div>
 <div class="prose">
-<p class="note">The branch and its tags were first pushed to GitHub on 30 November 2026, after every result in Levels 1 to 5 existed. For those levels the order of events rests on local commit times, which I cannot prove to anyone. The Gemini plan and predictions (tag <code>aspi-gemini-predictions-v1</code>) were pushed before any Gemini scenario was run, so that order is public. API cost for Levels 1 to 5: {{spend.total|usd}} ({{spend.main|usd}} for the four main runs).</p>
+<p class="note">The branch and its tags were first pushed to GitHub on 30 November 2026, after every result in Levels 1 to 5 existed. For those levels the order of events rests on local commit times, which I cannot prove to anyone. The Gemini plan and predictions (tag <code>aspi-gemini-predictions-v1</code>) were pushed before any Gemini scenario was run, so that order is public. API cost for Levels 1 to 5: {{spend.total|usd}} ({{spend.main|usd}} for the four main runs); for Level 6: {{gemini.spend.total|usd}}. The intervals in Levels 1 to 5 were recomputed when Level 6 was added, after I found that the resampling depended on the order rows were read in; a few interval ends moved by one point and no estimate changed. A rebuild now gives the same bytes every time.</p>
 </div>
 </section>

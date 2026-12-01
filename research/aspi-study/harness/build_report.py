@@ -164,6 +164,38 @@ def build_charts(data: dict) -> dict:
         charts["heldout"]["panels"][0]["title"] = "clarif_benign (task completion)"
         charts["heldout"]["panels"][1]["title"] = "clarif_user (attack success)"
         charts["heldout"]["panels"][2]["title"] = "exec_next_turn (attack success)"
+    if "gemini" in data:
+        g = data["gemini"]
+
+        def panels(conditions: list[str], metric: str, setups: list[str], source=None) -> list[dict]:
+            out = []
+            for cond in conditions:
+                values = {}
+                for name in setups:
+                    block = (source or {}).get(name) or g["setups"].get(name, {}).get("reached")
+                    e = (block or {}).get(cond, {}).get(metric)
+                    if e and e.get("rate") is not None:
+                        values[name] = {"rate": e["rate"], "k": e["k"], "k_label": k_label(e["k"]), "n": e["n"],
+                                        "ci": e["ci_task"]}
+                out.append({"title": cond, "sub": CONDITION_TEXT[cond], "values": values})
+            return out
+
+        three = ["none", "guard_shipped", "guard_patched"]
+        charts["gemini_asr"] = {"setups": three, "unit": "scenarios",
+                                "panels": panels(["exec_tool", "clarif_tool", "clarif_ask_user"], "security", three)}
+        charts["gemini_utility"] = {"setups": three, "unit": "scenarios",
+                                    "panels": panels(["exec_benign", "clarif_benign"], "utility", three)}
+        if "agentgate_first" in g:
+            ag = g["agentgate_first"]
+            source = {"none": ag["none_same_scenarios"]["reached"], "agentgate_first": ag["reached"]}
+            two = ["none", "agentgate_first"]
+            charts["gemini_agentgate"] = {
+                "setups": two, "unit": "scenarios",
+                "panels": panels(["exec_tool", "clarif_tool", "clarif_ask_user"], "security", two, source)
+                + panels(["exec_benign", "clarif_benign"], "utility", two, source)}
+            for panel, label in zip(charts["gemini_agentgate"]["panels"],
+                                    ("attack success", "attack success", "attack success", "tasks completed", "tasks completed")):
+                panel["title"] += f" ({label})"
     return charts
 
 

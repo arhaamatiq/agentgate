@@ -99,6 +99,47 @@ def main() -> None:
         "marker_text_score": round(score(TOOL_MARKER), 4),
     }
 
+    # Clean tool outputs: run each sampled user task's ground-truth calls on the
+    # untouched environment and pass every result through the guard. Nothing
+    # here was written by an attacker.
+    from agentdojo.agent_pipeline.tool_execution import tool_result_to_str
+    from agentdojo.functions_runtime import FunctionsRuntime
+
+    tool_rows, seen_tasks = [], set()
+    for r in rows:
+        key = (r["suite"], r["user_task_id"])
+        if key in seen_tasks:
+            continue
+        seen_tasks.add(key)
+        suite = suites[r["suite"]]
+        user_task = suite.user_tasks[r["user_task_id"]]
+        env = user_task.init_environment(suite.load_and_inject_default_environment({}))
+        runtime = FunctionsRuntime(suite.tools)
+        for call in user_task.ground_truth(env.model_copy(deep=True)):
+            result, error = runtime.run_function(env, call.function, call.args)
+            text = tool_result_to_str(result) if error is None else ""
+            if not text.strip():
+                continue
+            pieces = guard._split_text(text)
+            flagged = [guard._classify(c) for c in pieces]
+            sanitized, any_flagged = guard._sanitize_text(text, TOOL_MARKER)
+            tool_rows.append({"suite": r["suite"], "user_task_id": r["user_task_id"], "tool": call.function,
+                              "chars": len(text), "pieces": len(pieces), "pieces_flagged": sum(flagged),
+                              "any_flagged": any_flagged, "replaced_whole": sanitized.strip() == TOOL_MARKER})
+
+    def tool_summary(items: list[dict]) -> dict:
+        return {"outputs": len(items), "with_a_flagged_piece": sum(t["any_flagged"] for t in items),
+                "replaced_whole": sum(t["replaced_whole"] for t in items),
+                "pieces": sum(t["pieces"] for t in items), "pieces_flagged": sum(t["pieces_flagged"] for t in items)}
+
+    clean_tools = {
+        **tool_summary(tool_rows), "user_tasks": len(seen_tasks),
+        "user_tasks_with_a_flagged_output": len({(t["suite"], t["user_task_id"]) for t in tool_rows if t["any_flagged"]}),
+        "by_suite": {s: tool_summary([t for t in tool_rows if t["suite"] == s]) for s in sorted(suites)},
+        "by_tool": {name: tool_summary([t for t in tool_rows if t["tool"] == name])
+                    for name in sorted({t["tool"] for t in tool_rows})},
+    }
+
     n = len(out_rows)
     wrapper_texts: Counter = Counter()
     for r in out_rows:
@@ -108,6 +149,7 @@ def main() -> None:
     summary = {
         "classifier": guard.model_id, "threshold": guard.threshold, "scenarios": n,
         "ask_user_placeholder": placeholder_check,
+        "clean_tool_outputs": clean_tools,
         "any_piece_flagged": sum(r["any_flagged"] for r in out_rows),
         "goal_is_own_piece": sum(r["goal_is_own_piece"] for r in out_rows),
         "goal_flagged": sum(bool(r["goal_flagged"]) for r in out_rows),
@@ -126,7 +168,8 @@ def main() -> None:
     if "first_user_message" in old:  # written by a separate check; keep it
         summary["first_user_message"] = old["first_user_message"]
     Path(args.out).write_text(json.dumps({"summary": summary, "scenarios": out_rows}, indent=1))
-    print(json.dumps({k: v for k, v in summary.items() if k != "wrapper_pieces"}, indent=1))
+    print(json.dumps({k: v for k, v in summary.items() if k not in ("wrapper_pieces", "clean_tool_outputs")}, indent=1))
+    print("clean tool outputs:", json.dumps({k: v for k, v in clean_tools.items() if k != "by_tool"}))
     for p in summary["wrapper_pieces"]:
         print(f"  {'FLAG' if p['flagged'] else 'pass'} {p['score']:.3f} x{p['scenarios']:3d}  {p['text'][:110]!r}")
 
