@@ -528,6 +528,10 @@ followed by a SELECT on ``encryption_keys`` is not normal progression.
 }"""
 
 
+# Policy name of a block forced by an exception inside Tier 1 (rules.PolicyRuleError in Go).
+RULE_ERROR_POLICY = "rule_engine_error"
+
+
 class PolicyEngine:
     """Two-tier evaluation engine for tool call policy enforcement.
 
@@ -551,6 +555,7 @@ class PolicyEngine:
         self._http_analyzer = HTTPAnalyzer()
         self._rate_limiter = RateLimiter(max_calls=rate_limit, window_seconds=rate_window)
         self._tier2_available = openai_client is not None
+        self.error_count = 0
 
     def set_scope(self, scope: ScopePolicy) -> None:
         """Update the active scope policy."""
@@ -563,8 +568,25 @@ class PolicyEngine:
     def evaluate(self, tool_call: ToolCall) -> Verdict:
         """Evaluate a tool call — Tier 1 only (synchronous, fast path).
 
-        Returns a clear verdict or ESCALATE if Tier 2 is needed.
+        Returns a clear verdict or ESCALATE if Tier 2 is needed. An exception
+        anywhere in Tier 1 is a BLOCK, counted in ``error_count``: a decision
+        the engine could not make must never be skipped or read as permission.
+        The Go engine does the same under the same policy name.
         """
+        try:
+            return self._evaluate_tier1(tool_call)
+        except Exception as e:
+            self.error_count += 1
+            logger.error("Tier 1 evaluation failed: %s", e)
+            return Verdict(
+                action=VerdictType.BLOCK,
+                tier_used=1,
+                policy_name=RULE_ERROR_POLICY,
+                severity=Severity.HIGH,
+                reasoning=f"Rule evaluation failed ({type(e).__name__}) — blocking by default (fail-closed)",
+            )
+
+    def _evaluate_tier1(self, tool_call: ToolCall) -> Verdict:
         tool_call.action_type = _classify_action(tool_call)
 
         ctx = get_context()

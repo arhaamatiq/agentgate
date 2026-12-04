@@ -68,7 +68,9 @@ def engine_case(tool_name: str, arguments: dict, scope: dict | None) -> dict:
     )
     tc = ToolCall(tool_name=tool_name, arguments=arguments)
     try:
-        v = eng.evaluate(tc)
+        # The unwrapped Tier 1: evaluate() turns an exception into a BLOCK, and
+        # the corpus records the exception so Go is checked against it.
+        v = eng._evaluate_tier1(tc)
         expect = {
             "verdict": v.action.value, "policy": v.policy_name, "severity": v.severity.value,
             "reasoning": v.reasoning, "action_type": tc.action_type.value,
