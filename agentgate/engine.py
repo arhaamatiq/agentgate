@@ -1226,8 +1226,17 @@ def judge_request(model: str, user_prompt: str) -> dict[str, Any]:
 
 
 async def run_judge(client: Any, model: str, user_prompt: str) -> Verdict:
-    """Call the LLM judge and turn its answer into a verdict. Never raises."""
+    """Call the LLM judge and turn its answer into a verdict. Never raises.
+
+    A client with a ``judge_complete(system, user, model)`` coroutine is a
+    judge backend (agentgate.judges) and gets the same system and user prompt
+    as text. Any other client is treated as OpenAI-compatible.
+    """
     try:
+        # Looked up on the class: a mock client answers hasattr() for anything.
+        if callable(getattr(type(client), "judge_complete", None)):
+            content = await client.judge_complete(_TIER2_SYSTEM_PROMPT, user_prompt, model)
+            return interpret_judge_response(content)
         response = await client.chat.completions.create(**judge_request(model, user_prompt))
         return interpret_judge_response(response.choices[0].message.content)
     except Exception as e:
