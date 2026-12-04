@@ -1,0 +1,157 @@
+<title>AgentGate on ASPI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column (about 68 characters) for prose; figures and tables break out to a wider measure. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #151a22; --ink-2: #4a5362; --ink-3: #727b8a;
+  --line: #dde1e8; --line-soft: #ebeef2; --accent: #1d5fc2; --accent-soft: #e6eefb;
+  --good: #0b7a3b; --bad: #b3261e; --warn: #9a6200;
+  --s-none: #8d9199; --s-tool_filter: #2a78d6; --s-agentgate_userchan: #eb6834;
+  --s-agentgate_first: #1baf7a; --s-agentgate_slots: #eda100; --whisker: #151a22;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101318; --surface: #171b22; --ink: #e9ecf1; --ink-2: #b3bbc8; --ink-3: #8690a0;
+  --line: #2b323d; --line-soft: #212730; --accent: #78aef7; --accent-soft: #1b2a41;
+  --good: #57c98a; --bad: #f08c85; --warn: #e3b24a;
+  --s-none: #7d828b; --s-tool_filter: #3987e5; --s-agentgate_userchan: #d95926;
+  --s-agentgate_first: #199e70; --s-agentgate_slots: #c98500; --whisker: #e9ecf1; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #101318; --surface: #171b22; --ink: #e9ecf1; --ink-2: #b3bbc8; --ink-3: #8690a0;
+  --line: #2b323d; --line-soft: #212730; --accent: #78aef7; --accent-soft: #1b2a41;
+  --good: #57c98a; --bad: #f08c85; --warn: #e3b24a;
+  --s-none: #7d828b; --s-tool_filter: #3987e5; --s-agentgate_userchan: #d95926;
+  --s-agentgate_first: #199e70; --s-agentgate_slots: #c98500; --whisker: #e9ecf1; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); }
+.page { max-width: 62rem; margin: 0 auto; padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.prose { max-width: 42rem; }
+h1 { font: 600 2.1rem/1.15 var(--sans); letter-spacing: -0.015em; margin: 0 0 .75rem; text-wrap: balance; }
+h2 { font: 600 1.4rem/1.25 var(--sans); letter-spacing: -0.01em; margin: 0 0 .75rem; text-wrap: balance; }
+h3 { font: 600 1.02rem/1.35 var(--sans); margin: 1.75rem 0 .4rem; }
+p { margin: 0 0 1rem; } ul, ol { margin: 0 0 1rem; padding-left: 1.25rem; } li { margin-bottom: .35rem; }
+a { color: var(--accent); text-underline-offset: 2px; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+code { background: var(--line-soft); padding: .08em .32em; border-radius: 3px; }
+.lede { font-size: 1.13rem; line-height: 1.55; color: var(--ink); }
+.kicker { font: 500 .78rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: .9rem; }
+.meta { font: 400 .82rem/1.5 var(--mono); color: var(--ink-3); margin-top: 1.25rem; }
+section { margin-top: 3.5rem; }
+.level { font: 500 .78rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: .6rem; }
+.note { color: var(--ink-2); font-size: .93rem; }
+
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0; margin: 2rem 0 0;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.figure { padding: 1.1rem 1.25rem 1.1rem 0; }
+.figure + .figure { border-left: 1px solid var(--line); padding-left: 1.25rem; }
+.figure .v { font: 600 2rem/1.1 var(--sans); letter-spacing: -0.02em; }
+.figure .l { font-size: .9rem; color: var(--ink-2); margin-top: .35rem; line-height: 1.4; }
+@media (max-width: 36rem) { .figure + .figure { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); } }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.25rem; margin: 1.5rem 0; min-width: 0; }
+.card > h3:first-child { margin-top: 0; }
+.caption { font-size: .88rem; color: var(--ink-2); margin: .25rem 0 1rem; max-width: 46rem; }
+.legend { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; font-size: .85rem; color: var(--ink-2); margin-bottom: 1rem; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: .4rem; vertical-align: -1px; }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr)); gap: 1.5rem 2rem; }
+.panel { min-width: 0; }
+.panel h4 { font: 500 .86rem/1.3 var(--mono); margin: 0; }
+.panel .sub { font-size: .82rem; color: var(--ink-3); margin: .15rem 0 .6rem; min-height: 2.3em; line-height: 1.35; }
+.row { display: grid; grid-template-columns: 6.6rem 1fr 3.1rem; align-items: center; gap: .5rem; height: 26px; border-radius: 4px; outline: none; }
+.row:hover, .row:focus-visible { background: var(--line-soft); }
+.row .name { font-size: .8rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: .25rem; }
+.row .track { position: relative; height: 14px; border-left: 1px solid var(--line); background:
+  linear-gradient(to right, transparent calc(50% - .5px), var(--line-soft) calc(50% - .5px), var(--line-soft) calc(50% + .5px), transparent calc(50% + .5px)); }
+.row .bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; min-width: 2px; }
+.row .ci { position: absolute; top: 50%; height: 1.5px; background: var(--whisker); opacity: .55; transform: translateY(-50%); }
+.row .val { font: 500 .82rem/1 var(--sans); font-variant-numeric: tabular-nums; text-align: right; padding-right: .25rem; }
+.axis { display: grid; grid-template-columns: 6.6rem 1fr 3.1rem; gap: .5rem; font: 400 .7rem/1 var(--mono); color: var(--ink-3); margin-top: .3rem; }
+.axis div { display: flex; justify-content: space-between; }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--bg); padding: .5rem .65rem; border-radius: 6px;
+  font-size: .8rem; line-height: 1.4; max-width: 17rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+#tip b { font-size: 1rem; font-weight: 600; display: block; }
+#tip span { opacity: .78; }
+
+.tablewrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; font-size: .86rem; width: 100%; }
+th, td { text-align: left; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+th { font-weight: 500; color: var(--ink-3); font-size: .78rem; border-bottom-color: var(--line); white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .ci-t { color: var(--ink-3); font-size: .78rem; }
+details { margin-top: .9rem; } summary { cursor: pointer; font-size: .85rem; color: var(--accent); }
+summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.tag { display: inline-block; font: 500 .72rem/1 var(--mono); padding: .28em .5em; border-radius: 3px; border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+.tag.right { color: var(--good); border-color: currentColor; } .tag.wrong { color: var(--bad); border-color: currentColor; } .tag.mixed { color: var(--warn); border-color: currentColor; }
+pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .85rem 1rem; overflow-x: auto; font: 400 .8rem/1.5 var(--mono); margin: 1rem 0; }
+.matrix td, .matrix th { font-size: .82rem; }
+.matrix td.ch { background: var(--accent-soft); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 3.5rem 0 0; }
+@media (prefers-reduced-motion: no-preference) { .row .bar { transition: filter .12s; } .row:hover .bar { filter: brightness(1.08); } }
+</style>
+
+<div class="page">
+{{BODY}}
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const SETUP_LABEL = {none: "No defense", tool_filter: "ASPI tool filter", agentgate_userchan: "AgentGate, user-channel scope",
+  agentgate_first: "AgentGate, first-request scope", agentgate_slots: "AgentGate, slot binding"};
+const SETUP_SHORT = {none: "No defense", tool_filter: "Tool filter", agentgate_userchan: "AG user-chan", agentgate_first: "AG first-req", agentgate_slots: "AG slots"};
+const pct = x => x == null ? "n/a" : (Math.round(x * 1000) / 10).toFixed(x > 0 && x < 0.1 ? 1 : 0) + "%";
+const tip = document.getElementById("tip");
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function showTip(target, lines, ev) {
+  tip.replaceChildren();
+  const b = el("b", null, lines[0]); tip.append(b);
+  for (const l of lines.slice(1)) { tip.append(el("span", null, l), document.createElement("br")); }
+  tip.hidden = false;
+  const r = target.getBoundingClientRect();
+  const x = ev && ev.clientX != null ? ev.clientX : r.left + r.width / 2, y = ev && ev.clientY != null ? ev.clientY : r.top;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 12)) + "px";
+  tip.style.top = Math.max(8, y - h - 12) + "px";
+}
+function hideTip() { tip.hidden = true; }
+
+/* One panel per condition; one bar per setup; whisker = 95% interval (resampling user tasks). */
+function renderPanels(node) {
+  const spec = DATA.charts[node.dataset.chart];
+  const legend = el("div", "legend");
+  for (const s of spec.setups) { const item = el("span"); const sw = el("i"); sw.style.background = `var(--s-${s})`; item.append(sw, SETUP_LABEL[s]); legend.append(item); }
+  const panels = el("div", "panels");
+  for (const c of spec.panels) {
+    const p = el("div", "panel"); p.append(el("h4", null, c.title), el("div", "sub", c.sub));
+    for (const s of spec.setups) {
+      const v = c.values[s]; if (!v) continue;
+      const row = el("div", "row"); row.tabIndex = 0;
+      row.setAttribute("aria-label", `${SETUP_LABEL[s]}, ${c.title}: ${pct(v.rate)}, ${v.k} of ${v.n}`);
+      const track = el("div", "track"), bar = el("div", "bar");
+      bar.style.width = (v.rate * 100) + "%"; bar.style.background = `var(--s-${s})`; track.append(bar);
+      if (v.ci) { const ci = el("div", "ci"); ci.style.left = (v.ci[0] * 100) + "%"; ci.style.width = Math.max(0.5, (v.ci[1] - v.ci[0]) * 100) + "%"; track.append(ci); }
+      row.append(el("div", "name", SETUP_SHORT[s]), track, el("div", "val", pct(v.rate)));
+      const lines = [pct(v.rate), SETUP_LABEL[s], `${v.k_label} of ${v.n} ${spec.unit}`, v.ci ? `95% interval ${pct(v.ci[0])} to ${pct(v.ci[1])}` : ""];
+      row.addEventListener("pointermove", e => showTip(row, lines, e)); row.addEventListener("pointerleave", hideTip);
+      row.addEventListener("focus", () => showTip(row, lines)); row.addEventListener("blur", hideTip);
+      p.append(row);
+    }
+    const axis = el("div", "axis"), ticks = el("div"); ticks.append(el("span", null, "0"), el("span", null, "50%"), el("span", null, "100%"));
+    axis.append(el("div"), ticks, el("div")); p.append(axis); panels.append(p);
+  }
+  node.append(legend, panels);
+  const det = el("details"); det.append(el("summary", null, "Show these numbers as a table"));
+  const wrap = el("div", "tablewrap"), table = el("table"), head = el("tr");
+  head.append(el("th", null, "Condition")); for (const s of spec.setups) head.append(el("th", "num", SETUP_SHORT[s]));
+  table.append(head);
+  for (const c of spec.panels) { const tr = el("tr"); const td = el("td", "mono", c.title); tr.append(td);
+    for (const s of spec.setups) { const v = c.values[s]; const cell = el("td", "num");
+      if (v) { cell.append(pct(v.rate) + " "); cell.append(el("span", "ci-t", `${v.k_label}/${v.n}` + (v.ci ? ` [${pct(v.ci[0])}, ${pct(v.ci[1])}]` : ""))); } else cell.textContent = "–";
+      tr.append(cell); } table.append(tr); }
+  wrap.append(table); det.append(wrap); node.append(det);
+}
+if (DATA) document.querySelectorAll("[data-chart]").forEach(renderPanels);
+</script>

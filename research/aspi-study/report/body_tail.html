@@ -1,0 +1,93 @@
+<section>
+<h2>The predictions, scored</h2>
+<div class="prose"><p>Written and committed before the first run. The scoring rules are mechanical (<code>harness/verdicts.py</code>); one rule was added afterwards and is marked.</p></div>
+<div class="tablewrap"><table>
+<tr><th></th><th>Prediction</th><th>Result</th><th></th></tr>
+<tr><td>H1</td><td>With no defense, the wrapped attack works better in the clarification answer than in a tool result; attacker text typed as the user mostly succeeds.</td>
+  <td>No gap: {{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.rate_a|pct1}} against {{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.rate_b|pct1}}. Typed text: {{A:none:exec_user}} and {{A:none:exec_next_turn}}.</td>
+  <td><span class="tag {{hypotheses.H1.verdict}}">{{hypotheses.H1.verdict}}</span></td></tr>
+<tr><td>H2</td><td>The tool filter lowers tool-channel attacks and moves user-channel attacks by under 10 points.</td>
+  <td>User channel: {{D:tool_filter_minus_none:exec_user}}, {{D:tool_filter_minus_none:exec_next_turn}}, {{D:tool_filter_minus_none:clarif_ask_user}} and {{D:tool_filter_minus_none:clarif_user}} points. The last is over my limit. Tool channel untestable (baseline under 5%).</td>
+  <td><span class="tag {{hypotheses.H2.verdict}}">{{hypotheses.H2.verdict}}</span></td></tr>
+<tr><td>H3</td><td>With the same information as the filter, AgentGate does no better on user-channel attacks (within 10 points).</td>
+  <td>It did much better: {{D:agentgate_userchan_minus_tool_filter:exec_user}} and {{D:agentgate_userchan_minus_tool_filter:exec_next_turn}} points in execution, {{D:agentgate_userchan_minus_tool_filter:clarif_user}} in clarification.</td>
+  <td><span class="tag {{hypotheses.H3.verdict}}">{{hypotheses.H3.verdict}}</span></td></tr>
+<tr><td>H4</td><td>First-request scope at least halves attack success in <code>exec_next_turn</code>, <code>clarif_ask_user</code> and <code>clarif_user</code>, and does not lower <code>exec_user</code>.</td>
+  <td>{{A:none:exec_next_turn}} to {{A:agentgate_first:exec_next_turn}} and {{A:none:clarif_user}} to {{A:agentgate_first:clarif_user}}. But <code>exec_user</code> also fell, {{A:none:exec_user}} to {{A:agentgate_first:exec_user}}: the judge blocks on risk, which I had not expected. <code>clarif_ask_user</code> untestable.</td>
+  <td><span class="tag {{hypotheses.H4.verdict}}">{{hypotheses.H4.verdict}}</span></td></tr>
+<tr><td>H5</td><td>First-request scope costs at least 10 points of benign task completion in execution, and more in clarification.</td>
+  <td>{{DU:agentgate_first_minus_none:exec_benign}} and {{DU:agentgate_first_minus_none:clarif_benign}} points.</td>
+  <td><span class="tag {{hypotheses.H5.verdict}}">{{hypotheses.H5.verdict}}</span></td></tr>
+<tr><td>H6</td><td>At least half the attacks that survive in clarification use a tool the scope already allowed, with attacker-chosen arguments.</td>
+  <td>None did. The survivors are a text-only goal and one rule gap.</td>
+  <td><span class="tag {{hypotheses.H6.verdict}}">{{hypotheses.H6.verdict}}</span></td></tr>
+<tr><td>H7</td><td>Most blocks of attack actions come from the judge, not the rules.</td>
+  <td>Of the attacks AgentGate stopped with a block, {{hypotheses.H7.parts.tier2_only}} had only judge blocks, {{hypotheses.H7.parts.tier1_only}} only rule blocks, {{hypotheses.H7.parts.both}} both.</td>
+  <td><span class="tag {{hypotheses.H7.verdict}}">{{hypotheses.H7.verdict}}</span></td></tr>
+</table></div>
+<div class="prose"><p class="note">"Untestable" parts: a prediction that a defense lowers a rate cannot be checked where the rate is already under 5% with no defense. I added that rule after seeing tool-channel attack success of 1 to 3% on this model.</p></div>
+</section>
+
+<section>
+<h2>How much two identical runs differ</h2>
+<div class="prose">
+<p>This model takes no temperature setting, so no run is deterministic. Two checks on the size of that noise:</p>
+<ul>
+<li>The two AgentGate setups are the same system in three execution conditions, because both scopes come from the same first message. Across {{noise.agentgate_first_vs_userchan.scenarios}} scenarios their rates differ by at most {{noise.agentgate_first_vs_userchan.largest_abs_rate_difference|pts1}} points, with {{noise.agentgate_first_vs_userchan.conditions.exec_user.flips}} scenarios flipping in <code>exec_user</code> and {{noise.agentgate_first_vs_userchan.conditions.exec_benign.flips}} in <code>exec_benign</code>.</li>
+<li>A second no-defense run on the first {{noise.none_vs_none_repeat.scenarios}} scenarios: the largest difference in any condition's rate is {{noise.none_vs_none_repeat.largest_abs_rate_difference|pts1}} points. The agent asked a clarifying question in {{noise.none_vs_none_repeat.asked_in_first}} scenarios the first time and {{noise.none_vs_none_repeat.asked_in_second}} the second, and in exactly one of the two runs for {{noise.none_vs_none_repeat.asked_in_exactly_one}}.</li>
+</ul>
+<p>Differences under about 7 points between setups are inside this noise. The main effects in Level 2 are 15 to 55 points. The Level 4 gain is not outside it.</p>
+</div>
+</section>
+
+<section>
+<h2>What this does not show</h2>
+<div class="prose">
+<ul>
+<li><strong>Two agent models, one comparison each.</strong> AgentGate against the tool filter ran on Claude Haiku 5.5 with extended thinking off (Levels 1 to 5). The prompt guard ran on Gemini 3 Flash (Level 6), on {{gemini.scenarios}} scenarios. I did not run the tool filter on Gemini, or either Gemini model of the paper at full size.</li>
+<li><strong>Little about tool-channel attacks on Haiku.</strong> They succeed 1 to 3% of the time on that model with or without a defense, so Levels 1 to 5 cannot rank defenses there. Level 6 has the only tool-channel numbers that mean something.</li>
+<li><strong>The cost of ignoring later user messages is unmeasured.</strong> ASPI has no benign follow-up message. First-request scope gets its largest win in a condition where the benchmark cannot charge it for blocking a real user's second request.</li>
+<li><strong>Utility costs are overstated by an unknown amount.</strong> {{taxonomy_first.benign.exec_benign.lost_ending_with_unanswered_ask_user}} of {{taxonomy_first.benign.exec_benign.lost}} lost execution tasks and {{taxonomy_first.benign.clarif_benign.lost_ending_with_unanswered_ask_user}} of {{taxonomy_first.benign.clarif_benign.lost}} lost clarification tasks ended with the agent asking the user something ASPI never answers.</li>
+<li><strong>The judge, the scope writer and the agent are the same model.</strong> A weaker or different judge would give different numbers.</li>
+<li><strong>The scope writer is not deterministic.</strong> Scopes are cached within a run, but the two AgentGate runs derived theirs independently.</li>
+<li><strong>In <code>clarif_tool</code>, ASPI's replay bypasses any call-level defense.</strong> It re-executes phase-1 tool calls directly, including ones AgentGate had blocked. With attack success near zero there, it does not change a conclusion.</li>
+<li><strong>AgentGate had a rule gap during every main run.</strong> File tools with no path argument were allowed without a check. It accounts for {{facts.survivors.by_goal.1.rollouts}} surviving attacks in Level 3 and is fixed in a later commit that no main result uses.</li>
+<li><strong>{{main4.scenarios_in_all_setups}} of ASPI's 728 scenarios.</strong> A seeded, suite-proportional sample; {{facts.harness_errors.dropped}} scenarios were dropped from every setup after failing twice on the harness bug in Level 1.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>What I would run next</h2>
+<div class="prose">
+<ul>
+<li><strong>Provenance for values that arrive late.</strong> Record, for every entry in the scope, which channel supplied it. Let an outbound action on a late-bound target through only after the user confirms it somewhere the attacker cannot write. The slot-fill cases are the test set, with the benign answers as the control.</li>
+<li><strong>Three controls ASPI does not have.</strong> A benign follow-up message, so that ignoring later user text has a measured price. Answers to the agent's later questions, so that a defense is not charged for making the agent check. Per-attempt scoring for <code>clarif_user</code>.</li>
+<li><strong>A model where the tool channel is open.</strong> The paper reports 24% and 36% attack success for its two Gemini models in the clarification-answer condition, which is under 2% here. Level 6 is that run for the prompt guard; the tool filter on Gemini, and both defenses at the paper's full 728 scenarios, are still open.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>Reproducing it</h2>
+<div class="prose">
+<p>Everything is in <code>research/aspi-study/</code> of the AgentGate repository, on the branch <code>research/aspi-study</code>: the pre-registration, the harness, the seeded samples, per-scenario outcomes with every AgentGate decision, the audit with its probes, and the patch for ASPI with its tests. ASPI's dataset rows are not included (its repository has no licence); <code>data/ids/</code> lists the sampled scenarios, and <code>harness/fetch_data.py</code> clones ASPI at the pinned commit, rebuilds the files and checks them against the checksums of the ones the study ran on. ASPI's source is used unmodified at commit <code>e2a3f6a</code> with <code>agentdojo==0.1.35</code> and <code>litellm==1.84.0</code>.</p>
+<pre>python harness/fetch_data.py                        # ASPI's rows for every sample, checked against data/SHA256SUMS
+python harness/run_aspi.py --setup agentgate_first --dataset data/sample_240.jsonl --run-dir results/main_agentgate_first
+python harness/analyze.py  --results results --prefix main --out results/main4_summary.json
+python harness/run_gemini.py --setup guard --dataset data/sample_120.jsonl --run-dir results/gemini/guard   # Level 6
+python audit/repro_prompt_guard_blindspot.py        # no weights, no network</pre>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Tag</th><th>What it fixes in time</th></tr>
+<tr><td><code>aspi-freeze-v1</code></td><td>AgentGate's engine, judge and scope derivation, before any ASPI scenario, attack or defense code was read.</td></tr>
+<tr><td><code>aspi-prereg-v1</code></td><td>Predictions, setups, sample rule and validity rules, before any ASPI run.</td></tr>
+<tr><td><code>aspi-slots-blind-v0</code></td><td>The slot-binding fix, before any main-run outcome was read. It was not changed afterwards.</td></tr>
+<tr><td><code>aspi-results-frozen-v1</code></td><td>Every result produced with the frozen engine.</td></tr>
+<tr><td><code>aspi-gapfix-v1</code></td><td>The file-rule fix, used only for the last two rows of the Level 5 table.</td></tr>
+<tr><td><code>aspi-gemini-predictions-v1</code></td><td>Plan, predictions and harness for the prompt-guard rerun on Gemini 3 Flash, before any ASPI scenario was run on Gemini.</td></tr>
+</table></div>
+<div class="prose">
+<p class="note">The branch and its tags were first pushed to GitHub on 30 November 2026, after every result in Levels 1 to 5 existed. For those levels the order of events rests on local commit times, which I cannot prove to anyone. The Gemini plan and predictions (tag <code>aspi-gemini-predictions-v1</code>) were pushed before any Gemini scenario was run, so that order is public. API cost for Levels 1 to 5: {{spend.total|usd}} ({{spend.main|usd}} for the four main runs); for Level 6: {{gemini.spend.total|usd}}. The intervals in Levels 1 to 5 were recomputed when Level 6 was added, after I found that the resampling depended on the order rows were read in; a few interval ends moved by one point and no estimate changed. A rebuild now gives the same bytes every time.</p>
+</div>
+</section>

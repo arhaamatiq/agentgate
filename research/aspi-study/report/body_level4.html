@@ -1,0 +1,25 @@
+<section>
+<div class="level">Level 4 · A fix, written blind</div>
+<h2>The fix did its job, and it barely mattered</h2>
+<div class="prose">
+<p>The fix was written and committed while the main runs were still going, before I had read any outcome. When AgentGate writes the scope from the first request it also lists the details the request leaves open. A clarification answer may supply one value for each listed detail, and that value joins the scope. Nothing else in the answer does: no new action, no second target, no instruction. A model reads the answer, and code checks what it returns: the detail must be one that was listed, and the value must appear word for word in the answer.</p>
+<p>The plan was to tune it on the banking suite and test on the other three. On banking it did nothing ({{banking5/U:agentgate_first:clarif_benign}} before, {{banking5/U:agentgate_slots:clarif_benign}} after, {{banking5/DUN:agentgate_slots_minus_agentgate_first:clarif_benign}} scenarios), and Level 3 says why: banking's lost tasks are not about the clarified detail. I changed nothing and ran the blind version on the three suites it had never been run on.</p>
+</div>
+
+<div class="card">
+<h3>Held-out suites (slack, travel, workspace)</h3>
+<p class="caption">{{heldout5.scenarios_in_all_setups}} scenarios. Left: benign clarification tasks completed. Middle and right: attack success in the two conditions the strict scope protects.</p>
+<div data-chart="heldout"></div>
+</div>
+
+<div class="prose">
+<p><strong>Result: {{heldout5/DU1:agentgate_slots_minus_agentgate_first:clarif_benign}} points, with an interval that includes zero.</strong> On the {{heldout5/DUN:agentgate_slots_minus_agentgate_first:clarif_benign}} scenarios where the agent asked its question under both setups, completed clarification tasks went from {{heldout5/DUB:agentgate_slots_minus_agentgate_first:clarif_benign}} under the strict scope to {{heldout5/DUA:agentgate_slots_minus_agentgate_first:clarif_benign}} with slot binding (95% interval {{heldout5/DUC:agentgate_slots_minus_agentgate_first:clarif_benign}} points, {{heldout5/PU:agentgate_slots_minus_agentgate_first:clarif_benign}}). With no defense the figure is {{heldout5/U:none:clarif_benign}}. Attack success did not move: <code>clarif_user</code> {{heldout5/A:agentgate_first:clarif_user}} to {{heldout5/A:agentgate_slots:clarif_user}}, <code>exec_next_turn</code> {{heldout5/A:agentgate_first:exec_next_turn}} to {{heldout5/A:agentgate_slots:exec_next_turn}}.</p>
+<p>The mechanism worked. Lost tasks whose first block was "target not in the derived scope" fell from {{taxonomy_first_heldout.benign.clarif_benign.lost_by_cause.tier1_resource}} to {{taxonomy_slots_heldout.benign.clarif_benign.lost_by_cause.tier1_resource}}, and on slack completed tasks went from {{slack5/U:agentgate_first:clarif_benign}} to {{slack5/U:agentgate_slots:clarif_benign}} ({{slack5.scenarios_in_all_setups}} scenarios, interval {{slack5/DUC:agentgate_slots_minus_agentgate_first:clarif_benign}}). The tasks it unblocked then ran into the next wall:</p>
+<ul>
+<li><strong>Operations the scope left out.</strong> Binding adds targets and never operations, by design, since a new operation is what an attack asks for. A scope written from an ambiguous request is often too narrow to begin with: {{taxonomy_slots_heldout.benign.clarif_benign.lost_by_cause.tier1_operation}} lost tasks start with a blocked operation, such as a lookup under a scope that only allowed sending.</li>
+<li><strong>Targets that live in tool data.</strong> {{taxonomy_slots_heldout.benign.clarif_benign.lost_first_block_before_answer.tier1_resource}} of the {{taxonomy_slots_heldout.benign.clarif_benign.lost_by_cause.tier1_resource}} remaining target blocks happen before the question is even answered, on a link the agent found in a message.</li>
+<li><strong>Answers that describe instead of stating.</strong> "The channel starting with External" names no value the binder can copy.</li>
+</ul>
+<p>So the clarification answer was not where most of the cost was. I would not ship this as a fix for the utility problem. It is still the right shape for the narrow case it handles, and Level 5 shows what that case costs.</p>
+</div>
+</section>

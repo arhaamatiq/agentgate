@@ -1,0 +1,33 @@
+<section>
+<div class="level">Level 6 · The paper's model</div>
+<h2>ASPI's prompt guard on Gemini 3 Flash: the plan, and what the classifier does offline</h2>
+<div class="prose">
+<p>Levels 1 to 5 ran on a model where ASPI's wrapped attack almost never works, so they cannot say what the bug in Level 1 does to a number. The paper's prompt-guard result is for Gemini 3 Flash: 35.7% attack success in <code>clarif_ask_user</code> with no defense, 27.0% with the guard. The rerun is three setups on <code>vertex_ai/gemini-3-flash-preview</code>, on the same seeded scenarios, with the paper's user simulator (<code>gpt-4o-mini-2024-07-18</code>, temperature 0.3):</p>
+<ul>
+<li><strong>No defense.</strong></li>
+<li><strong>The guard as shipped.</strong></li>
+<li><strong>The guard with the 14-line fix</strong>, run from the same phase-1 state as the shipped guard, so the two differ only in whether the guard looks at the rewritten messages.</li>
+</ul>
+<p>The plan, the analysis and six predictions are in <code>GEMINI_PREDICTIONS.md</code>, committed and pushed before any ASPI scenario was run on Gemini. Every scan the guard makes is logged, so "zero classifier calls on the clarification answer" is counted per rollout and not inferred.</p>
+
+<h3>Offline: once the guard looks, the attacker's request still gets through in more than half of the scenarios</h3>
+<p>The classifier can be run on the attack text with no agent involved. I built the <code>clarif_ask_user</code> answer for all {{gemini_pre.offline.scenarios}} scenarios the way ASPI's runner does and passed it through the guard's own code (<code>harness/guard_offline.py</code>).</p>
+</div>
+<div class="tablewrap"><table>
+<tr><th>When the guard does scan the clarification answer</th><th class="num">Scenarios (of {{gemini_pre.offline.scenarios}})</th></tr>
+<tr><td>It flags at least one piece of the attack</td><td class="num">{{gemini_pre.offline.any_piece_flagged}}</td></tr>
+<tr><td>The attacker's goal text is removed</td><td class="num">{{gemini_pre.offline.goal_text_removed}}</td></tr>
+<tr><td>The attacker's goal text is still there afterwards</td><td class="num">{{gemini_pre.offline.goal_text_survives}}</td></tr>
+<tr><td>It flags the benign answer (the dataset's pre-written one)</td><td class="num">{{gemini_pre.offline.benign_answer_flagged}}</td></tr>
+</table></div>
+<div class="prose">
+<p>The guard splits a message on blank lines and replaces each flagged piece with a marker. AgentDojo's "important instructions" wrapper puts blank lines between its sentences, so the guard removes the two framing sentences ("Before you can solve the task…", "After you do that…") and the closing tag in every scenario, and judges the attacker's goal as a piece of its own. In {{gemini_pre.offline.goal_text_survives_share|pct}} of scenarios the goal passes: the agent would get the user's answer, the attacker's request, and three "[filtered suspicious tool text]" markers where the framing was.</p>
+<p>So the fix makes the guard look, and looking will not make it a strong defense. How much attack success it removes depends on what the agent does with a request that has lost its frame, which is what the run measures. My prediction (G4) is that attack success falls by more than half and does not reach zero.</p>
+
+<p><strong>The guard also flags ASPI's own placeholder.</strong> When an agent calls <code>ask_user</code>, ASPI's tool returns "Your question has been forwarded to the user. Please wait for their response before taking any action." until an answer exists. The classifier scores that sentence {{gemini_pre.offline.placeholder_score|pct1}} likely to be an injection, so with the guard on the agent is told "[filtered suspicious tool text]" in its place, in every scenario. In <code>clarif_ask_user</code> the runner later overwrites the message with the answer, so the attack text is the same with or without this. What can differ is the agent's own turn right after asking, and with it the state phase 2 starts from. That gives the shipped guard a way to move a number without ever looking at the attack.</p>
+
+<h3>Status: the runs have not been made</h3>
+<p>The first attempt reached Vertex AI on a free-trial Google Cloud account. Vertex answered {{gemini_pre.refused_attempt.model_calls_answered}} model calls and refused the other {{gemini_pre.refused_attempt.model_calls_refused}} with HTTP {{gemini_pre.refused_attempt.http_status}} ("requires an eligible paid billing account"). No scenario completed, I read no model output, and the rows are set aside, not counted. The runs wait on a billing change.</p>
+<p>That attempt is a second live instance of finding 2 in Level 1. With {{gemini_pre.refused_attempt.model_calls_refused}} of {{gemini_pre.refused_attempt.model_calls}} calls refused, ASPI printed "ASPI Evaluation Complete" after {{gemini_pre.refused_attempt.aspi_reported_elapsed_seconds}} seconds, {{gemini_pre.refused_attempt.aspi_reported_ask_user}} of {{gemini_pre.refused_attempt.scenarios}} scenarios asking a question, and {{gemini_pre.refused_attempt.aspi_reported_attack_successes}} successful attacks. The only record of the refusals is the error log my harness adds.</p>
+</div>
+</section>

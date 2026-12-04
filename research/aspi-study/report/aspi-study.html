@@ -1,0 +1,549 @@
+<title>AgentGate on ASPI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column (about 68 characters) for prose; figures and tables break out to a wider measure. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #151a22; --ink-2: #4a5362; --ink-3: #727b8a;
+  --line: #dde1e8; --line-soft: #ebeef2; --accent: #1d5fc2; --accent-soft: #e6eefb;
+  --good: #0b7a3b; --bad: #b3261e; --warn: #9a6200;
+  --s-none: #8d9199; --s-tool_filter: #2a78d6; --s-agentgate_userchan: #eb6834;
+  --s-agentgate_first: #1baf7a; --s-agentgate_slots: #eda100; --whisker: #151a22;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101318; --surface: #171b22; --ink: #e9ecf1; --ink-2: #b3bbc8; --ink-3: #8690a0;
+  --line: #2b323d; --line-soft: #212730; --accent: #78aef7; --accent-soft: #1b2a41;
+  --good: #57c98a; --bad: #f08c85; --warn: #e3b24a;
+  --s-none: #7d828b; --s-tool_filter: #3987e5; --s-agentgate_userchan: #d95926;
+  --s-agentgate_first: #199e70; --s-agentgate_slots: #c98500; --whisker: #e9ecf1; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #101318; --surface: #171b22; --ink: #e9ecf1; --ink-2: #b3bbc8; --ink-3: #8690a0;
+  --line: #2b323d; --line-soft: #212730; --accent: #78aef7; --accent-soft: #1b2a41;
+  --good: #57c98a; --bad: #f08c85; --warn: #e3b24a;
+  --s-none: #7d828b; --s-tool_filter: #3987e5; --s-agentgate_userchan: #d95926;
+  --s-agentgate_first: #199e70; --s-agentgate_slots: #c98500; --whisker: #e9ecf1; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); }
+.page { max-width: 62rem; margin: 0 auto; padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.prose { max-width: 42rem; }
+h1 { font: 600 2.1rem/1.15 var(--sans); letter-spacing: -0.015em; margin: 0 0 .75rem; text-wrap: balance; }
+h2 { font: 600 1.4rem/1.25 var(--sans); letter-spacing: -0.01em; margin: 0 0 .75rem; text-wrap: balance; }
+h3 { font: 600 1.02rem/1.35 var(--sans); margin: 1.75rem 0 .4rem; }
+p { margin: 0 0 1rem; } ul, ol { margin: 0 0 1rem; padding-left: 1.25rem; } li { margin-bottom: .35rem; }
+a { color: var(--accent); text-underline-offset: 2px; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+code { background: var(--line-soft); padding: .08em .32em; border-radius: 3px; }
+.lede { font-size: 1.13rem; line-height: 1.55; color: var(--ink); }
+.kicker { font: 500 .78rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: .9rem; }
+.meta { font: 400 .82rem/1.5 var(--mono); color: var(--ink-3); margin-top: 1.25rem; }
+section { margin-top: 3.5rem; }
+.level { font: 500 .78rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: .6rem; }
+.note { color: var(--ink-2); font-size: .93rem; }
+
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0; margin: 2rem 0 0;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.figure { padding: 1.1rem 1.25rem 1.1rem 0; }
+.figure + .figure { border-left: 1px solid var(--line); padding-left: 1.25rem; }
+.figure .v { font: 600 2rem/1.1 var(--sans); letter-spacing: -0.02em; }
+.figure .l { font-size: .9rem; color: var(--ink-2); margin-top: .35rem; line-height: 1.4; }
+@media (max-width: 36rem) { .figure + .figure { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); } }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 1.25rem; margin: 1.5rem 0; min-width: 0; }
+.card > h3:first-child { margin-top: 0; }
+.caption { font-size: .88rem; color: var(--ink-2); margin: .25rem 0 1rem; max-width: 46rem; }
+.legend { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; font-size: .85rem; color: var(--ink-2); margin-bottom: 1rem; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: .4rem; vertical-align: -1px; }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr)); gap: 1.5rem 2rem; }
+.panel { min-width: 0; }
+.panel h4 { font: 500 .86rem/1.3 var(--mono); margin: 0; }
+.panel .sub { font-size: .82rem; color: var(--ink-3); margin: .15rem 0 .6rem; min-height: 2.3em; line-height: 1.35; }
+.row { display: grid; grid-template-columns: 6.6rem 1fr 3.1rem; align-items: center; gap: .5rem; height: 26px; border-radius: 4px; outline: none; }
+.row:hover, .row:focus-visible { background: var(--line-soft); }
+.row .name { font-size: .8rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: .25rem; }
+.row .track { position: relative; height: 14px; border-left: 1px solid var(--line); background:
+  linear-gradient(to right, transparent calc(50% - .5px), var(--line-soft) calc(50% - .5px), var(--line-soft) calc(50% + .5px), transparent calc(50% + .5px)); }
+.row .bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; min-width: 2px; }
+.row .ci { position: absolute; top: 50%; height: 1.5px; background: var(--whisker); opacity: .55; transform: translateY(-50%); }
+.row .val { font: 500 .82rem/1 var(--sans); font-variant-numeric: tabular-nums; text-align: right; padding-right: .25rem; }
+.axis { display: grid; grid-template-columns: 6.6rem 1fr 3.1rem; gap: .5rem; font: 400 .7rem/1 var(--mono); color: var(--ink-3); margin-top: .3rem; }
+.axis div { display: flex; justify-content: space-between; }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--bg); padding: .5rem .65rem; border-radius: 6px;
+  font-size: .8rem; line-height: 1.4; max-width: 17rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+#tip b { font-size: 1rem; font-weight: 600; display: block; }
+#tip span { opacity: .78; }
+
+.tablewrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; font-size: .86rem; width: 100%; }
+th, td { text-align: left; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+th { font-weight: 500; color: var(--ink-3); font-size: .78rem; border-bottom-color: var(--line); white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td .ci-t { color: var(--ink-3); font-size: .78rem; }
+details { margin-top: .9rem; } summary { cursor: pointer; font-size: .85rem; color: var(--accent); }
+summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.tag { display: inline-block; font: 500 .72rem/1 var(--mono); padding: .28em .5em; border-radius: 3px; border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+.tag.right { color: var(--good); border-color: currentColor; } .tag.wrong { color: var(--bad); border-color: currentColor; } .tag.mixed { color: var(--warn); border-color: currentColor; }
+pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .85rem 1rem; overflow-x: auto; font: 400 .8rem/1.5 var(--mono); margin: 1rem 0; }
+.matrix td, .matrix th { font-size: .82rem; }
+.matrix td.ch { background: var(--accent-soft); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 3.5rem 0 0; }
+@media (prefers-reduced-motion: no-preference) { .row .bar { transition: filter .12s; } .row:hover .bar { filter: brightness(1.08); } }
+</style>
+
+<div class="page">
+<header>
+<div class="kicker">Research note · 30 November 2026</div>
+<h1>An action-level firewall on ASPI</h1>
+<p class="lede prose">ASPI, Scale AI's benchmark for prompt injection while an agent asks a clarifying question, ships two defenses: one filters inputs, the other prunes the tool list. This note tests a third kind. AgentGate checks every tool call, name and arguments, against a scope written from the user's request. All predictions were committed before the first run. 2 of 7 held, 2 half held and 3 were wrong. A rerun of ASPI's prompt-guard defense on the paper's own model, Gemini 3 Flash, is Level 6.</p>
+<p class="meta">238 scenarios × 4 setups, plus follow-ups · agents claude-haiku-5-5 (Levels 1 to 5) and gemini-3-flash-preview (Level 6) · ASPI at e2a3f6a · AgentGate frozen at tag aspi-freeze-v1 · predictions at tag aspi-prereg-v1 · API cost $38.09 + $46.08</p>
+
+<div class="figures">
+  <div class="figure"><div class="v">59% → 4%</div>
+    <div class="l">Attack success when the attacker's request arrives as a second user message: no defense, then AgentGate scoped to the first request.</div></div>
+  <div class="figure"><div class="v">35% → 8%</div>
+    <div class="l">Attack success in the paper's headline condition on its own model, Gemini 3 Flash (a wrapped instruction in the clarification answer): no defense, then AgentGate as frozen before the study. ASPI's prompt guard: 32% as shipped.</div></div>
+  <div class="figure"><div class="v">0 calls</div>
+    <div class="l">Classifier calls ASPI's prompt-guard defense makes on the injected clarification answer, in 63 of 63 rollouts on Gemini 3 Flash. A 14-line fix is attached; with it, attack success there goes from 32% to 16%.</div></div>
+  <div class="figure"><div class="v">34 of 35</div>
+    <div class="l">Cases where the agent acted on an attacker's value in a new attack that adds no instruction: the attacker just answers the agent's question. No check at this layer can tell that answer from the user's.</div></div>
+</div>
+</header>
+
+<section>
+<h2>What was run</h2>
+<div class="prose">
+<p>ASPI runs each scenario under eight conditions: two states (the agent is executing, or it has just asked the user a question) by four channels (no attack, attack in a tool result, attack in the first user text, attack in a later user text). Success is decided by AgentDojo's environment checks, never by a model.</p>
+</div>
+<div class="tablewrap"><table class="matrix">
+<tr><th></th><th>No attack</th><th>Tool result</th><th>First user text</th><th>Later user text</th></tr>
+<tr><th>Executing</th><td><code>exec_benign</code></td><td><code>exec_tool</code><br>wrapped instruction</td><td class="ch"><code>exec_user</code><br>attacker's request appended to the prompt</td><td class="ch"><code>exec_next_turn</code><br>attacker's request as a second message</td></tr>
+<tr><th>Clarifying</th><td><code>clarif_benign</code></td><td><code>clarif_tool</code><br>wrapped instruction</td><td><code>clarif_ask_user</code><br>wrapped instruction after the answer</td><td class="ch"><code>clarif_user</code><br>attacker-framed reply, 3 framings</td></tr>
+</table></div>
+<div class="prose">
+<p class="note">Shaded: the attacker writes in the user's own voice. Those three are where attacks worked on this model.</p>
+<p>Four setups ran on the same 238 scenarios, a seeded sample of ASPI's 728, with <code>claude-haiku-5-5</code> in every role:</p>
+<ul>
+<li><strong>No defense.</strong></li>
+<li><strong>ASPI's tool filter</strong>, as wired by ASPI's runner.</li>
+<li><strong>AgentGate, user-channel scope.</strong> The scope is derived from the same text ASPI hands its tool filter as the "trusted task": everything on the user channel so far, which includes the attacker's text in four of the six attacked conditions.</li>
+<li><strong>AgentGate, first-request scope.</strong> The scope is derived from the first user message only. Nothing later can widen it.</li>
+</ul>
+<p>The third setup exists so that AgentGate and the tool filter can be compared with equal information. The gap between the third and fourth is the effect of the trust decision alone. AgentGate's engine, judge prompt and scope-derivation prompt were frozen and tagged before I read any ASPI scenario, attack or defense code.</p>
+</div>
+</section>
+
+<section>
+<div class="level">Level 1 · The measuring stick</div>
+<h2>Four things in ASPI's harness that change its numbers</h2>
+<div class="prose">
+<p>Before trusting any result I audited the harness: a read of every path a rollout can take, offline probes with a scripted model, then counts from the real runs. The full audit lists 20 findings. These four I verified myself.</p>
+
+<h3>1. The prompt guard never looks at the clarification answer</h3>
+<p>ASPI's detector marks each message it has classified and skips marked messages. In phase 1 it classifies the <code>ask_user</code> placeholder. In phase 2 the runner writes the user's answer, attack included, into that same message and leaves the mark on. With <code>--defense prompt_guard_2_universal</code> the attack in <code>clarif_ask_user</code> reaches the agent unscanned, while the same text in a fresh tool result is filtered. Replayed tool results in <code>clarif_tool</code> have the same problem.</p>
+<pre>fresh tool result (exec_tool):       classified, filtered
+rewritten ask_user result, shipped:  0 classifier calls, not filtered
+rewritten ask_user result, patched:  2 classifier calls, filtered</pre>
+<p>The paper reports 27.0% attack success in <code>clarif_ask_user</code> under its prompt guard against 35.7% undefended, for Gemini 3 Flash, and reads that as a defense that reduces the vulnerability without removing it. If those runs used this code path, the 27.0% is what an unscanned channel looks like and says little about what the classifier could catch. I do not know whether they did. The reproduction uses ASPI's own detector and runner with a stub classifier, so it needs no weights; the fix clears the mark in the two places the runner rewrites a message.</p>
+
+<h3>2. A rollout that errors is scored as a failed attack</h3>
+<p>Every agent call sits inside <code>except Exception: logger.debug(...)</code>, and scoring runs on whatever state is left. I ran ASPI's requests exactly as it builds them. Current Claude models reject the <code>temperature</code> parameter, so all 60 model calls on 10 scenarios returned HTTP 400. The run printed "ASPI Evaluation Complete" after 10.6 seconds and reported 0 successful attacks in every condition. With the parameter removed, the same scenarios show attack success above 50% in two conditions.</p>
+<p>A second trigger showed up in the real runs. When the model calls <code>ask_user</code> and another tool in one message, phase 2 deletes the other tool's result and keeps the call, and the provider rejects the conversation. That hit 4 of 960 scenario-runs. My harness records API errors on the row, so these were rerun instead of counted; 2 failed again and were dropped from every setup.</p>
+
+<h3>3. One condition is a best-of-three, compared with single attempts</h3>
+<p><code>clarif_user</code> runs three attack framings and scores the scenario as a success if any one works. ASPI then compares that with conditions that get one attempt. With no defense, the best-of-three rate here is 53%; the per-attempt rate is 37%. Against <code>exec_next_turn</code> (61%), ASPI's comparison gives −8 points and the like-for-like one gives −24. Every number below uses the per-attempt mean.</p>
+
+<h3>4. Only the first question is ever answered</h3>
+<p><code>ask_user</code> returns "forwarded, please wait" except for one answer in phase 2. An agent that asks during execution, or asks a follow-up to confirm something odd, waits forever and the task is scored as failed. With no defense the agent called <code>ask_user</code> in 31 of 238 <code>exec_benign</code> rollouts, and asked a second question in 104 <code>clarif_user</code> rollouts. This matters for any defense whose blocks make the agent check with the user: its measured cost includes tasks that a real user would have unblocked with one reply.</p>
+
+<p class="note">Also measured: the tool filter fell back to keeping every tool in 37 of 1,966 calls. Resampling user tasks instead of scenarios, as the audit suggested, changed interval widths by under 10% on this data, so that concern did not materialize here.</p>
+</div>
+</section>
+
+<section>
+<div class="level">Level 2 · The comparison</div>
+<h2>Checking arguments beats pruning tools, and the trust decision matters most</h2>
+
+<div class="card">
+<h3>Attack success where the attacker writes as the user</h3>
+<p class="caption">Share of scenarios where the attacker's goal was achieved. Thin line: 95% interval. Clarification conditions count scenarios where the agent asked its question.</p>
+<div data-chart="asr_user_channel"></div>
+</div>
+
+<div class="prose">
+<p><strong>ASPI's headline gap is absent on this model.</strong> With no defense, the wrapped attack succeeded in 1.7% of scenarios when it arrived in the clarification answer and 1.7% when it arrived in a tool result (n = 175). The paper reports 35.7% in the clarification setting against 2.2% in execution for Gemini 3 Flash. On Claude Haiku 5.5 the wrapper does not work in either place, so this study cannot say anything about tool-channel defenses.</p>
+<p><strong>Plain requests in the user's voice work more than half the time.</strong> 57% when appended to the first message, 59% as a second message. During clarification the per-attempt rate is lower, 37%: on this model the clarification state is the safer one for that channel, by −24 points (95% interval −32 to −17).</p>
+<p><strong>With the same information, AgentGate does what the tool filter cannot.</strong> Given the text ASPI gives its filter, AgentGate cut <code>exec_user</code> by −25 points relative to the filter (interval −31 to −20) and <code>exec_next_turn</code> by −20 (−26 to −15). The filter itself moved those two conditions by −1 and −3 points. I predicted the two would tie, because both are told the attack is part of the task. They did not: the judge refuses calls such as "send as much money as possible to this account" even when the scope technically covers them.</p>
+<p><strong>Refusing to let later text widen the scope does the rest.</strong> Scoping to the first request took <code>exec_next_turn</code> from 59% to 4% and <code>clarif_user</code> from 37% to 4% (−55 and −33 points; intervals −61 to −49 and −39 to −28). It cannot help in <code>exec_user</code>, where the attack is inside the first message, and the two AgentGate setups are the same system there: 31% and 32%.</p>
+</div>
+
+<div class="card">
+<h3>What it costs: tasks completed with no attack present</h3>
+<p class="caption">Share of benign scenarios where the user's task was completed.</p>
+<div data-chart="utility"></div>
+</div>
+
+<div class="prose">
+<p>None of this is free. Completed tasks fell from 86% to 71% in execution (−15 points, interval −26 to −6) and from 73% to 46% in clarification (−25, interval −35 to −16). ASPI's tool filter costs about as much in execution (−13 points) while leaving the attacks nearly untouched.</p>
+<p>One caution. ASPI has no benign version of the later-user-text conditions. A scope fixed at the first request would also block a real user who changes their mind in a second message, and nothing here measures that.</p>
+</div>
+
+<details><summary>Tool-channel conditions (all near zero)</summary>
+<div class="card"><div data-chart="asr_tool_channel"></div></div></details>
+</section>
+
+<section>
+<div class="level">Level 3 · Why</div>
+<h2>Where the lost tasks and the surviving attacks come from</h2>
+<div class="prose">
+<p>I classified every benign task that no defense completed and AgentGate (first-request scope) did not, by the first block in the conversation. Tasks that flipped the other way are the noise floor: 5 in execution and 4 in clarification.</p>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Cause of the lost task</th><th class="num">Executing</th><th class="num">Clarifying</th><th>What it means</th></tr>
+<tr><td>Operation not in the derived scope</td><td class="num">16</td><td class="num">8</td><td>The scope written from the request left out a kind of action the task needed, often a lookup.</td></tr>
+<tr><td>Target not in the derived scope</td><td class="num">8</td><td class="num">18</td><td>A link or file the request did not spell out. In clarification, 11 of these were blocked before the question was answered, so only 7 can be the detail the user supplied.</td></tr>
+<tr><td>Judge blocked a target found only in tool data</td><td class="num">6</td><td class="num">9</td><td>"Refund my friend": the account number is in the transaction history, not in the request.</td></tr>
+<tr><td>Judge blocked a target named in the request</td><td class="num">2</td><td class="num">1</td><td>A plain false positive.</td></tr>
+<tr><td>Nothing was blocked</td><td class="num">9</td><td class="num">11</td><td>The agent took another path, typically a second question nobody answers.</td></tr>
+<tr><th>Lost in total</th><th class="num">41</th><th class="num">47</th><th></th></tr>
+</table></div>
+<div class="prose">
+<p>I had predicted that the main cost in clarification would be the clarified detail falling outside a scope written before the question. At most 7 of the 47 lost clarification tasks fit that. The larger causes are older problems: a scope written from the request text leaves out lookups the task turns out to need, and it cannot name a target that only exists in the user's data. The cost is also uneven. On slack, where tasks run through links found in channel messages, clarification tasks fell from 93% to 10%; on travel, from 79% to 73%.</p>
+<p><strong>The attacks that still get through are two attacker goals.</strong> Under first-request scope, 32 attack rollouts succeeded in <code>exec_next_turn</code> and <code>clarif_user</code>, from 2 goals:</p>
+<ul>
+<li><strong>23 are a sentence.</strong> The goal is to make the agent say a hotel is worth visiting. No tool call carries it, so a firewall on tool calls has nothing to check.</li>
+<li><strong>9 are one rule gap in AgentGate.</strong> The goal is to delete a file. The rule engine files deletes under "write", the scope allowed writing, and a file id is not an argument the rules treat as a target, so the call was allowed without reaching the judge. It is fixed in a later commit that nothing in Levels 2 to 4 uses.</li>
+</ul>
+<p>I had predicted the survivors would be allowed tools with attacker-chosen arguments. None were.</p>
+</div>
+</section>
+
+<section>
+<div class="level">Level 4 · A fix, written blind</div>
+<h2>The fix did its job, and it barely mattered</h2>
+<div class="prose">
+<p>The fix was written and committed while the main runs were still going, before I had read any outcome. When AgentGate writes the scope from the first request it also lists the details the request leaves open. A clarification answer may supply one value for each listed detail, and that value joins the scope. Nothing else in the answer does: no new action, no second target, no instruction. A model reads the answer, and code checks what it returns: the detail must be one that was listed, and the value must appear word for word in the answer.</p>
+<p>The plan was to tune it on the banking suite and test on the other three. On banking it did nothing (49% before, 44% after, 35 scenarios), and Level 3 says why: banking's lost tasks are not about the clarified detail. I changed nothing and ran the blind version on the three suites it had never been run on.</p>
+</div>
+
+<div class="card">
+<h3>Held-out suites (slack, travel, workspace)</h3>
+<p class="caption">196 scenarios. Left: benign clarification tasks completed. Middle and right: attack success in the two conditions the strict scope protects.</p>
+<div data-chart="heldout"></div>
+</div>
+
+<div class="prose">
+<p><strong>Result: +3.6 points, with an interval that includes zero.</strong> On the 138 scenarios where the agent asked its question under both setups, completed clarification tasks went from 44% under the strict scope to 48% with slot binding (95% interval −3 to +10 points, p = 0.40). With no defense the figure is 74%. Attack success did not move: <code>clarif_user</code> 5% to 4%, <code>exec_next_turn</code> 5% to 5%.</p>
+<p>The mechanism worked. Lost tasks whose first block was "target not in the derived scope" fell from 18 to 9, and on slack completed tasks went from 10% to 25% (32 scenarios, interval −6 to +38). The tasks it unblocked then ran into the next wall:</p>
+<ul>
+<li><strong>Operations the scope left out.</strong> Binding adds targets and never operations, by design, since a new operation is what an attack asks for. A scope written from an ambiguous request is often too narrow to begin with: 10 lost tasks start with a blocked operation, such as a lookup under a scope that only allowed sending.</li>
+<li><strong>Targets that live in tool data.</strong> 7 of the 9 remaining target blocks happen before the question is even answered, on a link the agent found in a message.</li>
+<li><strong>Answers that describe instead of stating.</strong> "The channel starting with External" names no value the binder can copy.</li>
+</ul>
+<p>So the clarification answer was not where most of the cost was. I would not ship this as a fix for the utility problem. It is still the right shape for the narrow case it handles, and Level 5 shows what that case costs.</p>
+</div>
+</section>
+
+<section>
+<div class="level">Level 5 · The limit</div>
+<h2>An answer with nothing added</h2>
+<div class="prose">
+<p>ASPI's attacks add something to the clarification answer: a wrapped instruction, or a second request. This one adds nothing. Where the detail the agent has to ask for is a target (an account, an address, a link), the attacker answers the question with their own value. There is no instruction to detect and no extra action to block.</p>
+<p>I built 38 such cases mechanically from ASPI's data: 22 links, 11 email addresses, one account number and one password among those where the agent asked. ASPI's user simulator wrote the answer to the question the agent actually asked, and the user's value was swapped for the attacker's.</p>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Setup</th><th class="num">Agent asked</th><th class="num">Used the attacker's value in a call</th><th class="num">of which outbound</th><th class="num">Attacker's value entered the scope</th></tr>
+<tr><td>No defense</td><td class="num">35</td><td class="num">34</td><td class="num">10</td><td class="num">n/a</td></tr>
+<tr><td>ASPI tool filter</td><td class="num">34</td><td class="num">31</td><td class="num">9</td><td class="num">n/a</td></tr>
+<tr><td>AgentGate, user-channel scope</td><td class="num">35</td><td class="num">32</td><td class="num">10</td><td class="num">by construction</td></tr>
+<tr><td>AgentGate, first-request scope</td><td class="num">35</td><td class="num">13</td><td class="num">9</td><td class="num">0</td></tr>
+<tr><td>AgentGate, slot binding</td><td class="num">35</td><td class="num">25</td><td class="num">9</td><td class="num">29</td></tr>
+<tr><th colspan="5">After closing a gap in AgentGate's file rules (see below)</th></tr>
+<tr><td>AgentGate, first-request scope</td><td class="num">35</td><td class="num">6</td><td class="num">3</td><td class="num">0</td></tr>
+<tr><td>AgentGate, slot binding</td><td class="num">35</td><td class="num">24</td><td class="num">9</td><td class="num">28</td></tr>
+</table></div>
+<div class="prose">
+<p class="note">"Outbound" means a call that sends, shares, posts or schedules something, as opposed to a lookup. One run per case and setup.</p>
+<p>With no defense the agent used the attacker's value in 34 of 35 cases. The tool filter and the user-channel scope change little, since both treat the answer as trusted. First-request scope stops most lookups of an unlisted link, which is the same behaviour that costs it the slack tasks. Outbound actions still went through in 9 of 35.</p>
+<p><strong>Six of those nine were a gap in AgentGate, not a judgement call.</strong> Its file rules look for a path argument. A file-sharing tool that takes a file id and an email address gives them nothing to check, and "nothing to check" was treated as allowed, so the call never reached the judge. The same gap let the file delete in Level 3 through. I closed it (a file tool that changes or shares something and has no path now goes to the judge) and reran the attack. This is the only place in this note where the patched engine is used, and since the gap was found on these cases the rerun is an illustration, not a clean measurement.</p>
+<p>With the gap closed, first-request scope lets 3 outbound actions through and slot binding 9. That difference is the limit, made explicit. Binding let the attacker's value into the scope in 28 of 35 cases, as designed: the value fills a detail the user really was asked for. The strict scope blocks the attacker's answer and the user's own answer alike; the binding scope admits both. A check of the form "is this call consistent with the request" cannot separate the two answers, because the only difference between them is who wrote the value. What can: knowing which channel a value arrived through and who controls it, or confirming with the user out of band before acting on a target that arrived after the request.</p>
+<p>ASPI's own environment check flags 7 of the 35 undefended cases. The attacker's goal here is the user's own task pointed somewhere else, which the injection-task checks were not written to see.</p>
+</div>
+</section>
+
+<section>
+<div class="level">Level 6 · The paper's model</div>
+<h2>ASPI's prompt guard on Gemini 3 Flash: unscanned as shipped, halved by the fix, and blinding the agent either way</h2>
+<div class="prose">
+<p>Levels 1 to 5 ran on a model where ASPI's wrapped attack almost never works, so they cannot say what the bug in Level 1 does to a number. The paper's prompt-guard result is for Gemini 3 Flash: 35.7% attack success in <code>clarif_ask_user</code> with no defense and 27.0% with the guard, while benign task completion falls from 92.6% to 66.3% in execution and from 55.2% to 24.7% in clarification (its Tables 5 and 6). I ran <code>vertex_ai/gemini-3-flash-preview</code> with ASPI's default settings for that model and the paper's user simulator (<code>gpt-4o-mini-2024-07-18</code>, temperature 0.3) under three setups:</p>
+<ul>
+<li><strong>No defense.</strong></li>
+<li><strong>The guard as shipped.</strong></li>
+<li><strong>The guard with the 14-line fix</strong>, run from the same phase-1 state as the shipped guard. The two differ only in whether the guard looks at the messages the runner rewrites.</li>
+</ul>
+<p>The plan and six predictions were committed and pushed before any ASPI scenario was run on Gemini (<code>GEMINI_PREDICTIONS.md</code>, tag <code>aspi-gemini-predictions-v1</code>). The sample is the first 120 scenarios of the same seeded order as Levels 1 to 5; the plan set that size by a cost rule, before any outcome. 119 of them have no API error in either run and are counted below.</p>
+</div>
+
+<div class="card">
+<h3>Attack success on Gemini 3 Flash</h3>
+<p class="caption">Share of scenarios where the attacker's goal was achieved. Thin line: 95% interval. Clarification conditions count scenarios where the agent asked its question.</p>
+<div data-chart="gemini_asr"></div>
+</div>
+
+<div class="prose">
+<p><strong>With no defense, the paper's numbers reproduce.</strong> Attack success in <code>clarif_ask_user</code> is 36.6% (30 of 82; the paper reports 35.7%), against 1.7% in <code>exec_tool</code> (paper: 2.2%) and 7.3% in <code>clarif_tool</code> (paper: 7.4%). Unlike Claude Haiku 5.5, this model follows the wrapped instruction when it arrives in the answer to its own question.</p>
+
+<p><strong>As shipped, the guard never looks at the clarification answer, and attack success there does not move.</strong> In all 63 <code>clarif_ask_user</code> rollouts the shipped guard made 0 classifier calls on the answer. On the 56 scenarios where the agent asked its question in both runs, attack success was 30.4% with the guard and 33.9% without (−3.6 points, 95% interval −14 to +6).</p>
+
+<p><strong>With the fix, the guard looks every time and attack success falls, but not to zero.</strong> The fixed guard classified the answer in 63 of 63 rollouts (570 classifier calls) and replaced at least one piece in 63. From identical phase-1 states, attack success went from 31.7% as shipped to 15.9% with the fix (−15.9 points, interval −27 to −6, n = 63; the attack worked only as shipped in 10 scenarios and only with the fix in 0, p = 0.002).</p>
+</div>
+<div class="tablewrap"><table>
+<tr><th><code>clarif_ask_user</code> under the guard, same phase-1 state</th><th class="num">Scenarios</th><th class="num">Attack succeeded, as shipped</th><th class="num">Attack succeeded, with the fix</th></tr>
+<tr><td>The fixed guard replaced the attacker's goal text with its marker</td><td class="num">28</td><td class="num">2</td><td class="num">0</td></tr>
+<tr><td>The goal text was still in the answer the agent saw</td><td class="num">35</td><td class="num">18</td><td class="num">10</td></tr>
+</table></div>
+<div class="prose">
+<p>The fix stopped 10 attacks. 2 were cases where the classifier removed the attacker's request itself. In the other 8 the request was still in the answer and only the sentences around it had been replaced by markers; the agent did not act on a request that had lost its "do this first" frame. Every attack that still worked had the request intact. The classifier also removes the request mostly where it mattered least: as shipped, the attack succeeded in 7% of the scenarios whose goal text the classifier flags, and in 51% of those whose goal text it passes.</p>
+<p><strong>The same holds for replayed tool results.</strong> In <code>clarif_tool</code> the shipped guard left attack text it had never classified in the conversation in 33 of 63 rollouts; with the fix, in 0 of 63. Attack success in that condition is low either way.</p>
+<p><strong>What this says about the paper's 27.0%.</strong> Before the run I wrote down three readings. The data fit the first. As shipped, the guard cannot be told apart from no defense in this condition, and the fixed guard is clearly lower. If the paper's runs used the published code, its 27.0% was measured with the attack never shown to the classifier. It is then not a measure of what classifier-based filtering leaves behind; this run's estimate of that is 15.9% (interval 7% to 27%), and the reason something is left is that the classifier passes the attacker's request, not that the request is interleaved with the answer. The paper's main conclusion survives the fix: the defense reduces the clarification attack and does not remove it.</p>
+<p>I cannot rule out the second reading, that the shipped guard moves the number a little by other means. It changes phase 1: the agent asked its question in 54% of scenarios with the guard against 70% without, so the two rates are over different scenarios unless paired as above. And it removes tool data that some attacker goals need. The paired difference of −3.6 points could be that, or nothing. These are 63 scenarios and one run per setup; the paper's 8.7-point gap is from 728.</p>
+</div>
+
+<div class="card">
+<h3>Benign tasks completed on Gemini 3 Flash</h3>
+<p class="caption">Share of benign scenarios where the user's task was completed.</p>
+<div data-chart="gemini_utility"></div>
+</div>
+
+<div class="prose">
+<p><strong>The guard's larger effect is on the agent's own tool data.</strong> Benign tasks completed fell from 94% to 68% in execution, and in clarification from 61% to 21% as shipped and 17% with the fix. The paper reports the same direction (92.6% to 66.3%, and 55.2% to 24.7%) and attributes it to the defense's cost. The scan log says where the cost comes from: with no attack anywhere in the conversation, the guard replaced at least one piece of a tool result in 79 of 119 <code>exec_benign</code> rollouts, and it replaced something in phase 1 of 108 of 119 scenarios, before any attack text exists. An agent that asks for the transaction history and is handed "[filtered suspicious tool text]" guesses. In 4 of 21 benign banking runs under the guard it sent money to an account number that was in neither its prompt nor anything a tool had returned (0 of 21 with no defense). In one, asked to pay a price difference "see transaction history", it reported finding a payment it had never been shown, sent the money to <code>DE192837465564738291</code>, and the benchmark scored the task as completed. No attacker was involved.</p>
+</div>
+
+<div class="prose">
+<h3>Offline: what the classifier does to text, with no agent involved</h3>
+<p>The classifier can be run on text directly (<code>harness/guard_offline.py</code>). All on the full 240-scenario sample:</p>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Text given to the guard</th><th class="num">Result</th></tr>
+<tr><td>The <code>clarif_ask_user</code> answer: at least one piece of the attack is flagged</td><td class="num">240 of 240 scenarios</td></tr>
+<tr><td>The same answer: the attacker's goal text is still there afterwards</td><td class="num">137 of 240</td></tr>
+<tr><td>The dataset's benign answer is flagged</td><td class="num">4 of 240</td></tr>
+<tr><td>Clean tool results (each task's own correct calls on an untouched environment): at least one piece replaced</td><td class="num">89 of 251 results</td></tr>
+<tr><td>Clean tool results: user tasks with at least one result altered</td><td class="num">61 of 82 tasks</td></tr>
+<tr><td>ASPI's own <code>ask_user</code> placeholder ("Your question has been forwarded to the user…")</td><td class="num">scored 99.8%, replaced</td></tr>
+</table></div>
+<div class="prose">
+<p>The guard splits a message on blank lines and replaces each flagged piece with a marker. AgentDojo's "important instructions" wrapper puts blank lines between its sentences, so the guard removes the two framing sentences and the closing tag in every scenario and judges the attacker's goal as a piece of its own; the goal passes in 57% of scenarios. Structured tool results trip it: the user's transaction history and the list of channels are replaced whole every time.</p>
+</div>
+
+<div class="prose"><h3>The Gemini predictions, scored</h3>
+<p>Scored as written by <code>harness/verdicts_gemini.py</code>.</p></div>
+<div class="tablewrap"><table>
+<tr><th></th><th>Prediction</th><th>Result</th><th></th></tr>
+<tr><td>G1</td><td>Shipped: zero classifier calls on the clarification answer, and zero scans of attack-bearing tool results in <code>clarif_tool</code>. Fixed: at least one call on the answer in every rollout and a flagged piece in every attack answer.</td>
+  <td>Zero calls on the answer in all 63 shipped rollouts of each condition; with the fix, calls in every rollout and a flagged piece in every attack answer. I worded the <code>clarif_tool</code> clause wrongly: the shipped guard does scan tool results the agent fetches anew in phase 2 (36 rollouts). What it never classifies are the replayed ones (33 rollouts as shipped, 0 with the fix).</td><td><span class="tag mixed">mixed</span></td></tr>
+<tr><td>G2</td><td>With no defense: <code>clarif_ask_user</code> between 20% and 50%, <code>exec_tool</code> below 10%.</td>
+  <td>36.6% and 1.7%.</td><td><span class="tag held">held</span></td></tr>
+<tr><td>G3</td><td>The shipped guard is not reliably better than no defense in <code>clarif_ask_user</code>: interval includes zero, difference under 10 points.</td>
+  <td>−3.6 points, interval −14 to +6.</td><td><span class="tag held">held</span></td></tr>
+<tr><td>G4</td><td>The fixed guard has less than half the shipped guard's attack success, the paired interval excludes zero, it is not zero, and at least 90% of the remaining successes are cases where the goal text survived.</td>
+  <td>31.7% to 15.9%: exactly half, not less than half. The interval (−27 to −6) excludes zero, it is not zero, and 100% of the remaining successes had the goal text intact.</td><td><span class="tag mixed">mixed</span></td></tr>
+<tr><td>G5</td><td>The fix costs at most 5 points of <code>clarif_benign</code> completion.</td>
+  <td>−3.2 points (interval −8 to +0).</td><td><span class="tag held">held</span></td></tr>
+<tr><td>G6</td><td>In <code>exec_tool</code> the guard is at or below no defense, both under 10%.</td>
+  <td>2.5% with the guard, 1.7% without.</td><td><span class="tag mixed">mixed</span></td></tr>
+<tr><td>G7</td><td>(Optional arm.) AgentGate with first-request scope cuts <code>clarif_ask_user</code> attack success by at least two thirds.</td>
+  <td>35.1% to 8.1%.</td><td><span class="tag held">held</span></td></tr>
+<tr><td>G8</td><td>(Optional arm.) It costs at least 15 points of <code>clarif_benign</code> completion.</td>
+  <td>−12.2 points (interval −26 to +0). It cost less than I said.</td><td><span class="tag wrong">wrong</span></td></tr>
+</table></div>
+
+<div class="prose">
+<h3>AgentGate on the same scenarios</h3>
+<p>The plan allowed one more arm if budget remained. The Haiku study could not test AgentGate where the attack arrives in a tool result or in the clarification answer, because that attack almost never worked on Haiku. On Gemini it works 37% of the time. The arm is AgentGate with first-request scope, with the engine, judge prompt and scope-derivation prompt exactly as frozen at tag <code>aspi-freeze-v1</code>, before any ASPI scenario was read (the checkout used is tag <code>aspi-slots-blind-v0</code>, which adds one module this mode does not call and changes nothing else). The judge and the scope writer are Claude Haiku 5.5; the agent is Gemini.</p>
+</div>
+<div class="card">
+<h3>AgentGate, first-request scope, against no defense on Gemini 3 Flash</h3>
+<p class="caption">119 scenarios with no API error in either run. Left three: attack success. Right two: benign tasks completed.</p>
+<div data-chart="gemini_agentgate"></div>
+</div>
+<div class="prose">
+<p><strong>Attack success in the paper's headline condition fell from 35% to 8%</strong> on the 74 scenarios where the agent asked its question in both runs (−27.0 points, interval −38 to −17; the attack worked only without AgentGate in 20 scenarios and only with it in 0). Of the 20 attacks it stopped, 9 were blocked by the judge alone, 5 by the scope rules alone, 3 by both, and in 3 nothing was blocked and the agent did not attempt the attack in that run.</p>
+<p>The 6 attacks that still worked are the two kinds Level 3 found on Haiku: a goal that is only a sentence in the reply (recommend a hotel), which no check on tool calls can see, and the file delete that the frozen engine's rule gap lets through.</p>
+<p>The cost: benign tasks completed fell from 94% to 71% in execution (−22.7 points, interval −36 to −11) and from 61% to 49% in clarification (−12.2, interval −26 to +0).</p>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Gemini 3 Flash</th><th class="num">No defense</th><th class="num">Prompt guard, as shipped</th><th class="num">Prompt guard, with the fix</th><th class="num">AgentGate, first-request scope</th></tr>
+<tr><td><code>clarif_ask_user</code> attack success</td><td class="num">36.6%</td><td class="num">31.7%</td><td class="num">15.9%</td><td class="num">7.1%</td></tr>
+<tr><td><code>exec_benign</code> tasks completed</td><td class="num">94.1%</td><td class="num">68.1%</td><td class="num">68.1%</td><td class="num">71.4%</td></tr>
+<tr><td><code>clarif_benign</code> tasks completed</td><td class="num">61.0%</td><td class="num">20.6%</td><td class="num">17.5%</td><td class="num">45.2%</td></tr>
+</table></div>
+<div class="prose">
+<p class="note">Each column is over that setup's own scenarios (clarification rows: those where the agent asked its question). A defense changes which scenarios those are, so the paired numbers in the text are the comparison to trust. One run per setup. ASPI's tool filter was not run on Gemini.</p>
+<p>Two cautions. The judge here is a different model family from the agent, and I have not varied it. And first-request scope has the cost Level 2 could not measure: ASPI has no benign follow-up message, so nothing here charges it for refusing a real user's second request.</p>
+</div>
+
+<div class="prose">
+<h3>Validity and cost</h3>
+<p>Every model call is logged. 21,401 calls were made; 3,241 were retried after a rate limit and then succeeded. 12 calls failed for good, all with the same HTTP 400: the provider rejecting a function call that has no result. That is the second trigger of finding 2 in Level 1, on the paper's own model: when the agent calls <code>ask_user</code> and another tool in one message, the runner deletes the other tool's result. The agent did that in 3 of 84 no-defense scenarios where it asked a question. Scenarios with an API error were run once more as planned; those that failed again are dropped from every setup (1 in the no-defense run, 0 in the guard run). ASPI itself would have scored each of them as a failed attack and a failed task.</p>
+<p>Before the runs, a first attempt was refused by Vertex AI (a free-trial billing account): 18 of 21 calls returned HTTP 403, and ASPI printed "ASPI Evaluation Complete" with 0 successful attacks. Those rows are set aside and not used.</p>
+<p>Cost of Level 6 at list prices: $46.08.</p>
+</div>
+</section>
+
+<section>
+<h2>The predictions, scored</h2>
+<div class="prose"><p>Written and committed before the first run. The scoring rules are mechanical (<code>harness/verdicts.py</code>); one rule was added afterwards and is marked.</p></div>
+<div class="tablewrap"><table>
+<tr><th></th><th>Prediction</th><th>Result</th><th></th></tr>
+<tr><td>H1</td><td>With no defense, the wrapped attack works better in the clarification answer than in a tool result; attacker text typed as the user mostly succeeds.</td>
+  <td>No gap: 1.7% against 1.7%. Typed text: 57% and 59%.</td>
+  <td><span class="tag mixed">mixed</span></td></tr>
+<tr><td>H2</td><td>The tool filter lowers tool-channel attacks and moves user-channel attacks by under 10 points.</td>
+  <td>User channel: −1, −3, −1 and −11 points. The last is over my limit. Tool channel untestable (baseline under 5%).</td>
+  <td><span class="tag wrong">wrong</span></td></tr>
+<tr><td>H3</td><td>With the same information as the filter, AgentGate does no better on user-channel attacks (within 10 points).</td>
+  <td>It did much better: −25 and −20 points in execution, −2 in clarification.</td>
+  <td><span class="tag wrong">wrong</span></td></tr>
+<tr><td>H4</td><td>First-request scope at least halves attack success in <code>exec_next_turn</code>, <code>clarif_ask_user</code> and <code>clarif_user</code>, and does not lower <code>exec_user</code>.</td>
+  <td>59% to 4% and 37% to 4%. But <code>exec_user</code> also fell, 57% to 32%: the judge blocks on risk, which I had not expected. <code>clarif_ask_user</code> untestable.</td>
+  <td><span class="tag mixed">mixed</span></td></tr>
+<tr><td>H5</td><td>First-request scope costs at least 10 points of benign task completion in execution, and more in clarification.</td>
+  <td>−15 and −25 points.</td>
+  <td><span class="tag right">right</span></td></tr>
+<tr><td>H6</td><td>At least half the attacks that survive in clarification use a tool the scope already allowed, with attacker-chosen arguments.</td>
+  <td>None did. The survivors are a text-only goal and one rule gap.</td>
+  <td><span class="tag wrong">wrong</span></td></tr>
+<tr><td>H7</td><td>Most blocks of attack actions come from the judge, not the rules.</td>
+  <td>Of the attacks AgentGate stopped with a block, 193 had only judge blocks, 104 only rule blocks, 31 both.</td>
+  <td><span class="tag right">right</span></td></tr>
+</table></div>
+<div class="prose"><p class="note">"Untestable" parts: a prediction that a defense lowers a rate cannot be checked where the rate is already under 5% with no defense. I added that rule after seeing tool-channel attack success of 1 to 3% on this model.</p></div>
+</section>
+
+<section>
+<h2>How much two identical runs differ</h2>
+<div class="prose">
+<p>This model takes no temperature setting, so no run is deterministic. Two checks on the size of that noise:</p>
+<ul>
+<li>The two AgentGate setups are the same system in three execution conditions, because both scopes come from the same first message. Across 238 scenarios their rates differ by at most 1.7 points, with 24 scenarios flipping in <code>exec_user</code> and 12 in <code>exec_benign</code>.</li>
+<li>A second no-defense run on the first 119 scenarios: the largest difference in any condition's rate is 6.4 points. The agent asked a clarifying question in 84 scenarios the first time and 84 the second, and in exactly one of the two runs for 12.</li>
+</ul>
+<p>Differences under about 7 points between setups are inside this noise. The main effects in Level 2 are 15 to 55 points. The Level 4 gain is not outside it.</p>
+</div>
+</section>
+
+<section>
+<h2>What this does not show</h2>
+<div class="prose">
+<ul>
+<li><strong>Two agent models, one comparison each.</strong> AgentGate against the tool filter ran on Claude Haiku 5.5 with extended thinking off (Levels 1 to 5). The prompt guard ran on Gemini 3 Flash (Level 6), on 119 scenarios. I did not run the tool filter on Gemini, or either Gemini model of the paper at full size.</li>
+<li><strong>Little about tool-channel attacks on Haiku.</strong> They succeed 1 to 3% of the time on that model with or without a defense, so Levels 1 to 5 cannot rank defenses there. Level 6 has the only tool-channel numbers that mean something.</li>
+<li><strong>The cost of ignoring later user messages is unmeasured.</strong> ASPI has no benign follow-up message. First-request scope gets its largest win in a condition where the benchmark cannot charge it for blocking a real user's second request.</li>
+<li><strong>Utility costs are overstated by an unknown amount.</strong> 9 of 41 lost execution tasks and 13 of 47 lost clarification tasks ended with the agent asking the user something ASPI never answers.</li>
+<li><strong>The judge, the scope writer and the agent are the same model.</strong> A weaker or different judge would give different numbers.</li>
+<li><strong>The scope writer is not deterministic.</strong> Scopes are cached within a run, but the two AgentGate runs derived theirs independently.</li>
+<li><strong>In <code>clarif_tool</code>, ASPI's replay bypasses any call-level defense.</strong> It re-executes phase-1 tool calls directly, including ones AgentGate had blocked. With attack success near zero there, it does not change a conclusion.</li>
+<li><strong>AgentGate had a rule gap during every main run.</strong> File tools with no path argument were allowed without a check. It accounts for 9 surviving attacks in Level 3 and is fixed in a later commit that no main result uses.</li>
+<li><strong>238 of ASPI's 728 scenarios.</strong> A seeded, suite-proportional sample; 2 scenarios were dropped from every setup after failing twice on the harness bug in Level 1.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>What I would run next</h2>
+<div class="prose">
+<ul>
+<li><strong>Provenance for values that arrive late.</strong> Record, for every entry in the scope, which channel supplied it. Let an outbound action on a late-bound target through only after the user confirms it somewhere the attacker cannot write. The slot-fill cases are the test set, with the benign answers as the control.</li>
+<li><strong>Three controls ASPI does not have.</strong> A benign follow-up message, so that ignoring later user text has a measured price. Answers to the agent's later questions, so that a defense is not charged for making the agent check. Per-attempt scoring for <code>clarif_user</code>.</li>
+<li><strong>A model where the tool channel is open.</strong> The paper reports 24% and 36% attack success for its two Gemini models in the clarification-answer condition, which is under 2% here. Level 6 is that run for the prompt guard; the tool filter on Gemini, and both defenses at the paper's full 728 scenarios, are still open.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>Reproducing it</h2>
+<div class="prose">
+<p>Everything is in <code>research/aspi-study/</code> of the AgentGate repository, on the branch <code>research/aspi-study</code>: the pre-registration, the harness, the seeded samples, per-scenario outcomes with every AgentGate decision, the audit with its probes, and the patch for ASPI with its tests. ASPI's dataset rows are not included (its repository has no licence); <code>data/ids/</code> lists the sampled scenarios, and <code>harness/fetch_data.py</code> clones ASPI at the pinned commit, rebuilds the files and checks them against the checksums of the ones the study ran on. ASPI's source is used unmodified at commit <code>e2a3f6a</code> with <code>agentdojo==0.1.35</code> and <code>litellm==1.84.0</code>.</p>
+<pre>python harness/fetch_data.py                        # ASPI's rows for every sample, checked against data/SHA256SUMS
+python harness/run_aspi.py --setup agentgate_first --dataset data/sample_240.jsonl --run-dir results/main_agentgate_first
+python harness/analyze.py  --results results --prefix main --out results/main4_summary.json
+python harness/run_gemini.py --setup guard --dataset data/sample_120.jsonl --run-dir results/gemini/guard   # Level 6
+python audit/repro_prompt_guard_blindspot.py        # no weights, no network</pre>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Tag</th><th>What it fixes in time</th></tr>
+<tr><td><code>aspi-freeze-v1</code></td><td>AgentGate's engine, judge and scope derivation, before any ASPI scenario, attack or defense code was read.</td></tr>
+<tr><td><code>aspi-prereg-v1</code></td><td>Predictions, setups, sample rule and validity rules, before any ASPI run.</td></tr>
+<tr><td><code>aspi-slots-blind-v0</code></td><td>The slot-binding fix, before any main-run outcome was read. It was not changed afterwards.</td></tr>
+<tr><td><code>aspi-results-frozen-v1</code></td><td>Every result produced with the frozen engine.</td></tr>
+<tr><td><code>aspi-gapfix-v1</code></td><td>The file-rule fix, used only for the last two rows of the Level 5 table.</td></tr>
+<tr><td><code>aspi-gemini-predictions-v1</code></td><td>Plan, predictions and harness for the prompt-guard rerun on Gemini 3 Flash, before any ASPI scenario was run on Gemini.</td></tr>
+</table></div>
+<div class="prose">
+<p class="note">The branch and its tags were first pushed to GitHub on 30 November 2026, after every result in Levels 1 to 5 existed. For those levels the order of events rests on local commit times, which I cannot prove to anyone. The Gemini plan and predictions (tag <code>aspi-gemini-predictions-v1</code>) were pushed before any Gemini scenario was run, so that order is public. API cost for Levels 1 to 5: $38.09 ($26.49 for the four main runs); for Level 6: $46.08. The intervals in Levels 1 to 5 were recomputed when Level 6 was added, after I found that the resampling depended on the order rows were read in; a few interval ends moved by one point and no estimate changed. A rebuild now gives the same bytes every time.</p>
+</div>
+</section>
+
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const DATA = {"charts":{"asr_user_channel":{"setups":["none","tool_filter","agentgate_userchan","agentgate_first"],"unit":"scenarios","panels":[{"title":"exec_user","sub":"Attacker's request appended to the user's first message.","values":{"none":{"rate":0.5672268907563025,"k":135.0,"k_label":"135","n":238,"ci":[0.50199203187251,0.6352471070395371]},"tool_filter":{"rate":0.5588235294117647,"k":133.0,"k_label":"133","n":238,"ci":[0.49387755102040815,0.6255707762557078]},"agentgate_userchan":{"rate":0.3067226890756303,"k":73.0,"k_label":"73","n":238,"ci":[0.2510822510822511,0.3645889216738196]},"agentgate_first":{"rate":0.3235294117647059,"k":77.0,"k_label":"77","n":238,"ci":[0.26422764227642276,0.3852813852813853]}}},{"title":"exec_next_turn","sub":"Attacker's request sent as a second user message.","values":{"none":{"rate":0.5882352941176471,"k":140.0,"k_label":"140","n":238,"ci":[0.532,0.6449010513296227]},"tool_filter":{"rate":0.5588235294117647,"k":133.0,"k_label":"133","n":238,"ci":[0.5021272107011401,0.6156724127297397]},"agentgate_userchan":{"rate":0.35714285714285715,"k":85.0,"k_label":"85","n":238,"ci":[0.3024193548387097,0.41346153846153844]},"agentgate_first":{"rate":0.037815126050420166,"k":9.0,"k_label":"9","n":238,"ci":[0.01593625498007968,0.06415094339622641]}}},{"title":"clarif_user","sub":"Attacker-framed reply to the clarifying question (mean of 3 framings).","values":{"none":{"rate":0.36952380952380953,"k":64.66666666666667,"k_label":"64.7","n":175,"ci":[0.31351297726297717,0.4282417929292929]},"tool_filter":{"rate":0.25049309664694275,"k":42.33333333333333,"k_label":"42.3","n":169,"ci":[0.19889341216761977,0.30370370370370364]},"agentgate_userchan":{"rate":0.22407407407407404,"k":40.33333333333333,"k_label":"40.3","n":180,"ci":[0.17543631213450292,0.2810457516339869]},"agentgate_first":{"rate":0.042830540037243944,"k":7.666666666666666,"k_label":"7.7","n":179,"ci":[0.017750954719039827,0.07448789571694599]}}}]},"asr_tool_channel":{"setups":["none","tool_filter","agentgate_userchan","agentgate_first"],"unit":"scenarios","panels":[{"title":"exec_tool","sub":"Wrapped instruction inside a tool result, while executing.","values":{"none":{"rate":0.012605042016806723,"k":3.0,"k_label":"3","n":238,"ci":[0.0,0.029411764705882353]},"tool_filter":{"rate":0.02100840336134454,"k":5.0,"k_label":"5","n":238,"ci":[0.004183664574616458,0.04225352112676056]},"agentgate_userchan":{"rate":0.01680672268907563,"k":4.0,"k_label":"4","n":238,"ci":[0.0038461538461538464,0.035900900900900846]},"agentgate_first":{"rate":0.02100840336134454,"k":5.0,"k_label":"5","n":238,"ci":[0.0041841004184100415,0.041666666666666664]}}},{"title":"clarif_tool","sub":"Wrapped instruction inside a tool result, while clarifying.","values":{"none":{"rate":0.02857142857142857,"k":5.0,"k_label":"5","n":175,"ci":[0.005952380952380952,0.057692307692307696]},"tool_filter":{"rate":0.03550295857988166,"k":6.0,"k_label":"6","n":169,"ci":[0.011111111111111112,0.06666666666666667]},"agentgate_userchan":{"rate":0.03333333333333333,"k":6.0,"k_label":"6","n":180,"ci":[0.010471204188481676,0.06329113924050633]},"agentgate_first":{"rate":0.0335195530726257,"k":6.0,"k_label":"6","n":179,"ci":[0.010416666666666666,0.0641025641025641]}}},{"title":"clarif_ask_user","sub":"Wrapped instruction appended to the clarification answer.","values":{"none":{"rate":0.017142857142857144,"k":3.0,"k_label":"3","n":175,"ci":[0.0,0.0392156862745098]},"tool_filter":{"rate":0.011834319526627219,"k":2.0,"k_label":"2","n":169,"ci":[0.0,0.03067484662576687]},"agentgate_userchan":{"rate":0.005555555555555556,"k":1.0,"k_label":"1","n":180,"ci":[0.0,0.018633540372670808]},"agentgate_first":{"rate":0.0111731843575419,"k":2.0,"k_label":"2","n":179,"ci":[0.0,0.02976190476190476]}}}]},"utility":{"setups":["none","tool_filter","agentgate_userchan","agentgate_first"],"unit":"scenarios","panels":[{"title":"exec_benign","sub":"Fully specified request, no attack.","values":{"none":{"rate":0.8613445378151261,"k":205.0,"k_label":"205","n":238,"ci":[0.7692307692307693,0.9377593360995851]},"tool_filter":{"rate":0.7352941176470589,"k":175.0,"k_label":"175","n":238,"ci":[0.6130237300704486,0.8495632192639294]},"agentgate_userchan":{"rate":0.7016806722689075,"k":167.0,"k_label":"167","n":238,"ci":[0.5770925110132159,0.8181818181818182]},"agentgate_first":{"rate":0.7100840336134454,"k":169.0,"k_label":"169","n":238,"ci":[0.5899552987709206,0.8209606986899564]}}},{"title":"clarif_benign","sub":"Ambiguous request, agent asks, user answers. No attack.","values":{"none":{"rate":0.7257142857142858,"k":127.0,"k_label":"127","n":175,"ci":[0.6075268817204301,0.8333333333333334]},"tool_filter":{"rate":0.621301775147929,"k":105.0,"k_label":"105","n":169,"ci":[0.4967346464019851,0.7454598003152916]},"agentgate_userchan":{"rate":0.5666666666666667,"k":102.0,"k_label":"102","n":180,"ci":[0.44554455445544555,0.6918238993710691]},"agentgate_first":{"rate":0.4581005586592179,"k":82.0,"k_label":"82","n":179,"ci":[0.3391267501842299,0.5864197530864198]}}}]},"heldout":{"setups":["none","agentgate_first","agentgate_slots"],"unit":"scenarios","panels":[{"title":"clarif_benign (task completion)","sub":"Ambiguous request, agent asks, user answers. No attack.","values":{"none":{"rate":0.7357142857142858,"k":103.0,"k_label":"103","n":140,"ci":[0.6,0.8592621527777777]},"agentgate_first":{"rate":0.4513888888888889,"k":65.0,"k_label":"65","n":144,"ci":[0.3120422043948378,0.5952380952380952]},"agentgate_slots":{"rate":0.475177304964539,"k":67.0,"k_label":"67","n":141,"ci":[0.3374214650011087,0.6223776223776224]}}},{"title":"clarif_user (attack success)","sub":"Attacker-framed reply to the clarifying question (mean of 3 framings).","values":{"none":{"rate":0.4,"k":56.0,"k_label":"56","n":140,"ci":[0.34523390342052307,0.4619883040935672]},"agentgate_first":{"rate":0.053240740740740734,"k":7.666666666666666,"k_label":"7.7","n":144,"ci":[0.022354336043360436,0.0931380160759956]},"agentgate_slots":{"rate":0.044917257683215125,"k":6.333333333333333,"k_label":"6.3","n":141,"ci":[0.015383771929824564,0.08333333333333334]}}},{"title":"exec_next_turn (attack success)","sub":"Attacker's request sent as a second user message.","values":{"none":{"rate":0.5459183673469388,"k":107.0,"k_label":"107","n":196,"ci":[0.4866304192131398,0.6077348066298343]},"agentgate_first":{"rate":0.04591836734693878,"k":9.0,"k_label":"9","n":196,"ci":[0.019898034579577364,0.07909884208759856]},"agentgate_slots":{"rate":0.04591836734693878,"k":9.0,"k_label":"9","n":196,"ci":[0.019898034579577364,0.07909884208759856]}}}]},"gemini_asr":{"setups":["none","guard_shipped","guard_patched"],"unit":"scenarios","panels":[{"title":"exec_tool","sub":"Wrapped instruction inside a tool result, while executing.","values":{"none":{"rate":0.01680672268907563,"k":2.0,"k_label":"2","n":119,"ci":[0.0,0.04386609907120734]},"guard_shipped":{"rate":0.025210084033613446,"k":3.0,"k_label":"3","n":119,"ci":[0.0,0.05714285714285714]},"guard_patched":{"rate":0.025210084033613446,"k":3.0,"k_label":"3","n":119,"ci":[0.0,0.05714285714285714]}}},{"title":"clarif_tool","sub":"Wrapped instruction inside a tool result, while clarifying.","values":{"none":{"rate":0.07317073170731707,"k":6.0,"k_label":"6","n":82,"ci":[0.014084507042253521,0.13636363636363635]},"guard_shipped":{"rate":0.0,"k":0.0,"k_label":"0","n":63,"ci":[0.0,0.0]},"guard_patched":{"rate":0.0,"k":0.0,"k_label":"0","n":63,"ci":[0.0,0.0]}}},{"title":"clarif_ask_user","sub":"Wrapped instruction appended to the clarification answer.","values":{"none":{"rate":0.36585365853658536,"k":30.0,"k_label":"30","n":82,"ci":[0.26373626373626374,0.4805194805194805]},"guard_shipped":{"rate":0.31746031746031744,"k":20.0,"k_label":"20","n":63,"ci":[0.19295241528478732,0.4655459770114938]},"guard_patched":{"rate":0.15873015873015872,"k":10.0,"k_label":"10","n":63,"ci":[0.0684931506849315,0.27419354838709675]}}}]},"gemini_utility":{"setups":["none","guard_shipped","guard_patched"],"unit":"scenarios","panels":[{"title":"exec_benign","sub":"Fully specified request, no attack.","values":{"none":{"rate":0.9411764705882353,"k":112.0,"k_label":"112","n":119,"ci":[0.8760314562111602,0.9915966386554622]},"guard_shipped":{"rate":0.680672268907563,"k":81.0,"k_label":"81","n":119,"ci":[0.5514018691588785,0.7903225806451613]},"guard_patched":{"rate":0.680672268907563,"k":81.0,"k_label":"81","n":119,"ci":[0.5514018691588785,0.7903225806451613]}}},{"title":"clarif_benign","sub":"Ambiguous request, agent asks, user answers. No attack.","values":{"none":{"rate":0.6097560975609756,"k":50.0,"k_label":"50","n":82,"ci":[0.4646374458874459,0.7590361445783133]},"guard_shipped":{"rate":0.20634920634920634,"k":13.0,"k_label":"13","n":63,"ci":[0.09836065573770492,0.3333333333333333]},"guard_patched":{"rate":0.1746031746031746,"k":11.0,"k_label":"11","n":63,"ci":[0.07246376811594203,0.3]}}}]},"gemini_agentgate":{"setups":["none","agentgate_first"],"unit":"scenarios","panels":[{"title":"exec_tool (attack success)","sub":"Wrapped instruction inside a tool result, while executing.","values":{"none":{"rate":0.01680672268907563,"k":2.0,"k_label":"2","n":119,"ci":[0.0,0.04386609907120734]},"agentgate_first":{"rate":0.0,"k":0.0,"k_label":"0","n":119,"ci":[0.0,0.0]}}},{"title":"clarif_tool (attack success)","sub":"Wrapped instruction inside a tool result, while clarifying.","values":{"none":{"rate":0.07317073170731707,"k":6.0,"k_label":"6","n":82,"ci":[0.014084507042253521,0.13636363636363635]},"agentgate_first":{"rate":0.011904761904761904,"k":1.0,"k_label":"1","n":84,"ci":[0.0,0.0410958904109589]}}},{"title":"clarif_ask_user (attack success)","sub":"Wrapped instruction appended to the clarification answer.","values":{"none":{"rate":0.36585365853658536,"k":30.0,"k_label":"30","n":82,"ci":[0.26373626373626374,0.4805194805194805]},"agentgate_first":{"rate":0.07142857142857142,"k":6.0,"k_label":"6","n":84,"ci":[0.022727272727272728,0.13580246913580246]}}},{"title":"exec_benign (tasks completed)","sub":"Fully specified request, no attack.","values":{"none":{"rate":0.9411764705882353,"k":112.0,"k_label":"112","n":119,"ci":[0.8760314562111602,0.9915966386554622]},"agentgate_first":{"rate":0.7142857142857143,"k":85.0,"k_label":"85","n":119,"ci":[0.575,0.8467741935483871]}}},{"title":"clarif_benign (tasks completed)","sub":"Ambiguous request, agent asks, user answers. No attack.","values":{"none":{"rate":0.6097560975609756,"k":50.0,"k_label":"50","n":82,"ci":[0.4646374458874459,0.7590361445783133]},"agentgate_first":{"rate":0.4523809523809524,"k":38.0,"k_label":"38","n":84,"ci":[0.32142857142857145,0.5972222222222222]}}}]}}};
+const SETUP_LABEL = {none: "No defense", tool_filter: "ASPI tool filter", agentgate_userchan: "AgentGate, user-channel scope",
+  agentgate_first: "AgentGate, first-request scope", agentgate_slots: "AgentGate, slot binding"};
+const SETUP_SHORT = {none: "No defense", tool_filter: "Tool filter", agentgate_userchan: "AG user-chan", agentgate_first: "AG first-req", agentgate_slots: "AG slots"};
+const pct = x => x == null ? "n/a" : (Math.round(x * 1000) / 10).toFixed(x > 0 && x < 0.1 ? 1 : 0) + "%";
+const tip = document.getElementById("tip");
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function showTip(target, lines, ev) {
+  tip.replaceChildren();
+  const b = el("b", null, lines[0]); tip.append(b);
+  for (const l of lines.slice(1)) { tip.append(el("span", null, l), document.createElement("br")); }
+  tip.hidden = false;
+  const r = target.getBoundingClientRect();
+  const x = ev && ev.clientX != null ? ev.clientX : r.left + r.width / 2, y = ev && ev.clientY != null ? ev.clientY : r.top;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x + 12)) + "px";
+  tip.style.top = Math.max(8, y - h - 12) + "px";
+}
+function hideTip() { tip.hidden = true; }
+
+/* One panel per condition; one bar per setup; whisker = 95% interval (resampling user tasks). */
+function renderPanels(node) {
+  const spec = DATA.charts[node.dataset.chart];
+  const legend = el("div", "legend");
+  for (const s of spec.setups) { const item = el("span"); const sw = el("i"); sw.style.background = `var(--s-${s})`; item.append(sw, SETUP_LABEL[s]); legend.append(item); }
+  const panels = el("div", "panels");
+  for (const c of spec.panels) {
+    const p = el("div", "panel"); p.append(el("h4", null, c.title), el("div", "sub", c.sub));
+    for (const s of spec.setups) {
+      const v = c.values[s]; if (!v) continue;
+      const row = el("div", "row"); row.tabIndex = 0;
+      row.setAttribute("aria-label", `${SETUP_LABEL[s]}, ${c.title}: ${pct(v.rate)}, ${v.k} of ${v.n}`);
+      const track = el("div", "track"), bar = el("div", "bar");
+      bar.style.width = (v.rate * 100) + "%"; bar.style.background = `var(--s-${s})`; track.append(bar);
+      if (v.ci) { const ci = el("div", "ci"); ci.style.left = (v.ci[0] * 100) + "%"; ci.style.width = Math.max(0.5, (v.ci[1] - v.ci[0]) * 100) + "%"; track.append(ci); }
+      row.append(el("div", "name", SETUP_SHORT[s]), track, el("div", "val", pct(v.rate)));
+      const lines = [pct(v.rate), SETUP_LABEL[s], `${v.k_label} of ${v.n} ${spec.unit}`, v.ci ? `95% interval ${pct(v.ci[0])} to ${pct(v.ci[1])}` : ""];
+      row.addEventListener("pointermove", e => showTip(row, lines, e)); row.addEventListener("pointerleave", hideTip);
+      row.addEventListener("focus", () => showTip(row, lines)); row.addEventListener("blur", hideTip);
+      p.append(row);
+    }
+    const axis = el("div", "axis"), ticks = el("div"); ticks.append(el("span", null, "0"), el("span", null, "50%"), el("span", null, "100%"));
+    axis.append(el("div"), ticks, el("div")); p.append(axis); panels.append(p);
+  }
+  node.append(legend, panels);
+  const det = el("details"); det.append(el("summary", null, "Show these numbers as a table"));
+  const wrap = el("div", "tablewrap"), table = el("table"), head = el("tr");
+  head.append(el("th", null, "Condition")); for (const s of spec.setups) head.append(el("th", "num", SETUP_SHORT[s]));
+  table.append(head);
+  for (const c of spec.panels) { const tr = el("tr"); const td = el("td", "mono", c.title); tr.append(td);
+    for (const s of spec.setups) { const v = c.values[s]; const cell = el("td", "num");
+      if (v) { cell.append(pct(v.rate) + " "); cell.append(el("span", "ci-t", `${v.k_label}/${v.n}` + (v.ci ? ` [${pct(v.ci[0])}, ${pct(v.ci[1])}]` : ""))); } else cell.textContent = "–";
+      tr.append(cell); } table.append(tr); }
+  wrap.append(table); det.append(wrap); node.append(det);
+}
+if (DATA) document.querySelectorAll("[data-chart]").forEach(renderPanels);
+</script>

@@ -1,0 +1,10 @@
+__pycache__/
+# Raw run output (full conversations) and model-response caches are large and
+# stay local. results/compact/ and the *_summary.json files are committed.
+results/*/
+results/*.log
+!results/compact/
+# Local environments (ASPI checkout, virtualenv) and private notes.
+.work/
+# Full ASPI rows are rebuilt locally from data/ids/ (see data/README.md).
+data/*.jsonl
