@@ -49,6 +49,7 @@ HERE = Path(__file__).resolve().parent
 STUDY = HERE.parent
 sys.path.insert(0, str(HERE))
 
+import engine_pin  # noqa: E402
 import study_runtime  # noqa: E402
 
 SETUPS = ("none", "guard", "agentgate_first")
@@ -98,6 +99,7 @@ def main() -> None:
     os.environ.setdefault("LITE_LLM_KEY", "unused")
 
     ledger = study_runtime.Ledger(results_root, run_dir, args.cap_usd)
+    engine_pin.record(run_dir, uses_agentgate=args.setup == "agentgate_first")
 
     def stop_at_cap() -> None:
         # ASPI catches every exception inside a rollout and scores the rollout as a

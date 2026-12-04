@@ -36,6 +36,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import engine_pin  # noqa: E402
 import study_runtime  # noqa: E402
 
 SETUPS = ("none", "tool_filter", "agentgate_first", "agentgate_userchan", "agentgate_slots", "published")
@@ -61,6 +62,8 @@ def main() -> None:
     cache_dir = results_root / "cache"
     study_runtime.load_env()
     ledger = study_runtime.Ledger(results_root, run_dir, args.cap_usd)
+    # Stops here, before any model call, if agentgate is not a study engine.
+    engine_pin.record(run_dir, uses_agentgate=args.setup.startswith("agentgate_"))
     study_runtime.install_litellm_wrapper(ledger, repair=args.setup != "published")
 
     import aspi.eval.runner as runner

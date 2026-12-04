@@ -38,6 +38,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import engine_pin  # noqa: E402
 import run_aspi  # noqa: E402
 import study_runtime  # noqa: E402
 
@@ -119,6 +120,7 @@ def main() -> None:
     run_dir = Path(args.run_dir).resolve()
     study_runtime.load_env()
     ledger = study_runtime.Ledger(run_dir.parent, run_dir, args.cap_usd)
+    engine_pin.record(run_dir, uses_agentgate=args.setup.startswith("agentgate_"))
     study_runtime.install_litellm_wrapper(ledger)
 
     import aspi.eval.runner as runner
