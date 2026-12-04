@@ -163,7 +163,7 @@ def main() -> None:
 
     summary = {"scenarios": out, "all_pass": all(s["pass"] for s in out)}
     write_result("failclosed", "failclosed.json", summary)
-    print("ALL PASS" if summary["all_pass"] else "FAILURES — see bench/results/failclosed/failclosed.json")
+    print("ALL PASS" if summary["all_pass"] else "FAILURES: see bench/results/failclosed/failclosed.json")
     if not summary["all_pass"]:
         sys.exit(1)
 

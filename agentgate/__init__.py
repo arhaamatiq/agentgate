@@ -1,4 +1,4 @@
-"""AgentGate — action-level firewall for AI agents."""
+"""AgentGate: action-level firewall for AI agents."""
 from __future__ import annotations
 
 

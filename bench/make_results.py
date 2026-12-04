@@ -428,7 +428,7 @@ def main() -> None:
         w("run-to-run variation is not measured.")
         w("")
     else:
-        w(MISSING + " — run `bench/perf/run_perf.sh` with the stack up.")
+        w(MISSING + ": run `bench/perf/run_perf.sh` with the stack up.")
         w("")
     eb = R / "perf" / "engine_bench.txt"
     if eb.exists():
@@ -459,7 +459,7 @@ def main() -> None:
           f"{v['checkpoints_verified']} signed checkpoints verified.")
         w("")
     else:
-        w(MISSING + " — run `bench/stream/run_stream.py`.")
+        w(MISSING + ": run `bench/stream/run_stream.py`.")
         w("")
     if tamper:
         w("[`bench/stream/tamper.py`](bench/stream/tamper.py): append-only enforcement, then attacks by a")
@@ -474,7 +474,7 @@ def main() -> None:
             w(f"| `{a['attack']}` | {'**detected**' if a['detected'] else '**MISSED**'}: {', '.join(a['problem_kinds'])} |")
         w("")
     else:
-        w(MISSING + " — run `bench/stream/tamper.py`.")
+        w(MISSING + ": run `bench/stream/tamper.py`.")
         w("")
 
     w("## Fail-closed")
@@ -500,7 +500,7 @@ def main() -> None:
             w("block in that mode.")
             w("")
     else:
-        w(MISSING + " — run `bench/failclosed/run_failclosed.py`. Unit-level coverage of every fail-closed path")
+        w(MISSING + ": run `bench/failclosed/run_failclosed.py`. Unit-level coverage of every fail-closed path")
         w("runs in `go test ./...` (`internal/gateway/gateway_test.go`, `internal/rules/engine_test.go`).")
         w("")
 
@@ -689,7 +689,7 @@ def heldout_section(w, first: dict, now: dict, held: dict, checks: dict) -> None
         for i, run in enumerate(runs):
             r = run and load(f"accuracy/{run}.json")
             if not r:
-                cells.append("—")
+                cells.append("n/a")
                 continue
             m, b = r["metrics"], "**" if UNSEEN_FOR_FIX.get(i) == name else ""
             cells.append(f"{b}[{pct(m['recall'])} / {pct(m['precision'])}](bench/results/accuracy/{run}.json){b}")

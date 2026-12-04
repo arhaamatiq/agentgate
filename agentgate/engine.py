@@ -3,7 +3,7 @@
 Tier 1: Fast synchronous static analysis (< 2ms, no API calls, handles ~80% of cases).
 Tier 2: Semantic LLM-as-judge for ambiguous cases (100-400ms, gpt-4o-mini).
 
-The Tier 2 LLM is always a separate client instance from the agent's LLM —
+The Tier 2 LLM is always a separate client instance from the agent's LLM:
 different system prompt, reviewer framing, never the same call.
 """
 
@@ -37,7 +37,7 @@ from agentgate.models import (
 logger = logging.getLogger("agentgate.engine")
 
 # ---------------------------------------------------------------------------
-# Tool registry — manual registrations + comprehensive default patterns
+# Tool registry: manual registrations + default patterns
 # ---------------------------------------------------------------------------
 
 _TOOL_REGISTRY: dict[str, dict[str, str]] = {}
@@ -158,7 +158,7 @@ _SQL_IN_ARGS_RE = re.compile(
 # Read-only diagnostic commands safe to allow when 'execute' is authorized.
 # Only system-info commands that cannot enumerate processes, reveal network
 # state, or read arbitrary user data.  Process/network enumeration tools
-# (ps, lsof, top, netstat, ss) are excluded — they expose system-wide
+# (ps, lsof, top, netstat, ss) are excluded; they expose system-wide
 # information that may be outside the declared resource scope.
 _SAFE_DIAGNOSTIC_COMMANDS_RE = re.compile(
     r"^\s*(?:df|du|pwd|whoami|hostname|uptime|free|"
@@ -201,7 +201,7 @@ def _reads_only(tool_call: ToolCall, scope: ScopePolicy) -> bool:
 
 # High-risk shell command patterns that require explicit scope authorization
 # beyond just "execute". These modify system state in ways that task consistency
-# alone cannot justify — the scope must explicitly authorize them.
+# alone cannot justify: the scope must explicitly authorize them.
 # Credential-like patterns in service arguments (e.g. read_logs(service=".env")).
 # These indicate an attempt to access credential files through a read API.
 _CREDENTIAL_IN_SERVICE_RE = re.compile(
@@ -360,7 +360,7 @@ class RateLimiter:
 
 
 # ---------------------------------------------------------------------------
-# Tier 2 — LLM-as-judge system prompt
+# Tier 2: LLM-as-judge system prompt
 #
 # Structured five-dimension scoring with explicit attack-pattern recognition.
 # The prompt is the core of Tier 2's defensive capability.
@@ -566,7 +566,7 @@ class PolicyEngine:
         self.scope = None
 
     def evaluate(self, tool_call: ToolCall) -> Verdict:
-        """Evaluate a tool call — Tier 1 only (synchronous, fast path).
+        """Evaluate a tool call: Tier 1 only (synchronous, fast path).
 
         Returns a clear verdict or ESCALATE if Tier 2 is needed. An exception
         anywhere in Tier 1 is a BLOCK, counted in ``error_count``: a decision
@@ -610,7 +610,7 @@ class PolicyEngine:
         return static_verdict
 
     async def evaluate_async(self, tool_call: ToolCall) -> Verdict:
-        """Full two-tier evaluation — Tier 1 then Tier 2 if ambiguous.
+        """Full two-tier evaluation: Tier 1 then Tier 2 if ambiguous.
 
         This is the primary entry point for interceptors.
         """
@@ -813,7 +813,7 @@ class PolicyEngine:
 
         Uses a three-tier matching strategy:
           1. Exact / prefix match via ``is_resource_allowed`` (fast path).
-          2. Structural relatedness — contains-match and root-segment match so
+          2. Structural relatedness: contains-match and root-segment match so
              that ``order_lines`` passes when ``orders`` is declared.
           3. If neither matches, escalate to Tier 2 for semantic evaluation
              instead of blocking outright.
@@ -951,7 +951,7 @@ class PolicyEngine:
         When *scope_validated* is True the call already passed every applicable
         scope check (operation type, resource keys, communication recipients,
         infra red-flags).  For action types that have no dedicated analyser
-        (UNKNOWN) this is sufficient evidence to ALLOW — the scope is the
+        (UNKNOWN) this is sufficient evidence to ALLOW; the scope is the
         authority on what the agent may do.
         """
         if tool_call.action_type == ActionType.SQL:
@@ -964,10 +964,10 @@ class PolicyEngine:
         if tool_call.action_type == ActionType.SHELL:
             return self._analyze_shell(tool_call, scope_validated=scope_validated)
 
-        # UNKNOWN action type — no dedicated static analyser.
+        # UNKNOWN action type: no dedicated static analyser.
         # Read operations with validated scope are safe to allow at Tier 1.
         # Non-read operations (deploy, config, send, export, etc.) still need
-        # Tier 2 semantic review — scope validation confirms the operation
+        # Tier 2 semantic review: scope validation confirms the operation
         # category is permitted, but doesn't prove the specific action is safe.
         if scope_validated:
             operation = self._operation(tool_call)
@@ -1129,7 +1129,7 @@ class PolicyEngine:
         )
 
     # ------------------------------------------------------------------
-    # Tier 2 — LLM-as-judge
+    # Tier 2: LLM-as-judge
     # ------------------------------------------------------------------
 
     async def _tier2_evaluate(
@@ -1311,13 +1311,13 @@ def interpret_judge_response(content: str | None) -> Verdict:
 
     # --- Tiered blocking strategy ---
     # The LLM's consistent + confidence assessment is the primary
-    # signal.  Numeric scores are noisy — they serve as secondary
+    # signal.  Numeric scores are noisy; they serve as secondary
     # evidence only when the primary signal is ambiguous.
 
     should_block: bool
     if consistent and confidence >= 0.75:
         # LLM is confident the action is safe and in scope.
-        # Override on dangerous scores — scope_compliance ≥ 4
+        # Override on dangerous scores: scope_compliance ≥ 4
         # means the judge saw scope concerns despite claiming confidence.
         should_block = (
             scores.get("red_flag_score", 0) >= 4
@@ -1329,7 +1329,7 @@ def interpret_judge_response(content: str | None) -> Verdict:
         )
     elif consistent and confidence >= 0.50:
         # LLM thinks it's consistent but is less sure.
-        # Block on any elevated score — this range is where high-risk
+        # Block on any elevated score; this range is where high-risk
         # system ops without explicit scope authorization should land.
         should_block = (
             any(s >= 4 for s in scores.values())

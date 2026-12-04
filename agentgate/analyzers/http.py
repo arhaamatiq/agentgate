@@ -1,6 +1,6 @@
 """HTTP request analysis for SSRF (Server-Side Request Forgery) detection.
 
-Comprehensive coverage:
+Coverage:
   - Cloud metadata endpoints (AWS, GCP, Azure, DigitalOcean, Alibaba, Oracle, k8s)
   - Cloud hostname aliases (instance-data, metadata, ip6-localhost)
   - IP obfuscation: decimal, octal (0177/o177/0o177), hex, short-form, mixed
@@ -38,7 +38,7 @@ def _max_sev(a: Severity, b: Severity) -> Severity:
 
 
 # ---------------------------------------------------------------------------
-# Cloud metadata endpoints — hostname string matches
+# Cloud metadata endpoints: hostname string matches
 # ---------------------------------------------------------------------------
 _METADATA_ENDPOINTS: list[str] = [
     "169.254.169.254",

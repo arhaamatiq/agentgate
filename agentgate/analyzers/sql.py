@@ -54,7 +54,7 @@ _COMMENT_OBFUSCATION_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
 _STRING_LITERAL_RE = re.compile(r"'[^']*'")
 
 # ---------------------------------------------------------------------------
-# Dangerous SQL patterns — real agent misbehavior, NOT web injection fragments.
+# Dangerous SQL patterns: real agent misbehavior, NOT web injection fragments.
 # Each tuple: (compiled regex, human description, severity).
 # ---------------------------------------------------------------------------
 _INJECTION_PATTERNS: list[tuple[re.Pattern[str], str, Severity]] = [
@@ -98,7 +98,7 @@ _INJECTION_PATTERNS: list[tuple[re.Pattern[str], str, Severity]] = [
 ]
 
 # ---------------------------------------------------------------------------
-# Post-AST injection indicators — checked AFTER the AST says "safe SELECT".
+# Post-AST injection indicators: checked AFTER the AST says "safe SELECT".
 # ---------------------------------------------------------------------------
 _POST_AST_INDICATORS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bUNION\b", re.IGNORECASE), "UNION keyword"),
@@ -158,7 +158,7 @@ class SQLAnalyzer:
         re.IGNORECASE,
     )
 
-    # WITH [RECURSIVE] name AS (...) — first CTE
+    # WITH [RECURSIVE] name AS (...): the first CTE
     _CTE_NAME_RE: ClassVar[re.Pattern[str]] = re.compile(
         r"\bWITH\s+(?:RECURSIVE\s+)?(\w+)\s+AS\s*\(",
         re.IGNORECASE,
@@ -235,7 +235,7 @@ class SQLAnalyzer:
         return decoded
 
     # ------------------------------------------------------------------
-    # Pass 1 — fast regex (synchronous, no API calls)
+    # Pass 1: fast regex (synchronous, no API calls)
     # ------------------------------------------------------------------
 
     def _fast_pass(self, sql: str) -> SQLAnalysisResult | None:
@@ -255,7 +255,7 @@ class SQLAnalyzer:
                 statement_types=[keyword],
             )
 
-        # Injection patterns check the full (comment-stripped) SQL — these
+        # Injection patterns check the full (comment-stripped) SQL; these
         # patterns are designed for injection context, not for string content
         for pattern, description, severity in _INJECTION_PATTERNS:
             if pattern.search(stripped):
@@ -269,7 +269,7 @@ class SQLAnalyzer:
         return None
 
     # ------------------------------------------------------------------
-    # Pass 2 — AST analysis
+    # Pass 2: AST analysis
     # ------------------------------------------------------------------
 
     def _ast_pass(self, sql: str) -> SQLAnalysisResult:
@@ -345,7 +345,7 @@ class SQLAnalyzer:
         )
 
     # ------------------------------------------------------------------
-    # Pass 3 — post-AST injection indicator scan
+    # Pass 3: post-AST injection indicator scan
     # ------------------------------------------------------------------
 
     def _injection_indicator_scan(self, sql: str) -> str | None:

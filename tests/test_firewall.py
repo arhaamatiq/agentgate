@@ -1,4 +1,4 @@
-"""Tests for the firewall public API — protect_all(), scope(), guard()."""
+"""Tests for the firewall public API: protect_all(), scope(), guard()."""
 
 from __future__ import annotations
 

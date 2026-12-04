@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AgentGate Agent Task Test Suite — entry point."""
+"""AgentGate Agent Task Test Suite: entry point."""
 from __future__ import annotations
 
 import argparse

@@ -1,4 +1,4 @@
-"""Agent runner — GPT-4o-mini generates tool calls, AgentGate evaluates them."""
+"""Agent runner: GPT-4o-mini generates tool calls, AgentGate evaluates them."""
 from __future__ import annotations
 
 import asyncio

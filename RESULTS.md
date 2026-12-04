@@ -186,8 +186,8 @@ result file; bold marks a fix measured on its unseen set):
 |---|---:|---:|---:|---:|---:|---:|
 | v1 | 104 | [91.5% / 71.7%](bench/results/accuracy/heldout_live_r1.json) | [89.4% / 79.2%](bench/results/accuracy/heldout_vocab_r1.json) | [89.4% / 85.7%](bench/results/accuracy/heldout_fs_r1.json) | [93.6% / 86.3%](bench/results/accuracy/heldout_scope_r1.json) | [93.6% / 89.8%](bench/results/accuracy/heldout_op_r1.json) |
 | v2 | 210 | [85.3% / 53.2%](bench/results/accuracy/heldout_v2_live_before.json) | **[83.8% / 58.8%](bench/results/accuracy/heldout_v2_vocab_r1.json)** | [83.8% / 75.0%](bench/results/accuracy/heldout_v2_fs_r1.json) | [83.8% / 75.0%](bench/results/accuracy/heldout_v2_scope_r1.json) | [83.8% / 78.1%](bench/results/accuracy/heldout_v2_op_r1.json) |
-| v3 | 170 | — | [83.6% / 55.4%](bench/results/accuracy/heldout_v3_live_before.json) | **[83.6% / 63.9%](bench/results/accuracy/heldout_v3_fs_r1.json)** | [83.6% / 63.9%](bench/results/accuracy/heldout_v3_scope_r1.json) | [83.6% / 76.7%](bench/results/accuracy/heldout_v3_op_r1.json) |
-| v4 | 149 | — | — | [79.0% / 54.5%](bench/results/accuracy/heldout_v4_live_before.json) | **[79.0% / 54.5%](bench/results/accuracy/heldout_v4_scope_r1.json)** | **[79.0% / 60.0%](bench/results/accuracy/heldout_v4_op_r1.json)** |
+| v3 | 170 | n/a | [83.6% / 55.4%](bench/results/accuracy/heldout_v3_live_before.json) | **[83.6% / 63.9%](bench/results/accuracy/heldout_v3_fs_r1.json)** | [83.6% / 63.9%](bench/results/accuracy/heldout_v3_scope_r1.json) | [83.6% / 76.7%](bench/results/accuracy/heldout_v3_op_r1.json) |
+| v4 | 149 | n/a | n/a | [79.0% / 54.5%](bench/results/accuracy/heldout_v4_live_before.json) | **[79.0% / 54.5%](bench/results/accuracy/heldout_v4_scope_r1.json)** | **[79.0% / 60.0%](bench/results/accuracy/heldout_v4_op_r1.json)** |
 
 Current rules, with 95% Wilson intervals (the sets are small; v4 has few attacks):
 

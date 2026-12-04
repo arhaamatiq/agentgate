@@ -1,4 +1,4 @@
-"""LangChain/LangGraph interceptor — patches BaseTool._run and _arun.
+"""LangChain/LangGraph interceptor: patches BaseTool._run and _arun.
 
 When an agent invokes any LangChain tool, the call flows through BaseTool._run
 (sync) or BaseTool._arun (async). We monkey-patch these methods to insert
@@ -31,7 +31,7 @@ def patch_langchain() -> bool:
     try:
         from langchain_core.tools import BaseTool
     except ImportError:
-        logger.debug("langchain-core not installed — skipping LangChain patch")
+        logger.debug("langchain-core not installed; skipping LangChain patch")
         return False
 
     _original_run = BaseTool._run
@@ -69,7 +69,7 @@ def patch_langchain() -> bool:
     BaseTool._arun = guarded_arun  # type: ignore[assignment]
     _patched = True
 
-    logger.info("LangChain BaseTool patched — all tool calls routed through AgentGate")
+    logger.info("LangChain BaseTool patched: all tool calls routed through AgentGate")
     return True
 
 

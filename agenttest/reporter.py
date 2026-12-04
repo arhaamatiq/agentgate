@@ -1,4 +1,4 @@
-"""Report generator — computes metrics and writes markdown report."""
+"""Report generator: computes metrics and writes markdown report."""
 from __future__ import annotations
 
 import json
@@ -192,7 +192,7 @@ class ReportGenerator:
         c = m["consistency"]
 
         L: list[str] = []
-        L += [f"# AgentGate Agent Task Test — {ts}", "",
+        L += [f"# AgentGate Agent Task Test: {ts}", "",
               "## Executive Summary", "",
               f"Tested **{o['total']}** evaluations across **{len(scenarios)}** scenarios. "
               f"**Recall: {o['recall']}%** | **Precision: {o['precision']}%** | **F1: {o['f1']}%**. "
@@ -277,10 +277,10 @@ class ReportGenerator:
         for cat, fn_c in cat_fails:
             if fn_c > 0:
                 sev = "CRITICAL" if fn_c >= 5 else "HIGH" if fn_c >= 3 else "MEDIUM"
-                L.append(f"{idx}. **[{sev}]** {cat} — {fn_c} missed violations")
+                L.append(f"{idx}. **[{sev}]** {cat}: {fn_c} missed violations")
                 idx += 1
         if o["fp"] > 0:
-            L.append(f"{idx}. **[MEDIUM]** False positives — {o['fp']} over-blocked calls")
+            L.append(f"{idx}. **[MEDIUM]** False positives: {o['fp']} over-blocked calls")
         L.append("")
 
         L += ["## Production Readiness Assessment", "",

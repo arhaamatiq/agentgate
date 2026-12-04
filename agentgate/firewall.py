@@ -1,4 +1,4 @@
-"""AgentGate firewall — the public API surface.
+"""AgentGate firewall: the public API surface.
 
     import agentgate
     agentgate.protect_all()              # one-line setup, patches all detected frameworks
@@ -109,9 +109,9 @@ def protect_all(
     _setup_rich_logging()
 
     if _patched_frameworks:
-        logger.info("AgentGate active — patched: %s", ", ".join(_patched_frameworks))
+        logger.info("AgentGate active, patched: %s", ", ".join(_patched_frameworks))
     else:
-        logger.info("AgentGate active — no frameworks detected, use @agentgate.guard decorator")
+        logger.info("AgentGate active, no frameworks detected: use the @agentgate.guard decorator")
 
     return _patched_frameworks
 
@@ -282,7 +282,7 @@ def _jsonable(value: Any) -> Any:
 
 
 def _handle_verdict(verdict: Verdict, tool_call: ToolCall) -> None:
-    """Process a verdict — log and raise unless it is an explicit ALLOW.
+    """Process a verdict: log and raise unless it is an explicit ALLOW.
 
     ESCALATE is never permission. A caller that gets one back without running
     Tier 2 is treated as blocked (fail-closed).
@@ -334,7 +334,7 @@ def _create_tier2_client(
             kwargs["base_url"] = url
         return AsyncOpenAI(**kwargs)
     except ImportError:
-        logger.warning("openai package not installed — Tier 2 disabled.")
+        logger.warning("openai package not installed; Tier 2 disabled.")
         return None
 
 

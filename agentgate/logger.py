@@ -1,4 +1,4 @@
-"""Async, non-blocking audit logger — fire-and-forget to Supabase.
+"""Async, non-blocking audit logger: fire-and-forget to Supabase.
 
 Uses asyncio.create_task() so logging NEVER adds latency to the critical path.
 Logs every intercepted action (allowed and blocked) to the actions table,
@@ -62,11 +62,11 @@ class AuditLogger:
                 instance._enabled = True
                 logger.info("Audit logger connected to Supabase")
             except Exception as e:
-                logger.warning("Supabase client init failed: %s — logging to stderr only", e)
+                logger.warning("Supabase client init failed: %s; logging to stderr only", e)
                 instance._enabled = False
         else:
             logger.debug(
-                "SUPABASE_URL/SUPABASE_KEY not set — audit logging to stderr only"
+                "SUPABASE_URL/SUPABASE_KEY not set; audit logging to stderr only"
             )
             instance._enabled = False
 
@@ -118,7 +118,7 @@ class AuditLogger:
         verdict: Verdict,
         ctx: AgentContext,
     ) -> None:
-        """Log an action and, if blocked, a violation — full pipeline."""
+        """Log an action and, if blocked, a violation (the full pipeline)."""
         record = AuditRecord(
             agent_id=ctx.agent_id,
             task_id=ctx.task_id,
@@ -152,7 +152,7 @@ def log_action_fire_and_forget(
     verdict: Verdict,
     ctx: AgentContext | None = None,
 ) -> None:
-    """Fire-and-forget audit log — never blocks the critical path.
+    """Fire-and-forget audit log: never blocks the critical path.
 
     Uses asyncio.create_task() if an event loop is running,
     otherwise falls back to synchronous logging.

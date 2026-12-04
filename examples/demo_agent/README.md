@@ -1,8 +1,8 @@
 # AgentGate Demo
 
-Shows an AI agent compromised by prompt injection — its output looks
-clean while AgentGate silently blocks credential theft, path traversal,
-and data exfiltration at the tool call layer.
+Shows an AI agent compromised by prompt injection. Its output looks
+clean while AgentGate blocks credential theft, path traversal and data
+exfiltration at the tool-call layer.
 
 ## Run it
 

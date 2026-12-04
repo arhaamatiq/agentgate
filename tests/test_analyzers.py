@@ -1,4 +1,4 @@
-"""Tests for the Tier 1 static analyzers — SQL, filesystem, HTTP."""
+"""Tests for the Tier 1 static analyzers: SQL, filesystem, HTTP."""
 
 
 import pytest

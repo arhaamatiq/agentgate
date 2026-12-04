@@ -1,4 +1,4 @@
-"""OpenAI SDK interceptor — patches tool call dispatch in chat completions.
+"""OpenAI SDK interceptor: patches tool call dispatch in chat completions.
 
 The OpenAI Python SDK returns tool_calls in ChatCompletion responses. Agents then
 dispatch these calls to actual functions. We intercept at the point where the SDK's
@@ -39,7 +39,7 @@ def patch_openai() -> bool:
     try:
         from openai.resources.chat.completions import Completions, AsyncCompletions
     except ImportError:
-        logger.debug("OpenAI SDK not installed — skipping OpenAI patch")
+        logger.debug("OpenAI SDK not installed; skipping OpenAI patch")
         return False
 
     _original_create = Completions.create
@@ -61,7 +61,7 @@ def patch_openai() -> bool:
     AsyncCompletions.create = guarded_async_create  # type: ignore[assignment]
     _patched = True
 
-    logger.info("OpenAI SDK patched — tool calls in responses routed through AgentGate")
+    logger.info("OpenAI SDK patched: tool calls in responses routed through AgentGate")
     return True
 
 
