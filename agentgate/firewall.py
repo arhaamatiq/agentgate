@@ -64,6 +64,7 @@ def protect_all(
     rate_limit: int = 100,
     log_to_supabase: bool = True,
     gateway_url: str | None = None,
+    judge: Any | None = None,
 ) -> list[str]:
     """One-line setup: auto-detect installed frameworks and patch their tool dispatch.
 
@@ -76,6 +77,10 @@ def protect_all(
         judge_model: Model to use for Tier 2 LLM-as-judge evaluation.
         judge_api_key: API key for Tier 2 judge. Falls back to AGENTGATE_JUDGE_API_KEY / OPENAI_API_KEY.
         judge_base_url: Base URL for an OpenAI-compatible judge endpoint.
+        judge: A judge backend, such as agentgate.judges.AnthropicJudge, used
+            in place of the OpenAI-compatible client. The backend carries its
+            own model, so judge_model, judge_api_key and judge_base_url are
+            then ignored.
         rate_limit: Max tool calls per agent per minute.
         log_to_supabase: Whether to enable async audit logging.
 
@@ -93,7 +98,7 @@ def protect_all(
         _engine = RemotePolicyEngine(gateway_url)  # type: ignore[assignment]
     else:
         _engine = PolicyEngine(
-            openai_client=_create_tier2_client(judge_api_key, judge_base_url),
+            openai_client=judge if judge is not None else _create_tier2_client(judge_api_key, judge_base_url),
             tier2_model=judge_model,
             rate_limit=rate_limit,
         )

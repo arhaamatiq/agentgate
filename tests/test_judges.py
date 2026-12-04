@@ -79,3 +79,16 @@ def test_response_cache_survives_torn_last_line(tmp_path):
     with open(path, "a") as f:
         f.write('{"key": "k2", "resp')
     assert ResponseCache(path).entries == {"k1": "v1"}
+
+
+def test_protect_all_takes_a_judge_backend(monkeypatch):
+    import agentgate.firewall as fw
+
+    monkeypatch.setattr(fw, "_auto_patch", lambda: [])
+    monkeypatch.setattr(fw, "_setup_rich_logging", lambda: None)
+    monkeypatch.setattr(fw, "_engine", None)
+    monkeypatch.delenv("AGENTGATE_GATEWAY_URL", raising=False)
+    judge = AnthropicJudge(client=FakeAsyncAnthropic())
+    fw.protect_all(judge=judge, log_to_supabase=False)
+    assert fw.get_engine()._openai_client is judge
+    assert fw.get_engine()._tier2_available
