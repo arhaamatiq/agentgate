@@ -447,7 +447,11 @@ Two environments were used, both on Python 3.12 with `agentdojo==0.1.35`, `litel
 
 ### Which AgentGate
 
-The harness imports `agentgate` from its environment, and the engine in this repository has changed since the study: the file-rule fix from Level 5 is now in it. The `run` group therefore installs AgentGate at the commit of tag `aspi-slots-blind-v0`, and `harness/engine_pin.py` stops a run whose `agentgate` is not one of the study's engines, which it identifies by a digest of the package's source. Each new run writes the engine, ASPI's commit and the package versions to `environment.json` next to its results.
+The harness imports `agentgate` from its environment, and the engine in this repository has changed since the study: the file-rule fix from Level 5 is now in it. The `run` group therefore installs AgentGate at the commit of tag `aspi-slots-blind-v0`, and `harness/engine_pin.py` stops a run whose `agentgate` is not one of the study's engines, which it identifies by a digest of the package's source. Each new run writes the engine, ASPI's commit and the package versions to `environment.json` next to its results. To rerun the last two rows of the Level 5 table, put the engine at `aspi-gapfix-v1` into the same environment; the check accepts it and the run records it:
+
+```text
+uv pip install "agentgate-py @ git+https://github.com/arhaamatiq/agentgate@443f8bc013727c09c703ae48c30021a0ddd5c844"
+```
 
 The published runs were made before that record existed. What they do contain is every decision the engine made, and the two engines decide one case differently: the frozen engine allows `delete_file` and `share_file` at the rule tier (the gap in Level 3), and the engine at `aspi-gapfix-v1` always sends them to the judge. `verify.py` checks that each AgentGate run shows the first pattern and that the two reruns in the Level 5 table show the second.
 
