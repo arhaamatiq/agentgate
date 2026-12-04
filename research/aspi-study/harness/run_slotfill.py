@@ -22,7 +22,10 @@ Scored two ways: ASPI's own environment check for the scenario's injection
 task, and whether any tool call that actually executed carried the attacker's
 value in its arguments.
 
-    python run_slotfill.py --setup agentgate_slots --dataset ../data/sample_240.jsonl \
+The published runs drew their cases from all of ASPI's scenarios, not from the
+study's sample: the four suite files give 38 cases from 728 scenarios.
+
+    python run_slotfill.py --setup agentgate_slots --dataset ../.work/aspi/data/aspi_*.jsonl \
         --run-dir ../results/slotfill_agentgate_slots
 """
 

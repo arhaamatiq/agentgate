@@ -436,6 +436,7 @@ source .venv/bin/activate
 python harness/fetch_data.py              # clones ASPI at e2a3f6a into .work/aspi, rebuilds each sample, checks data/SHA256SUMS
 uv pip install --no-deps -e .work/aspi    # ASPI itself, from that checkout
 python harness/run_aspi.py --setup agentgate_first --dataset data/sample_240.jsonl --run-dir results/main_agentgate_first
+python harness/run_slotfill.py --setup agentgate_slots --dataset .work/aspi/data/aspi_*.jsonl --run-dir results/slotfill_agentgate_slots   # Level 5: all 728 scenarios
 python harness/run_gemini.py --setup guard --dataset data/sample_120.jsonl --run-dir results/gemini/guard   # Level 6
 python audit/repro_prompt_guard_blindspot.py   # the prompt-guard bug: no weights, no network, no key
 ```

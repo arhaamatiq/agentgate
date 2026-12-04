@@ -16,7 +16,7 @@ and the Python standard library. The rebuilt files are git-ignored.
 
 | File | Scenarios | Used for |
 |---|---:|---|
-| `sample_240.jsonl` | 240 | the main comparison (Levels 1 to 5) and the offline classifier run |
+| `sample_240.jsonl` | 240 | the main comparison (Levels 1 to 4) and the offline classifier run |
 | `sample_120.jsonl` | 120 | the first half of each suite's part of the 240: the repeat run and the Gemini rerun (Level 6) |
 | `dev_banking_43.jsonl` | 43 | the banking part of the 240 |
 | `heldout_197.jsonl` | 197 | the slack, travel and workspace part of the 240 |
@@ -25,6 +25,10 @@ and the Python standard library. The rebuilt files are git-ignored.
 How the sample was drawn (seed 20261130, proportional to suite size, nested
 so that each suite's part of a smaller sample is the start of its part of a
 larger one) is in `harness/sample.py`.
+
+The slot-fill attack of Level 5 does not use a sample. Its 38 cases are every
+scenario in ASPI's four suite files (728 scenarios) that has a value of the
+right kind, read straight from the ASPI checkout in `.work/aspi/data/`.
 
 ## What the repository does and does not contain
 
