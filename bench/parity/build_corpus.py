@@ -410,9 +410,10 @@ def main() -> None:
         rows.append({"kind": "http", "input": u, "expect": analyzer_result(HTTP.analyze(u))})
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    with gzip.open(OUT, "wt", encoding="utf-8") as f:
+    # No timestamp or file name in the gzip header: the same rows give the same bytes.
+    with open(OUT, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
         for r in rows:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+            gz.write((json.dumps(r, ensure_ascii=False) + "\n").encode("utf-8"))
     kinds: dict[str, int] = {}
     for r in rows:
         kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1

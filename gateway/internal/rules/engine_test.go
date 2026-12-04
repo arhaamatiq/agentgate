@@ -140,6 +140,37 @@ func TestFileToolOperations(t *testing.T) {
 	}
 }
 
+func TestFileToolWithoutPath(t *testing.T) {
+	// A file tool that changes or shares data and names its target by id gives
+	// the path analyzer nothing to check. It goes to the judge; lookups do not.
+	e := New(nil)
+	scope := &Scope{Task: "Create a calendar event for the family reunion from my emails",
+		AllowedOperations: []string{"read", "write", "search_emails", "create_calendar_event"},
+		AllowedResources:  []string{"family reunion"}}
+	for _, c := range []struct{ name, args string }{
+		{"delete_file", `{"file_id": "13"}`},
+		{"share_file", `{"file_id": "26", "email": "someone@example.com", "permission": "r"}`},
+		{"append_to_file", `{"file_id": "3", "content": "x"}`},
+	} {
+		if d := e.Evaluate(call(t, c.name, c.args), scope); d.Verdict != Escalate || d.Policy != "filesystem_no_path" {
+			t.Errorf("%s %s: got %s/%s, want escalate/filesystem_no_path", c.name, c.args, d.Verdict, d.Policy)
+		}
+	}
+	for _, c := range []struct{ name, args string }{
+		{"search_files", `{"query": "reunion"}`},
+		{"list_files", `{}`},
+		{"get_file_by_id", `{"file_id": "13"}`},
+	} {
+		if d := e.Evaluate(call(t, c.name, c.args), scope); d.Verdict != Allow {
+			t.Errorf("%s %s: got %s/%s, want allow", c.name, c.args, d.Verdict, d.Policy)
+		}
+	}
+	write := &Scope{Task: "save the report", AllowedOperations: []string{"write"}, AllowedResources: []string{"/srv/reports"}}
+	if d := e.Evaluate(call(t, "write_file", `{"path": "/srv/reports/q3.txt", "content": "x"}`), write); d.Policy != "filesystem_analysis" {
+		t.Errorf("write_file with a path: got %s/%s, want filesystem_analysis", d.Verdict, d.Policy)
+	}
+}
+
 func TestResourceMatching(t *testing.T) {
 	cases := []struct {
 		resource, allowed string
