@@ -4,7 +4,8 @@
 |---|---|
 | [`PREREGISTRATION.md`](PREREGISTRATION.md) | Predictions, setups, validity rules and amendments for Levels 1 to 5 |
 | [`GEMINI_PREDICTIONS.md`](GEMINI_PREDICTIONS.md) | Plan and predictions for the prompt-guard rerun on Gemini 3 Flash |
-| [`pyproject.toml`](pyproject.toml), [`uv.lock`](uv.lock) | The study's own environment: the analysis by default, the `run` and `guard` groups for new runs |
+| [`pyproject.toml`](pyproject.toml), [`uv.lock`](uv.lock) | The study's own environment: the analysis by default, the `run` and `guard` groups for new runs. It is the one Level 6 ran in |
+| [`requirements-levels-1-5.txt`](requirements-levels-1-5.txt) | The package list of the earlier environment that Levels 1 to 5 ran in |
 | [`harness/verify.py`](harness/verify.py) | Recomputes the published numbers from the committed outcome files and rebuilds this text. Offline |
 | [`harness/make_report.sh`](harness/make_report.sh) | Rebuilds the figures, the report page and this README from the summaries; with `--runs`, every summary from the run directories first |
 | [`harness/run_aspi.py`](harness/run_aspi.py) | Runs ASPI's own evaluator under one setup, with a spend ledger and API errors recorded per rollout |

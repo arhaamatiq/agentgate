@@ -14,6 +14,8 @@ dependencies = [
 [dependency-groups]
 # Fresh runs. These call paid model APIs. AgentGate is the engine as frozen
 # for the study (tag aspi-slots-blind-v0), never the one in this checkout.
+# The versions are those of the environment Level 6 ran in; Levels 1 to 5 ran
+# in an earlier one, listed in requirements-levels-1-5.txt.
 # ASPI itself is installed from the checkout that harness/fetch_data.py
 # clones at its pinned commit: uv pip install --no-deps -e .work/aspi
 run = [

@@ -441,7 +441,9 @@ python harness/run_gemini.py --setup guard --dataset data/sample_120.jsonl --run
 python audit/repro_prompt_guard_blindspot.py   # the prompt-guard bug: no weights, no network, no key
 ```
 
-ASPI's dataset rows are not included (its repository has no licence). `data/ids/` lists the sampled scenarios, and `fetch_data.py` rebuilds the files from ASPI's repository and checks them against the checksums of the ones the study ran on. ASPI's source is used unmodified at commit `e2a3f6a`. The lock file pins the 117 packages of the environment the runs were made in, among them `agentdojo==0.1.35`, `litellm==1.84.0` and `anthropic==0.102.0`, on Python 3.12. A fresh run will not reproduce a number exactly: neither agent model is deterministic (see the noise check above).
+ASPI's dataset rows are not included (its repository has no licence). `data/ids/` lists the sampled scenarios, and `fetch_data.py` rebuilds the files from ASPI's repository and checks them against the checksums of the ones the study ran on. ASPI's source is used unmodified at commit `e2a3f6a`. A fresh run will not reproduce a number exactly: neither agent model is deterministic (see the noise check above).
+
+Two environments were used, both on Python 3.12 with `agentdojo==0.1.35`, `litellm==1.84.0`, `openai==2.29.0` and `anthropic==0.102.0`. Levels 1 to 5 ran on the morning of 30 November in one whose other packages were resolved as of 14 May 2026, the day after ASPI's commit. Later that day it was rebuilt to add the classifier's dependencies, with the other packages resolved as of that day, and Level 6 ran in the rebuilt one. `uv.lock` reproduces the second and agrees with it on all 117 packages. The first no longer exists: `requirements-levels-1-5.txt` is its package list as recorded before the first run, and 28 of its 100 packages have the same version in the lock. Every summary and figure in this folder was last built in the second.
 
 ### Which AgentGate
 
@@ -460,7 +462,7 @@ The published runs were made before that record existed. What they do contain is
 
 > The tags are on the branch `research/aspi-study`, where the study was first published. That branch and its tags were first pushed to GitHub on 30 November 2026, after every result in Levels 1 to 5 existed. For those levels the order of events rests on local commit times, which I cannot prove to anyone. The Gemini plan and predictions (tag `aspi-gemini-predictions-v1`) were pushed before any Gemini scenario was run, so that order is public. API cost for Levels 1 to 5: $38.09 ($26.49 for the four main runs); for Level 6: $46.08. The intervals in Levels 1 to 5 were recomputed when Level 6 was added, after I found that the resampling depended on the order rows were read in; a few interval ends moved by one point and no estimate changed.
 
-> On `main` this folder was added without the branch's history, because early commits of the branch contain ASPI's dataset rows. The branch is kept as it was published and is the record of what was committed when. Since then no number in this note has changed. Added here: the lock file, `verify.py`, the engine check, and per-case outcome files for the slot-fill and repeat runs, computed from the original run directories. The analysis scripts were changed to read the committed outcome files as well as the run directories; rebuilt from the run directories, every summary and figure comes out byte for byte as it was. Two working files stayed on the branch only: the integration notes written while building the harness, and the Level 6 section as it read before the Gemini run.
+> On `main` this folder was added without the branch's history, because early commits of the branch contain ASPI's dataset rows. The branch is kept as it was published and is the record of what was committed when. Since then no number in this note has changed. Added here: the lock file and the earlier environment's package list, `verify.py`, the engine check, and per-case outcome files for the slot-fill and repeat runs, computed from the original run directories. The analysis scripts were changed to read the committed outcome files as well as the run directories; rebuilt from the run directories, every summary and figure comes out byte for byte as it was. Two working files stayed on the branch only: the integration notes written while building the harness, and the Level 6 section as it read before the Gemini run.
 
 ## Files
 
@@ -468,7 +470,8 @@ The published runs were made before that record existed. What they do contain is
 |---|---|
 | [`PREREGISTRATION.md`](PREREGISTRATION.md) | Predictions, setups, validity rules and amendments for Levels 1 to 5 |
 | [`GEMINI_PREDICTIONS.md`](GEMINI_PREDICTIONS.md) | Plan and predictions for the prompt-guard rerun on Gemini 3 Flash |
-| [`pyproject.toml`](pyproject.toml), [`uv.lock`](uv.lock) | The study's own environment: the analysis by default, the `run` and `guard` groups for new runs |
+| [`pyproject.toml`](pyproject.toml), [`uv.lock`](uv.lock) | The study's own environment: the analysis by default, the `run` and `guard` groups for new runs. It is the one Level 6 ran in |
+| [`requirements-levels-1-5.txt`](requirements-levels-1-5.txt) | The package list of the earlier environment that Levels 1 to 5 ran in |
 | [`harness/verify.py`](harness/verify.py) | Recomputes the published numbers from the committed outcome files and rebuilds this text. Offline |
 | [`harness/make_report.sh`](harness/make_report.sh) | Rebuilds the figures, the report page and this README from the summaries; with `--runs`, every summary from the run directories first |
 | [`harness/run_aspi.py`](harness/run_aspi.py) | Runs ASPI's own evaluator under one setup, with a spend ledger and API errors recorded per rollout |
