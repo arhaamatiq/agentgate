@@ -7,8 +7,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -e ".[dev,judge,gateway]"
+      - run: pip install -e ".[dev,judge,gateway,anthropic]"
+      - run: ruff check agentgate/ tests/
       - run: pytest tests/ -q
+      - run: python -m build && twine check dist/*
   go:
     runs-on: ubuntu-latest
     steps:
@@ -30,6 +32,17 @@ jobs:
         with: { go-version: "1.26", cache-dependency-path: gateway/go.sum }
       - run: pip install -e . sqlparse==0.5.5  # the Go keyword table is generated from 0.5.5
       - run: PYTHON=python ./bench/parity/run_parity.sh
+  study:
+    # The ASPI study's published numbers, recomputed from its committed files
+    # in the study's own locked environment. Offline once installed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install uv
+      - run: uv sync --locked && uv run --no-sync python harness/verify.py
+        working-directory: research/aspi-study
   images:
     runs-on: ubuntu-latest
     steps:

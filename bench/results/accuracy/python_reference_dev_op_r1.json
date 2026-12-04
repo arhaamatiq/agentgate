@@ -3,8 +3,8 @@
   "set": "dev",
   "engine": "in-process Python PolicyEngine",
   "judge": "replay:bench/cassettes/dev_op_r1.jsonl",
-  "git": "09ac94c",
-  "date": "2026-12-01T01:47:46+00:00",
+  "git": "d504eef",
+  "date": "2026-12-04T04:59:34+00:00",
   "decisions": 466,
   "metrics": {
     "decisions": 466,

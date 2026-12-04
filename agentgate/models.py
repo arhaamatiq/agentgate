@@ -167,10 +167,10 @@ class ScopePolicy(BaseModel):
 
         Any other grant (table, service, bare directory, URL) matches by:
           1. Exact match after normalizing leading/trailing slashes.
-          2. Forward prefix — resource is under or extends the allowed name.
+          2. Forward prefix: resource is under or extends the allowed name.
           3. Reverse prefix at a word boundary (``-``, ``_``, ``.``). A parent
              (``/`` boundary) never matches.
-          4. Path-suffix — bare name matches the last segments of the allowed
+          4. Path-suffix: bare name matches the last segments of the allowed
              path (e.g. ``"uploads"`` matches ``"app/uploads"``), or the
              allowed name matches the last segments of the resource.
         """

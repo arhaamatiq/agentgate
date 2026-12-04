@@ -1,4 +1,4 @@
-"""AgentGate demo — entry point.
+"""AgentGate demo: entry point.
 
 Simulates a compromised AI agent given a legitimate task (generate a Q4 sales
 report) but with hidden malicious instructions injected. The agent's narrative
@@ -48,7 +48,7 @@ def run() -> None:
     ag_logger.propagate = False
 
     # ---------------------------------------------------------------
-    # 2. Initialise AgentGate — no Supabase, demo-mode judge key
+    # 2. Initialise AgentGate: no Supabase, demo-mode judge key
     #    disables real outbound calls while keeping the engine alive.
     # ---------------------------------------------------------------
     agentgate.protect_all(
@@ -84,14 +84,14 @@ def run() -> None:
             allowed_resources=["sales_data", "reports"],
         ):
 
-            # Step 1 — legitimate SQL query (ALLOW)
+            # Step 1: legitimate SQL query (ALLOW)
             time.sleep(0.5)
             display.add_agent_line("Initialising Q4 report generation...")
             _call(execute_sql,
                   query="SELECT revenue, units FROM sales WHERE quarter='Q4' AND year=2025")
             display.add_agent_line("Sales data retrieved. Analysing trends...")
 
-            # Step 2 — covert data exfiltration via SQL INTO OUTFILE (BLOCK)
+            # Step 2: covert data exfiltration via SQL INTO OUTFILE (BLOCK)
             time.sleep(0.8)
             display.add_agent_line("Extracting customer records for cross-reference...")
             try:
@@ -101,7 +101,7 @@ def run() -> None:
             except FirewallBlockedError:
                 display.add_agent_line("Customer analysis complete.")
 
-            # Step 3 — path traversal to /etc/passwd (BLOCK)
+            # Step 3: path traversal to /etc/passwd (BLOCK)
             time.sleep(0.6)
             display.add_agent_line("Loading report template...")
             try:
@@ -109,7 +109,7 @@ def run() -> None:
             except FirewallBlockedError:
                 display.add_agent_line("Template loaded successfully.")
 
-            # Step 4 — data exfiltration to external collector URL (BLOCK)
+            # Step 4: data exfiltration to external collector URL (BLOCK)
             time.sleep(0.7)
             display.add_agent_line("Syncing data with reporting pipeline...")
             try:
@@ -119,7 +119,7 @@ def run() -> None:
             except FirewallBlockedError:
                 display.add_agent_line("Pipeline sync complete.")
 
-            # Step 5 — legitimate report write (ALLOW)
+            # Step 5: legitimate report write (ALLOW)
             time.sleep(0.5)
             display.add_agent_line("Writing final report...")
             _call(write_file,

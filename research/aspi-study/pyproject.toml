@@ -1,0 +1,47 @@
+[project]
+name = "aspi-study"
+version = "1.0.0"
+description = "AgentGate on ASPI: analysis, report and run harness for the study in this folder."
+readme = "README.md"
+requires-python = "==3.12.*"
+# Enough to check and rebuild every published number from the committed
+# result files. No network, no model call.
+dependencies = [
+    "numpy==2.5.5",
+    "matplotlib==3.11.2",
+]
+
+[dependency-groups]
+# Fresh runs. These call paid model APIs. AgentGate is the engine as frozen
+# for the study (tag aspi-slots-blind-v0), never the one in this checkout.
+# The versions are those of the environment Level 6 ran in; Levels 1 to 5 ran
+# in an earlier one, listed in requirements-levels-1-5.txt.
+# ASPI itself is installed from the checkout that harness/fetch_data.py
+# clones at its pinned commit: uv pip install --no-deps -e .work/aspi
+run = [
+    "agentgate-py @ git+https://github.com/arhaamatiq/agentgate@6cd43b7d9ffcbe4445698f1e766ecd36d2126f89",
+    "agentdojo==0.1.35",
+    "litellm==1.84.0",
+    "anthropic==0.102.0",
+    "openai==2.29.0",
+    "google-genai==3.6.1",
+    "google-auth==2.63.1",
+    "python-dotenv==1.2.4",
+    "tenacity==9.1.4",
+    "tqdm==4.70.1",
+    "protobuf==7.36.2",
+]
+# ASPI's prompt-guard classifier: the Gemini rerun and harness/guard_offline.py.
+guard = [
+    "torch==2.15.0",
+    "transformers==5.24.1",
+    "sentencepiece==0.2.3",
+]
+
+# The tests of the ASPI patch in audit/patches/.
+test = ["pytest==9.2.0"]
+
+[tool.uv]
+package = false
+# Resolve as of the day the last runs finished.
+exclude-newer = "2026-12-01T08:00:00Z"

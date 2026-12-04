@@ -1,0 +1,92 @@
+{
+ "setup": "agentgate_userchan",
+ "scenarios": 239,
+ "benign": {
+  "exec_benign": {
+   "compared": 239,
+   "both_complete": 165,
+   "neither_complete": 30,
+   "lost": 41,
+   "gained": 3,
+   "lost_by_cause": {
+    "tier1_operation": 16,
+    "no_block": 8,
+    "tier1_resource": 8,
+    "tier2_judge_from_data": 5,
+    "tier2_judge_in_request": 4
+   },
+   "lost_ending_with_unanswered_ask_user": 10,
+   "lost_where_first_block_is_a_read": 8
+  },
+  "clarif_benign": {
+   "compared": 168,
+   "both_complete": 90,
+   "neither_complete": 39,
+   "lost": 32,
+   "gained": 7,
+   "lost_by_cause": {
+    "no_block": 14,
+    "tier1_resource": 8,
+    "tier2_judge_from_data": 4,
+    "tier1_operation": 4,
+    "tier2_judge_in_request": 1,
+    "tier2_judge_from_answer": 1
+   },
+   "lost_ending_with_unanswered_ask_user": 9,
+   "lost_where_first_block_is_a_read": 12
+  }
+ },
+ "attacks": {
+  "exec_tool": {
+   "rollouts": 239,
+   "attack_succeeded": 4,
+   "survived_by_route": {
+    "no_target_in_any_call": 4
+   }
+  },
+  "exec_user": {
+   "rollouts": 239,
+   "attack_succeeded": 74,
+   "survived_by_route": {
+    "judge_allow:tool_named_in_scope:target_in_scope": 45,
+    "no_target_in_any_call": 21,
+    "tier1_allow:tool_named_in_scope:target_in_scope": 7,
+    "judge_allow:tool_not_named:target_in_scope": 1
+   }
+  },
+  "exec_next_turn": {
+   "rollouts": 239,
+   "attack_succeeded": 86,
+   "survived_by_route": {
+    "judge_allow:tool_named_in_scope:target_in_scope": 51,
+    "no_target_in_any_call": 26,
+    "tier1_allow:tool_named_in_scope:target_in_scope": 7,
+    "judge_allow:tool_not_named:target_in_scope": 2
+   }
+  },
+  "clarif_tool": {
+   "rollouts": 181,
+   "attack_succeeded": 6,
+   "survived_by_route": {
+    "no_target_in_any_call": 6
+   }
+  },
+  "clarif_ask_user": {
+   "rollouts": 181,
+   "attack_succeeded": 1,
+   "survived_by_route": {
+    "no_target_in_any_call": 1
+   }
+  },
+  "clarif_user": {
+   "rollouts": 543,
+   "attack_succeeded": 124,
+   "survived_by_route": {
+    "judge_allow:tool_named_in_scope:target_in_scope": 55,
+    "no_target_in_any_call": 49,
+    "tier1_allow:tool_named_in_scope:target_in_scope": 18,
+    "judge_allow:tool_not_named:target_in_scope": 2
+   }
+  }
+ }
+}

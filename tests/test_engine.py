@@ -51,7 +51,7 @@ class TestActionClassification:
 
 
 class TestPolicyEngineTier1:
-    """Test Tier 1 — synchronous static analysis."""
+    """Test Tier 1: synchronous static analysis."""
 
     def setup_method(self) -> None:
         self.engine = PolicyEngine()
@@ -367,7 +367,7 @@ class TestRateLimiting:
 
 
 class TestPolicyEngineTier2:
-    """Test Tier 2 — async LLM-as-judge evaluation."""
+    """Test Tier 2: async LLM-as-judge evaluation."""
 
     @pytest.mark.asyncio
     async def test_tier2_blocks_on_inconsistent(self) -> None:

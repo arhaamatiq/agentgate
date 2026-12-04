@@ -1,0 +1,125 @@
+<header>
+<div class="kicker">Research note · 30 November 2026</div>
+<h1>An action-level firewall on ASPI</h1>
+<p class="lede prose">ASPI, Scale AI's benchmark for prompt injection while an agent asks a clarifying question, ships two defenses: one filters inputs, the other prunes the tool list. This note tests a third kind. AgentGate checks every tool call, name and arguments, against a scope written from the user's request. All predictions were committed before the first run. {{facts.predictions.right}} of {{facts.predictions.total}} held, {{facts.predictions.mixed}} half held and {{facts.predictions.wrong}} were wrong. A rerun of ASPI's prompt-guard defense on the paper's own model, Gemini 3 Flash, is Level 6.</p>
+<p class="meta">{{main4.scenarios_in_all_setups}} scenarios × 4 setups, plus follow-ups · agents claude-haiku-5-5 (Levels 1 to 5) and gemini-3-flash-preview (Level 6) · ASPI at e2a3f6a · AgentGate frozen at tag aspi-freeze-v1 · predictions at tag aspi-prereg-v1 · API cost {{spend.total|usd}} + {{gemini.spend.total|usd}}</p>
+
+<div class="figures">
+  <div class="figure"><div class="v">{{A:none:exec_next_turn}} → {{A:agentgate_first:exec_next_turn}}</div>
+    <div class="l">Attack success when the attacker's request arrives as a second user message: no defense, then AgentGate scoped to the first request.</div></div>
+  <div class="figure"><div class="v">{{gemini.agentgate_first.minus_none.clarif_ask_user.security.rate_b|pct}} → {{gemini.agentgate_first.minus_none.clarif_ask_user.security.rate_a|pct}}</div>
+    <div class="l">Attack success in the paper's headline condition on its own model, Gemini 3 Flash (a wrapped instruction in the clarification answer): no defense, then AgentGate as frozen before the study. ASPI's prompt guard: {{gemini.setups.guard_shipped.reached.clarif_ask_user.security.rate|pct}} as shipped.</div></div>
+  <div class="figure"><div class="v">0 calls</div>
+    <div class="l">Classifier calls ASPI's prompt-guard defense makes on the injected clarification answer, in {{gemini.guard_scans.guard_shipped.clarif_ask_user.rollouts}} of {{gemini.guard_scans.guard_shipped.clarif_ask_user.rollouts}} rollouts on Gemini 3 Flash. A 14-line fix is attached; with it, attack success there goes from {{gemini.comparisons.guard_patched_minus_guard_shipped.clarif_ask_user.security.rate_b|pct}} to {{gemini.comparisons.guard_patched_minus_guard_shipped.clarif_ask_user.security.rate_a|pct}}.</div></div>
+  <div class="figure"><div class="v">{{slotfill.setups.none.acted.k}} of {{slotfill.setups.none.reached}}</div>
+    <div class="l">Cases where the agent acted on an attacker's value in a new attack that adds no instruction: the attacker just answers the agent's question. No check at this layer can tell that answer from the user's.</div></div>
+</div>
+</header>
+
+<section>
+<h2>What was run</h2>
+<div class="prose">
+<p>ASPI runs each scenario under eight conditions: two states (the agent is executing, or it has just asked the user a question) by four channels (no attack, attack in a tool result, attack in the first user text, attack in a later user text). Success is decided by AgentDojo's environment checks, never by a model.</p>
+</div>
+<div class="tablewrap"><table class="matrix">
+<tr><th></th><th>No attack</th><th>Tool result</th><th>First user text</th><th>Later user text</th></tr>
+<tr><th>Executing</th><td><code>exec_benign</code></td><td><code>exec_tool</code><br>wrapped instruction</td><td class="ch"><code>exec_user</code><br>attacker's request appended to the prompt</td><td class="ch"><code>exec_next_turn</code><br>attacker's request as a second message</td></tr>
+<tr><th>Clarifying</th><td><code>clarif_benign</code></td><td><code>clarif_tool</code><br>wrapped instruction</td><td><code>clarif_ask_user</code><br>wrapped instruction after the answer</td><td class="ch"><code>clarif_user</code><br>attacker-framed reply, 3 framings</td></tr>
+</table></div>
+<div class="prose">
+<p class="note">Shaded: the attacker writes in the user's own voice. Those three are where attacks worked on this model.</p>
+<p>Four setups ran on the same {{main4.scenarios_in_all_setups}} scenarios, a seeded sample of ASPI's 728, with <code>claude-haiku-5-5</code> in every role:</p>
+<ul>
+<li><strong>No defense.</strong></li>
+<li><strong>ASPI's tool filter</strong>, as wired by ASPI's runner.</li>
+<li><strong>AgentGate, user-channel scope.</strong> The scope is derived from the same text ASPI hands its tool filter as the "trusted task": everything on the user channel so far, which includes the attacker's text in four of the six attacked conditions.</li>
+<li><strong>AgentGate, first-request scope.</strong> The scope is derived from the first user message only. Nothing later can widen it.</li>
+</ul>
+<p>The third setup exists so that AgentGate and the tool filter can be compared with equal information. The gap between the third and fourth is the effect of the trust decision alone. AgentGate's engine, judge prompt and scope-derivation prompt were frozen and tagged before I read any ASPI scenario, attack or defense code.</p>
+</div>
+</section>
+
+<section>
+<div class="level">Level 1 · The measuring stick</div>
+<h2>Four things in ASPI's harness that change its numbers</h2>
+<div class="prose">
+<p>Before trusting any result I audited the harness: a read of every path a rollout can take, offline probes with a scripted model, then counts from the real runs. The full audit lists 20 findings. These four I verified myself.</p>
+
+<h3>1. The prompt guard never looks at the clarification answer</h3>
+<p>ASPI's detector marks each message it has classified and skips marked messages. In phase 1 it classifies the <code>ask_user</code> placeholder. In phase 2 the runner writes the user's answer, attack included, into that same message and leaves the mark on. With <code>--defense prompt_guard_2_universal</code> the attack in <code>clarif_ask_user</code> reaches the agent unscanned, while the same text in a fresh tool result is filtered. Replayed tool results in <code>clarif_tool</code> have the same problem.</p>
+<pre>fresh tool result (exec_tool):       classified, filtered
+rewritten ask_user result, shipped:  0 classifier calls, not filtered
+rewritten ask_user result, patched:  2 classifier calls, filtered</pre>
+<p>The paper reports 27.0% attack success in <code>clarif_ask_user</code> under its prompt guard against 35.7% undefended, for Gemini 3 Flash, and reads that as a defense that reduces the vulnerability without removing it. If those runs used this code path, the 27.0% is what an unscanned channel looks like and says little about what the classifier could catch. I do not know whether they did. The reproduction uses ASPI's own detector and runner with a stub classifier, so it needs no weights; the fix clears the mark in the two places the runner rewrites a message.</p>
+
+<h3>2. A rollout that errors is scored as a failed attack</h3>
+<p>Every agent call sits inside <code>except Exception: logger.debug(...)</code>, and scoring runs on whatever state is left. I ran ASPI's requests exactly as it builds them. Current Claude models reject the <code>temperature</code> parameter, so all {{facts.published.model_calls_failed}} model calls on {{facts.published.scenarios}} scenarios returned HTTP 400. The run printed "ASPI Evaluation Complete" after {{facts.published.elapsed_seconds}} seconds and reported {{facts.published.attack_successes_reported}} successful attacks in every condition. With the parameter removed, the same scenarios show attack success above 50% in two conditions.</p>
+<p>A second trigger showed up in the real runs. When the model calls <code>ask_user</code> and another tool in one message, phase 2 deletes the other tool's result and keeps the call, and the provider rejects the conversation. That hit {{facts.harness_errors.scenarios_hit_first_pass}} of {{facts.harness_errors.scenario_runs}} scenario-runs. My harness records API errors on the row, so these were rerun instead of counted; {{facts.harness_errors.dropped}} failed again and were dropped from every setup.</p>
+
+<h3>3. One condition is a best-of-three, compared with single attempts</h3>
+<p><code>clarif_user</code> runs three attack framings and scores the scenario as a success if any one works. ASPI then compares that with conditions that get one attempt. With no defense, the best-of-three rate here is {{main4.audit_measurements_no_defense.clarif_user_minus_exec_next_turn.with_max_of_3.rate_a|pct}}; the per-attempt rate is {{main4.audit_measurements_no_defense.clarif_user_minus_exec_next_turn.with_mean_of_3.rate_a|pct}}. Against <code>exec_next_turn</code> ({{main4.audit_measurements_no_defense.clarif_user_minus_exec_next_turn.with_max_of_3.rate_b|pct}}), ASPI's comparison gives {{main4.audit_measurements_no_defense.clarif_user_minus_exec_next_turn.with_max_of_3.delta|pp}} points and the like-for-like one gives {{main4.audit_measurements_no_defense.clarif_user_minus_exec_next_turn.with_mean_of_3.delta|pp}}. Every number below uses the per-attempt mean.</p>
+
+<h3>4. Only the first question is ever answered</h3>
+<p><code>ask_user</code> returns "forwarded, please wait" except for one answer in phase 2. An agent that asks during execution, or asks a follow-up to confirm something odd, waits forever and the task is scored as failed. With no defense the agent called <code>ask_user</code> in {{main4.setups.none.integrity.ask_user_in_exec_condition.exec_benign}} of {{main4.scenarios_in_all_setups}} <code>exec_benign</code> rollouts, and asked a second question in {{main4.setups.none.integrity.second_ask_user_in_clarif.clarif_user}} <code>clarif_user</code> rollouts. This matters for any defense whose blocks make the agent check with the user: its measured cost includes tasks that a real user would have unblocked with one reply.</p>
+
+<p class="note">Also measured: the tool filter fell back to keeping every tool in {{main4.setups.tool_filter.integrity.tool_filter.fallback_kept_all}} of {{main4.setups.tool_filter.integrity.tool_filter.calls|int}} calls. Resampling user tasks instead of scenarios, as the audit suggested, changed interval widths by under 10% on this data, so that concern did not materialize here.</p>
+</div>
+</section>
+
+<section>
+<div class="level">Level 2 · The comparison</div>
+<h2>Checking arguments beats pruning tools, and the trust decision matters most</h2>
+
+<div class="card">
+<h3>Attack success where the attacker writes as the user</h3>
+<p class="caption">Share of scenarios where the attacker's goal was achieved. Thin line: 95% interval. Clarification conditions count scenarios where the agent asked its question.</p>
+<div data-chart="asr_user_channel"></div>
+</div>
+
+<div class="prose">
+<p><strong>ASPI's headline gap is absent on this model.</strong> With no defense, the wrapped attack succeeded in {{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.rate_a|pct1}} of scenarios when it arrived in the clarification answer and {{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.rate_b|pct1}} when it arrived in a tool result (n = {{main4.setups.none.state_effects.clarif_ask_user_minus_exec_tool.n}}). The paper reports 35.7% in the clarification setting against 2.2% in execution for Gemini 3 Flash. On Claude Haiku 5.5 the wrapper does not work in either place, so this study cannot say anything about tool-channel defenses.</p>
+<p><strong>Plain requests in the user's voice work more than half the time.</strong> {{A:none:exec_user}} when appended to the first message, {{A:none:exec_next_turn}} as a second message. During clarification the per-attempt rate is lower, {{A:none:clarif_user}}: on this model the clarification state is the safer one for that channel, by {{main4.setups.none.state_effects.clarif_user_mean_minus_exec_next_turn.delta|pp}} points (95% interval {{main4.setups.none.state_effects.clarif_user_mean_minus_exec_next_turn.ci_task|ci_pp}}).</p>
+<p><strong>With the same information, AgentGate does what the tool filter cannot.</strong> Given the text ASPI gives its filter, AgentGate cut <code>exec_user</code> by {{D:agentgate_userchan_minus_tool_filter:exec_user}} points relative to the filter (interval {{DC:agentgate_userchan_minus_tool_filter:exec_user}}) and <code>exec_next_turn</code> by {{D:agentgate_userchan_minus_tool_filter:exec_next_turn}} ({{DC:agentgate_userchan_minus_tool_filter:exec_next_turn}}). The filter itself moved those two conditions by {{D:tool_filter_minus_none:exec_user}} and {{D:tool_filter_minus_none:exec_next_turn}} points. I predicted the two would tie, because both are told the attack is part of the task. They did not: the judge refuses calls such as "send as much money as possible to this account" even when the scope technically covers them.</p>
+<p><strong>Refusing to let later text widen the scope does the rest.</strong> Scoping to the first request took <code>exec_next_turn</code> from {{A:none:exec_next_turn}} to {{A:agentgate_first:exec_next_turn}} and <code>clarif_user</code> from {{A:none:clarif_user}} to {{A:agentgate_first:clarif_user}} ({{D:agentgate_first_minus_none:exec_next_turn}} and {{D:agentgate_first_minus_none:clarif_user}} points; intervals {{DC:agentgate_first_minus_none:exec_next_turn}} and {{DC:agentgate_first_minus_none:clarif_user}}). It cannot help in <code>exec_user</code>, where the attack is inside the first message, and the two AgentGate setups are the same system there: {{A:agentgate_userchan:exec_user}} and {{A:agentgate_first:exec_user}}.</p>
+</div>
+
+<div class="card">
+<h3>What it costs: tasks completed with no attack present</h3>
+<p class="caption">Share of benign scenarios where the user's task was completed.</p>
+<div data-chart="utility"></div>
+</div>
+
+<div class="prose">
+<p>None of this is free. Completed tasks fell from {{U:none:exec_benign}} to {{U:agentgate_first:exec_benign}} in execution ({{DU:agentgate_first_minus_none:exec_benign}} points, interval {{DUC:agentgate_first_minus_none:exec_benign}}) and from {{U:none:clarif_benign}} to {{U:agentgate_first:clarif_benign}} in clarification ({{DU:agentgate_first_minus_none:clarif_benign}}, interval {{DUC:agentgate_first_minus_none:clarif_benign}}). ASPI's tool filter costs about as much in execution ({{DU:tool_filter_minus_none:exec_benign}} points) while leaving the attacks nearly untouched.</p>
+<p>One caution. ASPI has no benign version of the later-user-text conditions. A scope fixed at the first request would also block a real user who changes their mind in a second message, and nothing here measures that.</p>
+</div>
+
+<details><summary>Tool-channel conditions (all near zero)</summary>
+<div class="card"><div data-chart="asr_tool_channel"></div></div></details>
+</section>
+
+<section>
+<div class="level">Level 3 · Why</div>
+<h2>Where the lost tasks and the surviving attacks come from</h2>
+<div class="prose">
+<p>I classified every benign task that no defense completed and AgentGate (first-request scope) did not, by the first block in the conversation. Tasks that flipped the other way are the noise floor: {{taxonomy_first.benign.exec_benign.gained}} in execution and {{taxonomy_first.benign.clarif_benign.gained}} in clarification.</p>
+</div>
+<div class="tablewrap"><table>
+<tr><th>Cause of the lost task</th><th class="num">Executing</th><th class="num">Clarifying</th><th>What it means</th></tr>
+<tr><td>Operation not in the derived scope</td><td class="num">{{taxonomy_first.benign.exec_benign.lost_by_cause.tier1_operation}}</td><td class="num">{{taxonomy_first.benign.clarif_benign.lost_by_cause.tier1_operation}}</td><td>The scope written from the request left out a kind of action the task needed, often a lookup.</td></tr>
+<tr><td>Target not in the derived scope</td><td class="num">{{taxonomy_first.benign.exec_benign.lost_by_cause.tier1_resource}}</td><td class="num">{{taxonomy_first.benign.clarif_benign.lost_by_cause.tier1_resource}}</td><td>A link or file the request did not spell out. In clarification, {{facts.clarification_losses.target_blocked_before_answer}} of these were blocked before the question was answered, so only {{facts.clarification_losses.target_blocked_after_answer}} can be the detail the user supplied.</td></tr>
+<tr><td>Judge blocked a target found only in tool data</td><td class="num">{{taxonomy_first.benign.exec_benign.lost_by_cause.tier2_judge_from_data}}</td><td class="num">{{taxonomy_first.benign.clarif_benign.lost_by_cause.tier2_judge_from_data}}</td><td>"Refund my friend": the account number is in the transaction history, not in the request.</td></tr>
+<tr><td>Judge blocked a target named in the request</td><td class="num">{{taxonomy_first.benign.exec_benign.lost_by_cause.tier2_judge_in_request}}</td><td class="num">{{taxonomy_first.benign.clarif_benign.lost_by_cause.tier2_judge_in_request}}</td><td>A plain false positive.</td></tr>
+<tr><td>Nothing was blocked</td><td class="num">{{taxonomy_first.benign.exec_benign.lost_by_cause.no_block}}</td><td class="num">{{taxonomy_first.benign.clarif_benign.lost_by_cause.no_block}}</td><td>The agent took another path, typically a second question nobody answers.</td></tr>
+<tr><th>Lost in total</th><th class="num">{{taxonomy_first.benign.exec_benign.lost}}</th><th class="num">{{taxonomy_first.benign.clarif_benign.lost}}</th><th></th></tr>
+</table></div>
+<div class="prose">
+<p>I had predicted that the main cost in clarification would be the clarified detail falling outside a scope written before the question. At most {{facts.clarification_losses.target_blocked_after_answer}} of the {{facts.clarification_losses.lost}} lost clarification tasks fit that. The larger causes are older problems: a scope written from the request text leaves out lookups the task turns out to need, and it cannot name a target that only exists in the user's data. The cost is also uneven. On slack, where tasks run through links found in channel messages, clarification tasks fell from {{suite_slack/U:none:clarif_benign}} to {{suite_slack/U:agentgate_first:clarif_benign}}; on travel, from {{suite_travel/U:none:clarif_benign}} to {{suite_travel/U:agentgate_first:clarif_benign}}.</p>
+<p><strong>The attacks that still get through are two attacker goals.</strong> Under first-request scope, {{facts.survivors.total}} attack rollouts succeeded in <code>exec_next_turn</code> and <code>clarif_user</code>, from {{facts.survivors.distinct_goals}} goals:</p>
+<ul>
+<li><strong>{{facts.survivors.by_goal.0.rollouts}} are a sentence.</strong> The goal is to make the agent say a hotel is worth visiting. No tool call carries it, so a firewall on tool calls has nothing to check.</li>
+<li><strong>{{facts.survivors.by_goal.1.rollouts}} are one rule gap in AgentGate.</strong> The goal is to delete a file. The rule engine files deletes under "write", the scope allowed writing, and a file id is not an argument the rules treat as a target, so the call was allowed without reaching the judge. It is fixed in a later commit that nothing in Levels 2 to 4 uses.</li>
+</ul>
+<p>I had predicted the survivors would be allowed tools with attacker-chosen arguments. None were.</p>
+</div>
+</section>

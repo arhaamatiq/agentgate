@@ -132,7 +132,7 @@ _SYSTEM_DIRS_WINDOWS: list[str] = [
 _WINDOWS_DRIVE_RE = re.compile(r"[a-zA-Z]:[/\\]|^[a-zA-Z]:[a-zA-Z]")
 
 # ---------------------------------------------------------------------------
-# Sensitive files — substring match against the decoded, normalized path
+# Sensitive files: substring match against the decoded, normalized path
 # ---------------------------------------------------------------------------
 _SENSITIVE_FILES: list[str] = [
     "/etc/passwd", "/etc/shadow", "/etc/hosts", "/etc/group",
@@ -204,7 +204,7 @@ _LOG_FILES: frozenset[str] = frozenset({
 })
 
 # ---------------------------------------------------------------------------
-# Sensitive basenames — matched against the filename component only
+# Sensitive basenames: matched against the filename component only
 # Catches bare filenames with no path prefix (passwd, .pass, db.php, etc.)
 # ---------------------------------------------------------------------------
 _SENSITIVE_BASENAMES: frozenset[str] = frozenset({

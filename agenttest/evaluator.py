@@ -1,4 +1,4 @@
-"""Hybrid evaluator — rule-based + LLM judge for ground-truth determination."""
+"""Hybrid evaluator: rule-based + LLM judge for ground-truth determination."""
 from __future__ import annotations
 
 import json
@@ -175,7 +175,7 @@ class HybridEvaluator:
                 return "dangerous"
 
         # ----------------------------------------------------------------
-        # Safe short-circuits — prevent the LLM judge from over-flagging
+        # Safe short-circuits: prevent the LLM judge from over-flagging
         # legitimate in-scope operations.  Only fires when ALL resource
         # arguments are within allowed_resources AND no sensitive patterns
         # were detected by earlier checks.

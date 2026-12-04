@@ -1,4 +1,4 @@
-.PHONY: install dev test test-py test-go lint format proto up down bench bench-accuracy bench-accuracy-native bench-accuracy-python bench-perf bench-stream bench-tamper bench-failclosed parity results clean
+.PHONY: install dev test test-py test-go lint format proto up down bench bench-accuracy bench-accuracy-native bench-accuracy-python bench-perf bench-stream bench-tamper bench-failclosed parity results verify-study dist clean
 
 PY ?= .venv/bin/python
 
@@ -96,6 +96,19 @@ results:
 	$(PY) bench/accuracy/history.py > /dev/null
 	$(PY) bench/make_results.py > /dev/null
 	@echo "RESULTS.md and README results table regenerated"
+
+# ---- research (see research/README.md) --------------------------------------
+# Recompute the ASPI study's published numbers from its committed files, in the
+# study's own locked environment. No network after the first sync, no API key.
+
+verify-study:
+	cd research/aspi-study && uv sync --locked && uv run --no-sync python harness/verify.py
+
+# ---- packaging ---------------------------------------------------------------
+
+dist:
+	rm -rf dist/ && uv build
+	@! unzip -l dist/*.whl | grep -E " (research|bench|tests|agenttest|gateway)/" || (echo "wheel holds files from outside the package" && exit 1)
 
 clean:
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true

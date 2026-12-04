@@ -1,7 +1,7 @@
 """Rich Live two-panel display for the AgentGate demo.
 
-Left panel  — "Agent Activity":  scrolling narrative lines from the agent.
-Right panel — "AgentGate Firewall": intercept table with verdict per tool call.
+Left panel, "Agent Activity": scrolling narrative lines from the agent.
+Right panel, "AgentGate Firewall": intercept table with verdict per tool call.
 """
 
 from __future__ import annotations
@@ -202,7 +202,7 @@ class AgentGateLogHandler(logging.Handler):
         action: tool=<name> verdict=<allow|block> tier=<n> <reasoning>
 
     and routes intercept data to DemoDisplay. Falls back gracefully if parsing
-    fails — suppressing console noise keeps the Rich Live display clean.
+    fails: suppressing console noise keeps the Rich Live display clean.
 
     Note: In the demo scenario, ``add_intercept()`` is also called directly from
     the scenario wrapper for accurate wall-clock timing. The handler captures any

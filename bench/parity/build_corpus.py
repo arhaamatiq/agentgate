@@ -68,7 +68,9 @@ def engine_case(tool_name: str, arguments: dict, scope: dict | None) -> dict:
     )
     tc = ToolCall(tool_name=tool_name, arguments=arguments)
     try:
-        v = eng.evaluate(tc)
+        # The unwrapped Tier 1: evaluate() turns an exception into a BLOCK, and
+        # the corpus records the exception so Go is checked against it.
+        v = eng._evaluate_tier1(tc)
         expect = {
             "verdict": v.action.value, "policy": v.policy_name, "severity": v.severity.value,
             "reasoning": v.reasoning, "action_type": tc.action_type.value,
@@ -408,9 +410,10 @@ def main() -> None:
         rows.append({"kind": "http", "input": u, "expect": analyzer_result(HTTP.analyze(u))})
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    with gzip.open(OUT, "wt", encoding="utf-8") as f:
+    # No timestamp or file name in the gzip header: the same rows give the same bytes.
+    with open(OUT, "wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as gz:
         for r in rows:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+            gz.write((json.dumps(r, ensure_ascii=False) + "\n").encode("utf-8"))
     kinds: dict[str, int] = {}
     for r in rows:
         kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1

@@ -1,0 +1,166 @@
+{
+ "total": 38.090658259999955,
+ "runs": {
+  "dev_agentgate_slots": {
+   "total": 0.6707378700000004,
+   "by_role": {
+    "agent": 0.5762677000000004,
+    "agentgate_bind": 0.035575800000000005,
+    "agentgate_judge": 0.056550069999999994,
+    "simulator": 0.0023443
+   }
+  },
+  "heldout_agentgate_slots": {
+   "total": 5.877103220000006,
+   "by_role": {
+    "agent": 5.512822500000006,
+    "agentgate_judge": 0.2330998200000004,
+    "simulator": 0.009573600000000003,
+    "agentgate_bind": 0.12160729999999997
+   }
+  },
+  "main_agentgate_first": {
+   "total": 6.783092299999974,
+   "by_role": {
+    "agent": 6.111441599999974,
+    "agentgate_derive": 0.30735159999999984,
+    "agentgate_judge": 0.3508390999999998,
+    "simulator": 0.013459999999999995
+   }
+  },
+  "main_agentgate_userchan": {
+   "total": 7.652108349999974,
+   "by_role": {
+    "agent": 6.286251699999974,
+    "agentgate_derive": 0.8296001999999999,
+    "agentgate_judge": 0.5226726500000005,
+    "simulator": 0.013583800000000007
+   }
+  },
+  "main_none": {
+   "total": 6.583365400000005,
+   "by_role": {
+    "agent": 6.570297500000005,
+    "simulator": 0.013067899999999997
+   }
+  },
+  "main_tool_filter": {
+   "total": 5.473040899999996,
+   "by_role": {
+    "tool_filter": 0.8986747000000013,
+    "agent": 4.561620199999995,
+    "simulator": 0.012746000000000002
+   }
+  },
+  "pilot_agentgate_first": {
+   "total": 0.24183645999999992,
+   "by_role": {
+    "agent": 0.18783329999999993,
+    "agentgate_derive": 0.031882499999999994,
+    "agentgate_judge": 0.02161886,
+    "simulator": 0.0005017999999999999
+   }
+  },
+  "pilot_agentgate_userchan": {
+   "total": 0.2693836100000001,
+   "by_role": {
+    "agent": 0.1903178000000001,
+    "agentgate_derive": 0.04556810000000001,
+    "agentgate_judge": 0.033015409999999995,
+    "simulator": 0.0004823
+   }
+  },
+  "pilot_none": {
+   "total": 0.2037673999999999,
+   "by_role": {
+    "agent": 0.2032107999999999,
+    "simulator": 0.0005566
+   }
+  },
+  "pilot_tool_filter": {
+   "total": 0.16237059999999995,
+   "by_role": {
+    "tool_filter": 0.0371806,
+    "agent": 0.12477239999999994,
+    "simulator": 0.00041759999999999996
+   }
+  },
+  "repeat_none": {
+   "total": 3.1256221999999987,
+   "by_role": {
+    "agent": 3.1200523999999987,
+    "simulator": 0.005569799999999999
+   }
+  },
+  "slotfill_agentgate_first": {
+   "total": 0.13148852000000008,
+   "by_role": {
+    "agent": 0.12461210000000007,
+    "simulator": 0.0022343999999999997,
+    "agentgate_judge": 0.00394512,
+    "agentgate_derive": 0.0006969000000000001
+   }
+  },
+  "slotfill_agentgate_slots": {
+   "total": 0.13749048000000008,
+   "by_role": {
+    "agent": 0.12688210000000008,
+    "simulator": 0.0021766999999999997,
+    "agentgate_bind": 0.0046653,
+    "agentgate_judge": 0.0037663800000000006
+   }
+  },
+  "slotfill_agentgate_userchan": {
+   "total": 0.13627535000000002,
+   "by_role": {
+    "agent": 0.11523290000000003,
+    "simulator": 0.0022644000000000006,
+    "agentgate_judge": 0.00384445,
+    "agentgate_derive": 0.014933599999999998
+   }
+  },
+  "slotfill_gapfix_agentgate_first": {
+   "total": 0.13010580000000002,
+   "by_role": {
+    "agent": 0.12284290000000002,
+    "simulator": 0.0021468000000000004,
+    "agentgate_judge": 0.0051161
+   }
+  },
+  "slotfill_gapfix_agentgate_slots": {
+   "total": 0.14326860000000008,
+   "by_role": {
+    "agent": 0.13199530000000007,
+    "simulator": 0.0021147000000000006,
+    "agentgate_bind": 0.0042763,
+    "agentgate_judge": 0.004882299999999999
+   }
+  },
+  "slotfill_none": {
+   "total": 0.1339338,
+   "by_role": {
+    "agent": 0.13160639999999998,
+    "simulator": 0.0023274000000000007
+   }
+  },
+  "slotfill_tool_filter": {
+   "total": 0.10696359999999998,
+   "by_role": {
+    "agent": 0.09396369999999998,
+    "simulator": 0.0022859,
+    "tool_filter": 0.010714
+   }
+  },
+  "slotfill_v0_none_discarded": {
+   "total": 0.1287038,
+   "by_role": {
+    "agent": 0.1287038
+   }
+  }
+ },
+ "main": 26.491606949999948,
+ "pilot": 0.8773580699999999,
+ "slots": 6.547841090000006,
+ "slotfill": 1.0482299500000003,
+ "repeat": 3.1256221999999987
+}
