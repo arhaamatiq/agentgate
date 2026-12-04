@@ -147,7 +147,7 @@ in the cassette counts as missing and the call blocks.
 | v3 | [`heldout_v3_op_r1`](bench/results/accuracy/heldout_v3_op_r1.json) (`23a3f9d`) | 93 | 93 | 0 | 0 | 0 | 83.6% / 76.7% | yes | [`python_reference_heldout_v3_op_r1`](bench/results/accuracy/python_reference_heldout_v3_op_r1.json) |
 | v4 | [`heldout_v4_op_r1`](bench/results/accuracy/heldout_v4_op_r1.json) (`23a3f9d`) | 77 | 77 | 0 | 0 | 0 | 79.0% / 60.0% | yes | [`python_reference_heldout_v4_op_r1`](bench/results/accuracy/python_reference_heldout_v4_op_r1.json) |
 
-Replayed at commit `09ac94c` (2026-12-01 UTC): every judge prompt the Python engine built was found in the
+Replayed at commit `d504eef` (2026-12-04 UTC): every judge prompt the Python engine built was found in the
 recorded cassette, and every decision has the same verdict, tier and deciding check as
 the stored gateway run. The current-rules numbers on this page therefore describe the
 rules in this tree, for the tuned suite and for all four held-out sets.
