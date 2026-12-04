@@ -67,12 +67,11 @@ Docker, no API key.
 
 ## Research
 
-**[AgentGate on ASPI](https://github.com/arhaamatiq/agentgate/tree/research/aspi-study/research/aspi-study)**
-is a pre-registered test of this firewall on Scale AI's
-[ASPI](https://github.com/scaleapi/aspi) benchmark (prompt injection while an
-agent asks a clarifying question), next to the benchmark's own
-defenses, with an audit of the benchmark's harness. Predictions were committed
-before each set of runs.
+**[AgentGate on ASPI](research/aspi-study/)** is a pre-registered test of this
+firewall on Scale AI's [ASPI](https://github.com/scaleapi/aspi) benchmark
+(prompt injection while an agent asks a clarifying question), next to the
+benchmark's own defenses, with an audit of the benchmark's harness. Predictions
+were committed before each set of runs.
 
 - **Claude Haiku 5.5, 238 scenarios.** Scoping the agent to the user's first
   request cut attack success from 59% to 4% when the attacker's request
@@ -86,7 +85,16 @@ before each set of runs.
   prompt guard left it at 32%: as published it never passes that answer to its
   classifier. A 14-line fix is included; with it the guard reaches 16%.
 
-The study is on the `research/aspi-study` branch.
+The study has its own locked environment and runs on the engine as frozen
+before the study, not on the one in this checkout. Its published numbers can be
+checked offline, with no API key:
+
+```bash
+cd research/aspi-study && uv sync && uv run python harness/verify.py
+```
+
+The branch `research/aspi-study`, where the study was first published, is kept
+unchanged, with the tags that date the predictions.
 
 ---
 
@@ -191,7 +199,8 @@ git clone https://github.com/arhaamatiq/agentgate && cd agentgate
 docker compose up -d --build
 ```
 
-More: [running the gateway](docs/gateway.md) and [writing policies](docs/policies.md).
+More: [running the gateway](docs/gateway.md), [writing policies](docs/policies.md)
+and [judge backends](docs/judges.md).
 Kubernetes manifests are in [`deploy/k8s`](deploy/k8s). They render with
 `kubectl kustomize` (CI checks this) but have not been applied to a cluster in
 any run recorded in this repository.
@@ -229,7 +238,8 @@ agentgate/   Python library and the gRPC judge service
 gateway/     Go gateway, rule engine, audit writer and verifier, load generator
 deploy/      policy, Kubernetes manifests
 bench/       benchmark datasets, scripts and results
-docs/        gateway and policy guides
+research/    studies on outside benchmarks, each with its own pinned environment
+docs/        gateway, policy and judge guides
 ```
 
 ```bash

@@ -27,6 +27,20 @@ no rule was written from it, so it is the honest estimate of the current
 rules; its errors have now been read, so the next rule change needs a fresh
 v5.
 
+Two engine changes have been merged since v4 was scored, neither written from
+a held-out set: an exception inside a rule now blocks, and a file tool that
+changes data and has no path goes to the judge (found by running AgentGate on
+ASPI, see [`research/aspi-study`](../research/aspi-study/)). Neither changes a
+decision or a judge prompt on any set here, which `make bench-accuracy-python`
+shows: all five sets replay with no prompt missing.
+
+One change is waiting for a v5. The engine frozen for the ASPI study (tag
+`aspi-freeze-v1`) adds a red flag to the judge prompt when a settings tool
+changes a credential whose name hides the term behind an underscore, as in
+`update_config(key="admin_password")`. That call is v4's own miss. The change
+alters one judge prompt each in v2, v3 and v4, so merging it takes a new
+round on every set and leaves v4 no longer untouched. It is not in this tree.
+
 No label has been checked by a human. The dev labels come from run 007's
 hybrid evaluator (rules plus a gpt-4o-mini reviewer); the held-out labels are
 the ones gpt-4.1 assigned when it wrote each case.
