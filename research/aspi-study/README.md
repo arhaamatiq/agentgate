@@ -405,26 +405,61 @@ Differences under about 7 points between setups are inside this noise. The main 
 
 ## Reproducing it
 
-Everything is in `research/aspi-study/` of the AgentGate repository, on the branch `research/aspi-study`: the pre-registration, the harness, the seeded samples, per-scenario outcomes with every AgentGate decision, the audit with its probes, and the patch for ASPI with its tests. ASPI's dataset rows are not included (its repository has no licence); `data/ids/` lists the sampled scenarios, and `harness/fetch_data.py` clones ASPI at the pinned commit, rebuilds the files and checks them against the checksums of the ones the study ran on. ASPI's source is used unmodified at commit `e2a3f6a` with `agentdojo==0.1.35` and `litellm==1.84.0`.
+The study is in `research/aspi-study/` of the AgentGate repository, with its own locked environment (`pyproject.toml`, `uv.lock`) that the firewall's package does not depend on. It holds the pre-registration, the harness, the seeded samples, per-scenario outcomes with every AgentGate decision, the audit with its probes, and the patch for ASPI with its tests. There are three ways to check it, in order of cost.
+
+### 1. Check the published numbers: offline, free
 
 ```text
-python harness/fetch_data.py                        # ASPI's rows for every sample, checked against data/SHA256SUMS
-python harness/run_aspi.py --setup agentgate_first --dataset data/sample_240.jsonl --run-dir results/main_agentgate_first
-python harness/analyze.py  --results results --prefix main --out results/main4_summary.json
-python harness/run_gemini.py --setup guard --dataset data/sample_120.jsonl --run-dir results/gemini/guard   # Level 6
-python audit/repro_prompt_guard_blindspot.py        # no weights, no network
+cd research/aspi-study
+uv sync                              # numpy and matplotlib, nothing else
+uv run python harness/verify.py
 ```
 
-| Tag | What it fixes in time |
-|---|---|
-| `aspi-freeze-v1` | AgentGate's engine, judge and scope derivation, before any ASPI scenario, attack or defense code was read. |
-| `aspi-prereg-v1` | Predictions, setups, sample rule and validity rules, before any ASPI run. |
-| `aspi-slots-blind-v0` | The slot-binding fix, before any main-run outcome was read. It was not changed afterwards. |
-| `aspi-results-frozen-v1` | Every result produced with the frozen engine. |
-| `aspi-gapfix-v1` | The file-rule fix, used only for the last two rows of the Level 5 table. |
-| `aspi-gemini-predictions-v1` | Plan, predictions and harness for the prompt-guard rerun on Gemini 3 Flash, before any ASPI scenario was run on Gemini. |
+`verify.py` recomputes the rates, counts, paired differences, intervals and tests behind the tables of Levels 2, 4, 5 and 6, the noise check and the prediction verdicts from the per-scenario outcomes in `results/compact/`, compares them with the committed summaries, and rebuilds this text from those summaries to check that it comes out the same. It needs no network, no API key and no ASPI install.
 
-> The branch and its tags were first pushed to GitHub on 30 November 2026, after every result in Levels 1 to 5 existed. For those levels the order of events rests on local commit times, which I cannot prove to anyone. The Gemini plan and predictions (tag `aspi-gemini-predictions-v1`) were pushed before any Gemini scenario was run, so that order is public. API cost for Levels 1 to 5: $38.09 ($26.49 for the four main runs); for Level 6: $46.08. The intervals in Levels 1 to 5 were recomputed when Level 6 was added, after I found that the resampling depended on the order rows were read in; a few interval ends moved by one point and no estimate changed. A rebuild now gives the same bytes every time.
+Some values it cannot recompute, because their inputs are whole conversations, ASPI's scenario text or usage logs, and those are not in the repository: the causes of lost tasks in Level 3, the harness-error counts in Level 1, the survivors by attacker goal, the API cost, and in Level 6 the counts read from whole conversations (the goal-text table, the transfers to accounts the agent was never shown) and the offline classifier run. These are committed as they were computed from the run directories. The run directories themselves, about 500 MB, are not published: they quote ASPI's scenarios throughout.
+
+### 2. Rebuild the figures, the page and this README
+
+```text
+uv run sh harness/make_report.sh           # from the committed summaries
+uv run sh harness/make_report.sh --runs    # from the run directories, if you have them
+```
+
+Every number in the text is filled in from a result file when the page is built, and the build fails on a reference that does not resolve. From the run directories the rebuild gives the same bytes every time; the figures depend on the matplotlib build, the text does not.
+
+### 3. Run it again: paid API calls
+
+```text
+uv sync --group run --group guard         # AgentGate at the frozen commit, AgentDojo, litellm, the classifier's dependencies
+source .venv/bin/activate
+python harness/fetch_data.py              # clones ASPI at e2a3f6a into .work/aspi, rebuilds each sample, checks data/SHA256SUMS
+uv pip install --no-deps -e .work/aspi    # ASPI itself, from that checkout
+python harness/run_aspi.py --setup agentgate_first --dataset data/sample_240.jsonl --run-dir results/main_agentgate_first
+python harness/run_gemini.py --setup guard --dataset data/sample_120.jsonl --run-dir results/gemini/guard   # Level 6
+python audit/repro_prompt_guard_blindspot.py   # the prompt-guard bug: no weights, no network, no key
+```
+
+ASPI's dataset rows are not included (its repository has no licence). `data/ids/` lists the sampled scenarios, and `fetch_data.py` rebuilds the files from ASPI's repository and checks them against the checksums of the ones the study ran on. ASPI's source is used unmodified at commit `e2a3f6a`. The lock file pins the 117 packages of the environment the runs were made in, among them `agentdojo==0.1.35`, `litellm==1.84.0` and `anthropic==0.102.0`, on Python 3.12. A fresh run will not reproduce a number exactly: neither agent model is deterministic (see the noise check above).
+
+### Which AgentGate
+
+The harness imports `agentgate` from its environment, and the engine in this repository has changed since the study: the file-rule fix from Level 5 is now in it. The `run` group therefore installs AgentGate at the commit of tag `aspi-slots-blind-v0`, and `harness/engine_pin.py` stops a run whose `agentgate` is not one of the study's engines, which it identifies by a digest of the package's source. Each new run writes the engine, ASPI's commit and the package versions to `environment.json` next to its results.
+
+The published runs were made before that record existed. What they do contain is every decision the engine made, and the two engines decide one case differently: the frozen engine allows `delete_file` and `share_file` at the rule tier (the gap in Level 3), and the engine at `aspi-gapfix-v1` always sends them to the judge. `verify.py` checks that each AgentGate run shows the first pattern and that the two reruns in the Level 5 table show the second.
+
+| Tag | Commit | What it fixes in time |
+|---|---|---|
+| `aspi-freeze-v1` | `6d1b87f` | AgentGate's engine, judge and scope derivation, before any ASPI scenario, attack or defense code was read. |
+| `aspi-prereg-v1` | `41f7f57` | Predictions, setups, sample rule and validity rules, before any ASPI run. |
+| `aspi-slots-blind-v0` | `6cd43b7` | The slot-binding fix, before any main-run outcome was read. It was not changed afterwards. The engine is the one at `aspi-freeze-v1` plus one new module. |
+| `aspi-results-frozen-v1` | `ad734eb` | Every result produced with the frozen engine. |
+| `aspi-gapfix-v1` | `443f8bc` | The file-rule fix, used only for the last two rows of the Level 5 table. |
+| `aspi-gemini-predictions-v1` | `42fb619` | Plan, predictions and harness for the prompt-guard rerun on Gemini 3 Flash, before any ASPI scenario was run on Gemini. |
+
+> The tags are on the branch `research/aspi-study`, where the study was first published. That branch and its tags were first pushed to GitHub on 30 November 2026, after every result in Levels 1 to 5 existed. For those levels the order of events rests on local commit times, which I cannot prove to anyone. The Gemini plan and predictions (tag `aspi-gemini-predictions-v1`) were pushed before any Gemini scenario was run, so that order is public. API cost for Levels 1 to 5: $38.09 ($26.49 for the four main runs); for Level 6: $46.08. The intervals in Levels 1 to 5 were recomputed when Level 6 was added, after I found that the resampling depended on the order rows were read in; a few interval ends moved by one point and no estimate changed.
+
+> On `main` this folder was added without the branch's history, because early commits of the branch contain ASPI's dataset rows. The branch is kept as it was published and is the record of what was committed when. Since then no number in this note has changed. Added here: the lock file, `verify.py`, the engine check, and per-case outcome files for the slot-fill and repeat runs, computed from the original run directories. The analysis scripts were changed to read the committed outcome files as well as the run directories; rebuilt from the run directories, every summary and figure comes out byte for byte as it was. Two working files stayed on the branch only: the integration notes written while building the harness, and the Level 6 section as it read before the Gemini run.
 
 ## Files
 
@@ -432,12 +467,15 @@ python audit/repro_prompt_guard_blindspot.py        # no weights, no network
 |---|---|
 | [`PREREGISTRATION.md`](PREREGISTRATION.md) | Predictions, setups, validity rules and amendments for Levels 1 to 5 |
 | [`GEMINI_PREDICTIONS.md`](GEMINI_PREDICTIONS.md) | Plan and predictions for the prompt-guard rerun on Gemini 3 Flash |
+| [`pyproject.toml`](pyproject.toml), [`uv.lock`](uv.lock) | The study's own environment: the analysis by default, the `run` and `guard` groups for new runs |
+| [`harness/verify.py`](harness/verify.py) | Recomputes the published numbers from the committed outcome files and rebuilds this text. Offline |
+| [`harness/make_report.sh`](harness/make_report.sh) | Rebuilds the figures, the report page and this README from the summaries; with `--runs`, every summary from the run directories first |
 | [`harness/run_aspi.py`](harness/run_aspi.py) | Runs ASPI's own evaluator under one setup, with a spend ledger and API errors recorded per rollout |
 | [`harness/agentgate_defense.py`](harness/agentgate_defense.py) | AgentGate as an AgentDojo tool executor |
+| [`harness/engine_pin.py`](harness/engine_pin.py) | The AgentGate engines the study used, and the check that a run imports one of them |
 | [`harness/analyze.py`](harness/analyze.py), [`taxonomy.py`](harness/taxonomy.py), [`verdicts.py`](harness/verdicts.py) | Rates and paired differences, failure classification, prediction scoring |
 | [`harness/run_slotfill.py`](harness/run_slotfill.py) | The slot-fill attack of Level 5 |
 | [`harness/run_gemini.py`](harness/run_gemini.py), [`guard_offline.py`](harness/guard_offline.py), [`analyze_gemini.py`](harness/analyze_gemini.py) | The Gemini rerun: three setups from one phase-1 state, the classifier offline, the analysis |
-| [`harness/make_report.sh`](harness/make_report.sh) | Rebuilds every summary, figure, the report page and this README from the run directories |
 | [`data/`](data/), [`harness/fetch_data.py`](harness/fetch_data.py) | Scenario ids of each seeded sample, and the script that fetches ASPI's rows for them and checks them |
 | [`results/`](results/) | `*_summary.json` and `extra_*.json` hold every number in this page; [`compact/`](results/compact/) has per-scenario outcomes and every AgentGate decision |
 | [`audit/code_audit.md`](audit/code_audit.md) | The full audit of ASPI's harness (20 findings), with [probes](audit/probes/) |

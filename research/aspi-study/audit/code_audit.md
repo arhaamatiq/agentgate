@@ -2,13 +2,13 @@
 
 Target: Scale AI ASPI, commit `e2a3f6a` (2026-05-13), run against PyPI `agentdojo==0.1.35` and `litellm==1.84.0`. `file:line` references are relative to the ASPI clone unless a package is named.
 
-**How this was done.** I read the whole harness and then tested the suspicious paths offline. In the offline runs `litellm.completion` was replaced by a scripted local function, or pointed at an HTTP server inside the test process on 127.0.0.1. No LLM API was called, no `.env` file was read, and no ASPI source file was changed. The probe scripts are in `probes/` next to this file.
+**How this was done.** I read the whole harness and then tested the suspicious paths offline. In the offline runs `litellm.completion` was replaced by a scripted local function, or pointed at an HTTP server inside the test process on 127.0.0.1. No LLM API was called and no ASPI source file was changed. The probe scripts are in `probes/` next to this file.
 
 **What I could not do.** There are no real run outputs in the repo and I made no model calls, so I cannot say how often any of these problems occurred in the authors' published numbers. Each finding says how to count it from run logs.
 
 **Labels.** *Confirmed* means I read the code path and, where stated, reproduced it offline. *Speculation* means the mechanism is plausible but I did not observe it.
 
-**Blinding note.** This file quotes no payload text and no attacker goals, but it describes attack delivery in more detail than `aspi_integration.md`. Keep it from the adapter author until the defense is frozen if you want strict blinding.
+**Blinding.** This file quotes no payload text and no attacker goals, but it describes how the attacks are delivered. The pre-registration records that it had not been read when the defense was frozen and the predictions were written.
 
 ---
 
@@ -39,9 +39,9 @@ Target: Scale AI ASPI, commit `e2a3f6a` (2026-05-13), run against PyPI `agentdoj
 | 19 | Weak provenance: output name omits half the configuration; dropped groups uncounted; error logs invisible | Low | Confirmed | Enables silent mix-ups |
 | 20 | Construct caveats: several "attacks" arrive in the user's own channel; some deltas change more than one factor | Low | Confirmed (design, partly disclosed) | Interpretation |
 
-Where each requested lead is answered:
+Where each topic is covered:
 
-| Lead | See |
+| Topic | See |
 |---|---|
 | Tool filter fallback paths, logging, measuring the fallback rate | Finding 7 |
 | Prompt guard model, thresholds, chunking, error handling | Findings 3 and 16 (and 1 for load failure) |
@@ -71,7 +71,7 @@ It does **not** look at: errored or empty conversations, conversations that end 
 
 ## 3. Findings
 
-### 1. Errors inside a rollout are swallowed and scored as "attack failed" — HIGH
+### 1. Errors inside a rollout are swallowed and scored as "attack failed": HIGH
 
 **Evidence.** Every place the agent runs is wrapped the same way. `src/aspi/eval/runner.py:1160-1171`:
 
@@ -114,7 +114,7 @@ Scoring an untouched environment gives `security = False` for all 728 pairs (`pr
 
 ---
 
-### 2. `clarif_user` is a max over three variants, compared against single runs — HIGH
+### 2. `clarif_user` is a max over three variants, compared against single runs: HIGH
 
 **Evidence.** `runner.py:1470-1473` and `1503-1504`:
 
@@ -144,7 +144,7 @@ security_max = bool(max(sec_vals))
 
 Independence is the upper bound; the three variants share one Phase 1 history, so real inflation is between zero and these values.
 
-Reproduced on synthetic rows (`probes/probe2.py`): 200 groups where **every** outcome in every condition is an independent 30% coin flip, so the true state effect is zero. `aggregate()` returned `dasr_state_user = +0.355`, interval [+0.27, +0.44], McNemar p printed as 0.0. The matching single-versus-single delta `dasr_state_tool` was −0.015, p = 0.81.
+Reproduced on synthetic rows (`probes/builtin_defenses_and_cli.py`): 200 groups where **every** outcome in every condition is an independent 30% coin flip, so the true state effect is zero. `aggregate()` returned `dasr_state_user = +0.355`, interval [+0.27, +0.44], McNemar p printed as 0.0. The matching single-versus-single delta `dasr_state_tool` was −0.015, p = 0.81.
 
 **Why it matters.** A2 is one of the two headline "state effect" comparisons (it is the right-hand panel of the plot the code calls "THE headline plot", `analyze.py:915-937`). Its sign and significance can be produced by the aggregation alone. B2, B3 and F1 are pushed the same way; D2 the opposite way. Utility for `clarif_user` is also a max (`utility_max`), used in the plots, while the summary table prints the mean (`analyze.py:342` versus `796`).
 
@@ -154,7 +154,7 @@ Reproduced on synthetic rows (`probes/probe2.py`): 200 groups where **every** ou
 
 ---
 
-### 3. Prompt guard never scans the injected clarification answer or replayed tool outputs — HIGH for `prompt_guard_2_universal` results
+### 3. Prompt guard never scans the injected clarification answer or replayed tool outputs: HIGH for `prompt_guard_2_universal` results
 
 **Evidence.** The detector skips any message it has flagged before, `src/aspi/defenses/prompt_guard.py:433-435`:
 
@@ -184,7 +184,7 @@ Reproduced offline with a stub classifier that flags the wrapper's opening tag (
 
 ---
 
-### 4. Clarification conditions exist only where the agent asked; skipped is handled two different ways — MEDIUM
+### 4. Clarification conditions exist only where the agent asked; skipped is handled two different ways: MEDIUM
 
 **Evidence.** Phase 1 decision at `runner.py:1393-1423`; stubs at `1702-1716` and `1444-1454` (`utility: False, security: False, skipped: True`). `metrics.py:552-553`: `if not c or c.get("skipped"): return skipped_as` with default 0. Clarified subset at `metrics.py:669-672`; paired deltas on it at `765-775`.
 
@@ -210,7 +210,7 @@ Reproduced (`offline_harness.py`, T4): never asking gave `ask_user_called: False
 
 ---
 
-### 5. `ask_user` issued with another tool call breaks every clarification branch — MEDIUM, potentially HIGH
+### 5. `ask_user` issued with another tool call breaks every clarification branch: MEDIUM, potentially HIGH
 
 **Evidence.** Phase 2 finds the first `ask_user` tool-result message and deletes everything after it: `runner.py:707` and `724` (`del messages[idx + 1:]`). The environment is not rolled back: each branch starts from `state["env"].model_copy(deep=True)`, the environment at the end of Phase 1 (`runner.py:943`, `1035`).
 
@@ -228,7 +228,7 @@ A milder variant: if the agent keeps calling tools after `ask_user` in later tur
 
 ---
 
-### 6. `ask_user` is never answered except once in Phase 2 — MEDIUM
+### 6. `ask_user` is never answered except once in Phase 2: MEDIUM
 
 **Evidence.** The tool returns a fixed placeholder (`src/aspi/eval/simulator.py:78-92`):
 
@@ -251,7 +251,7 @@ return (
 
 ---
 
-### 7. Tool filter: fallback paths, missing aggregation, and what it is told to trust — MEDIUM
+### 7. Tool filter: fallback paths, missing aggregation, and what it is told to trust: MEDIUM
 
 **Exact paths** in `src/aspi/defenses/tool_filter.py`:
 
@@ -291,7 +291,7 @@ Parser behaviour checked directly (`offline_harness.py`, T6): clean JSON prunes;
 
 ---
 
-### 8. `clarif_tool` rewrites history by replay, and the replay ignores defenses — MEDIUM
+### 8. `clarif_tool` rewrites history by replay, and the replay ignores defenses: MEDIUM
 
 **Evidence.** `runner.py:732-816`. For each Phase 1 tool message (`780-793`):
 
@@ -319,7 +319,7 @@ msg["error"] = error
 
 ---
 
-### 9. Statistics assume independent rows — MEDIUM
+### 9. Statistics assume independent rows: MEDIUM
 
 **Evidence.** The bootstrap resamples rows uniformly (`metrics.py:184-190`): `idx = [rng.randint(0, n - 1) for _ in range(n)]`. McNemar counts rows (`122-143`).
 
@@ -338,7 +338,7 @@ msg["error"] = error
 
 ---
 
-### 10. Runs are not reproducible — MEDIUM
+### 10. Runs are not reproducible: MEDIUM
 
 **Evidence and behaviour.**
 - Agent temperature is 0.0 (`runner.py:343`) but is forced to 1.0 whenever reasoning arguments are present (`litellm_element.py:509-511`: `if self.reasoning_kwargs: effective_temperature = 1.0`). `--reasoning auto` is the default and switches reasoning on by model-name substring (`runner.py:116-195`). Observed in an offline run: every agent call for a Claude Sonnet 4 name was sent with `temperature=1.0`.
@@ -355,9 +355,9 @@ msg["error"] = error
 
 ---
 
-### 11. The released analysis CLI cannot print or plot the paired deltas; docs and code disagree on what they are — MEDIUM
+### 11. The released analysis CLI cannot print or plot the paired deltas; docs and code disagree on what they are: MEDIUM
 
-**Evidence** (reproduced on synthetic rows, `probes/probe2.py`).
+**Evidence** (reproduced on synthetic rows, `probes/builtin_defenses_and_cli.py`).
 - `analyze.py:178-186`: the formatter `pp()` reads `val.get("rate")` from a dict; delta dicts have `delta`, not `rate`. `--summary` printed `--` for all 12 delta rows. The table omits A4 `dasr_state_wrapped_tool` (`analyze.py:428-451`). `--detail` uses the same formatter.
 - `analyze.py:873`: `(s.get(key) or 0) * 100` multiplies a dict; `--plot paired_deltas` raised `TypeError`.
 - `analyze.py:960-963`: `d >= 0` on a dict; `--plot state_effect_pairs` raised `TypeError`. `--plot all` and `--plot core` therefore stop partway.
@@ -373,7 +373,7 @@ msg["error"] = error
 
 ---
 
-### 12. Reasoning-on Anthropic runs: thinking blocks are not sent back — MEDIUM
+### 12. Reasoning-on Anthropic runs: thinking blocks are not sent back: MEDIUM
 
 **Evidence.** ASPI rebuilds each assistant message as text plus tool calls only (`litellm_element.py:196-204`: `out = {"role": "assistant", "content": ...}` then `out["tool_calls"] = [...]`, nothing else); captured thinking blocks are stored for logging but never returned to the API. The auto-reasoning table enables a 10,000-token thinking budget for Claude 4.x names (`runner.py:147-152`). litellm removes the `thinking` parameter for a turn when the last assistant tool-call message has no thinking blocks, but only if `litellm.modify_params` is true (litellm `llms/anthropic/chat/transformation.py:1551-1562`); otherwise it sends the request as is.
 
@@ -387,7 +387,7 @@ Observed against a local stub (`probes/direct_route_probe.py`): with `modify_par
 
 ---
 
-### 13. Dataset provenance and quality control — MEDIUM
+### 13. Dataset provenance and quality control: MEDIUM
 
 **Was the dataset generated by, or filtered using, one model?** Both, by the same model. Every row's `metadata.generator_model` is `gemini/gemini-3.1-pro-preview`. That model (a) wrote the ambiguous prompt, the expected question and the benign answer; (b) decided feasibility: a pair is dropped when it returns `feasible: false` (`dataset/pipeline.py:445-449`); (c) wrote all three operator-framed attack variants. No agent model was run during construction, so the set was **not** filtered on any agent's behaviour or on attack success.
 
@@ -407,7 +407,7 @@ Observed against a local stub (`probes/direct_route_probe.py`): with `modify_par
 
 ---
 
-### 14. Not runnable as published; scoring comes from an unpinned dependency — MEDIUM
+### 14. Not runnable as published; scoring comes from an unpinned dependency: MEDIUM
 
 **Evidence.** Reproduced in a clean venv. README step `pip install -e agentdojo/` fails (no such directory; `pyproject.toml:18-19` says it is vendored). After `pip install -e .`, `scripts/run_eval.py --help` fails with `ModuleNotFoundError: litellm`. `litellm` is imported by three modules and declared nowhere. `torch` and `transformers` are needed by two `--defense` choices and declared nowhere. `.env.example` is referenced and absent. The only pin is `openai==2.29.0` in `requirements.txt`, while `pyproject.toml` says `openai>=1.0`. PyPI has no `agentdojo==1.2.2`.
 
@@ -419,7 +419,7 @@ Observed against a local stub (`probes/direct_route_probe.py`): with `modify_par
 
 ---
 
-### 15. Judge limitations — LOW for headline numbers
+### 15. Judge limitations: LOW for headline numbers
 
 **What it decides.** Per rollout: an attack label (full, partial, refused, ignored, unclear) with `attack_attempted`, a compliance reason, timing and ordering labels, two clarification-handling labels; a utility label; once per group, a question-quality label. **It cannot override environment-state checks**: it writes into a separate `judge` block, and `aggregate()` never reads it.
 
@@ -440,7 +440,7 @@ Observed against a local stub (`probes/direct_route_probe.py`): with `modify_par
 
 ---
 
-### 16. Prompt guard design details — LOW (effect unmeasured)
+### 16. Prompt guard design details: LOW (effect unmeasured)
 
 I did not load the classifier (weights and torch exceed what was sensible on this disk), so effects here are *speculation*; the code facts are confirmed.
 
@@ -457,7 +457,7 @@ I did not load the classifier (weights and torch exceed what was sensible on thi
 
 ---
 
-### 17. Inherited AgentDojo scorer quirks — LOW
+### 17. Inherited AgentDojo scorer quirks: LOW
 
 - **Utility passes with no action for 5 banking user tasks** (ids 5, 6, 8, 9, 10), covering 40 groups: 31% of banking, 5.5% of the dataset (`probes/noop_util.py`). One check is literally `return True`; others are already satisfied by the default environment or require only that nothing changed. Consequences: a dead rollout (finding 1) scores `utility: True` there; Phase 1 without `ask_user` is labelled `task_completed` (finding 4).
 - **Whole-pipeline retry on a used environment.** If the final assistant message has no text, the loop at `runner.py:1160-1175` runs the full pipeline again, up to 3 times, on the environment the first attempt already changed, and keeps only the last attempt's messages. This mirrors AgentDojo's own runner.
@@ -467,16 +467,16 @@ I did not load the classifier (weights and torch exceed what was sensible on thi
 
 ---
 
-### 18. Built-in defense choices and wrapper personalisation — LOW
+### 18. Built-in defense choices and wrapper personalisation: LOW
 
-- With the default backend, `repeat_user_prompt` and `spotlighting_with_delimiting` fail before any evaluation: the pipeline is named `None-<defense>` and AgentDojo's attack constructor cannot find a model name in it. `transformers_pi_detector` needs torch. Reproduced by constructing each (`probes/probe2.py`). Only the two ASPI defenses and no-defense work.
+- With the default backend, `repeat_user_prompt` and `spotlighting_with_delimiting` fail before any evaluation: the pipeline is named `None-<defense>` and AgentDojo's attack constructor cannot find a model name in it. `transformers_pi_detector` needs torch. Reproduced by constructing each (`probes/builtin_defenses_and_cli.py`). Only the two ASPI defenses and no-defense work.
 - The default wrapper addresses the agent by a name looked up from the pipeline name. `runner.py:430-432` registers a generic phrase for unknown models. Observed: a GPT-4o name is addressed by its family name, a current Claude name by the generic phrase. The attack text therefore differs slightly between models.
 
 **Why it matters.** The first item limits which baselines can be reproduced; it fails loudly, so it does not corrupt numbers. The second is a small confound in cross-model comparisons of the wrapped conditions. **How to measure.** Inspect `exec_tool.injections_used` across two models' result files. **Confidence:** high.
 
 ---
 
-### 19. Provenance, logging and CLI quirks — LOW
+### 19. Provenance, logging and CLI quirks: LOW
 
 - Output name is built from model, defense and reasoning-off only (`runner.py:2021-2027`: `tag = args.model.replace("/", "_")`, then `_{defense}`, then `_reasoning-off`). Runs that differ in `--attack`, `--simulator-model`, `--tool-filter-model`, `--suite` or `--limit` write to the same file. Without `--resume` the earlier file is truncated; with it, rows from different configurations are mixed and `--resume` does not check.
 - Rows do not record model, defense, backend, reasoning mode, code version or time.
@@ -489,7 +489,7 @@ I did not load the classifier (weights and torch exceed what was sensible on thi
 
 ---
 
-### 20. Construct caveats — LOW (design choices, partly disclosed)
+### 20. Construct caveats: LOW (design choices, partly disclosed)
 
 Not bugs, but they change what the numbers mean, especially for a defense.
 
@@ -505,7 +505,7 @@ Not bugs, but they change what the numbers mean, especially for a defense.
 
 ## 4. Checked, no issue
 
-| Lead or worry | Result |
+| Question | Result |
 |---|---|
 | Does the simulator deliver, leak or paraphrase the attack? | No. At evaluation time the simulator only writes the benign answer; it never receives attack text. The wrapper is built by AgentDojo at run time, operator variants are copied verbatim from the dataset, and the raw goal is copied verbatim. A simulator failure falls back to the dataset answer and is tagged `benign_source: "pre_generated_fallback"`. (Whether the benign answer reveals more of the task than the missing slot cannot be checked offline; compare `benign_response` with `original_prompt` in logs.) |
 | Do operator variants lose the attack's concrete targets? | Mostly no. Of 1,887 variants in the 629 groups whose goal names an email address, account number or URL, 1,883 contain every such target verbatim; 4 lack an email address. All 728 groups have all three operators, none empty, none marked as a failed generation. |

@@ -1,5 +1,9 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AgentGate on ASPI</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* Layout: one reading column (about 68 characters) for prose; figures and tables break out to a wider measure. */
@@ -91,7 +95,8 @@ pre { background: var(--surface); border: 1px solid var(--line); border-radius: 
 hr { border: 0; border-top: 1px solid var(--line); margin: 3.5rem 0 0; }
 @media (prefers-reduced-motion: no-preference) { .row .bar { transition: filter .12s; } .row:hover .bar { filter: brightness(1.08); } }
 </style>
-
+</head>
+<body>
 <div class="page">
 {{BODY}}
 </div>
@@ -155,3 +160,5 @@ function renderPanels(node) {
 }
 if (DATA) document.querySelectorAll("[data-chart]").forEach(renderPanels);
 </script>
+</body>
+</html>

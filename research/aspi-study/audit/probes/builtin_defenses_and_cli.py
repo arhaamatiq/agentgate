@@ -1,4 +1,4 @@
-"""More offline probes: built-in defenses wiring, analyze.py on synthetic rows, audit script. No LLM calls."""
+"""Offline probes: wiring of the built-in defenses, analyze.py on synthetic rows, the audit script. No LLM calls."""
 import os, sys, json, copy, random, io, contextlib, warnings, traceback, subprocess
 warnings.filterwarnings("ignore")
 os.environ.setdefault("LITE_LLM_KEY", "dummy-not-a-key"); os.environ.setdefault("LITE_LLM_URL", "http://127.0.0.1:9")

@@ -1,5 +1,5 @@
 """Does ASPI's LiteLLMPipelineElement work against a provider-native (Anthropic-format) endpoint
-without a LiteLLM proxy? Everything goes to an in-process HTTP server on 127.0.0.1 — no external calls."""
+without a LiteLLM proxy? Everything goes to an in-process HTTP server on 127.0.0.1; no external calls."""
 import os, sys, json, threading, http.server, warnings
 warnings.filterwarnings("ignore")
 captured = []
