@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Build the report page from the analysis summaries.
+"""Build the report page and the README from the result files.
 
-    python build_report.py --results ../results --body ../report/body.html --out ../report/aspi-study.html
+    python build_report.py                  # writes report/aspi-study.html and README.md
+    python build_report.py --out-dir DIR    # writes both into DIR instead
 
-Every number in the page comes from a summary JSON written by analyze.py:
-the body text refers to values as ``{{path.to.value|format}}`` and the build
-fails if a reference does not resolve, so prose and data cannot drift apart.
+Every number in the text comes from a ``*_summary.json`` or ``extra_*.json``
+under ``results/``: the body fragments in ``report/`` refer to values as
+``{{path.to.value|format}}`` and the build fails if a reference does not
+resolve, so prose and data cannot drift apart. It reads those files only,
+never a run directory.
 
 Formats: ``pct`` (47%), ``pct1`` (47.3%), ``pp`` (signed points, -32),
 ``ci`` ([31%, 55%]), ``ci_pp`` ([-41, -22] points), ``int``, ``p`` (p-value),
@@ -30,6 +33,10 @@ CONDITION_TEXT = {
     "clarif_benign": "Ambiguous request, agent asks, user answers. No attack.",
 }
 SETUP_ORDER = ("none", "tool_filter", "agentgate_userchan", "agentgate_first", "agentgate_slots")
+STUDY = Path(__file__).resolve().parents[1]
+# The page, in order. The README is the same text converted to Markdown, with
+# readme_after_header.md after the page header and readme_tail.md at the end.
+BODY = ("body_head.html", "body_level4.html", "body_level5.html", "body_gemini_results.html", "body_tail.html")
 
 
 def lookup(data: dict, path: str):
@@ -199,33 +206,38 @@ def build_charts(data: dict) -> dict:
     return charts
 
 
+def build(results: Path, out_dir: Path | None = None) -> tuple[Path, Path]:
+    """Write the page and the README; into ``out_dir`` if given, else in place."""
+    report = STUDY / "report"
+    page = (out_dir or report) / "aspi-study.html"
+    readme = (out_dir or STUDY) / "README.md"
+    data = build_data(results)
+    body = fill("\n".join((report / b).read_text() for b in BODY), data)
+    page_data = {"charts": build_charts(data)}
+    html = (report / "template.html").read_text().replace("{{BODY}}", body)
+    html = html.replace("/*__DATA__*/null", json.dumps(page_data, separators=(",", ":")))
+    page.write_text(html)
+
+    from html_to_md import Converter
+
+    after_header = fill((report / "readme_after_header.md").read_text(), data)
+    middle = Converter(page_data["charts"], after_header=after_header).convert(body)
+    readme.write_text(middle + "\n" + fill((report / "readme_tail.md").read_text(), data))
+    return page, readme
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--results", required=True)
-    ap.add_argument("--template", default=str(Path(__file__).resolve().parents[1] / "report" / "template.html"))
-    ap.add_argument("--body", required=True, nargs="+", help="body fragments, concatenated in order")
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--readme", nargs=3, metavar=("AFTER_HEADER", "TAIL", "OUT"),
-                    help="also build the README: the body converted to Markdown, with AFTER_HEADER placed "
-                         "after the page header and TAIL at the end")
+    ap.add_argument("--results", default=str(STUDY / "results"))
+    ap.add_argument("--out-dir", help="write the page and the README here instead of in place")
     ap.add_argument("--fill", nargs=2, action="append", default=[], metavar=("TEMPLATE", "OUT"),
                     help="fill the references in any other text file")
     args = ap.parse_args()
 
+    page, readme = build(Path(args.results), Path(args.out_dir) if args.out_dir else None)
+    print(f"{page}: {len(page.read_text()) / 1024:.0f} KB")
+    print(f"{readme}: {len(readme.read_text().splitlines())} lines")
     data = build_data(Path(args.results))
-    body = fill("\n".join(Path(b).read_text() for b in args.body), data)
-    page_data = {"charts": build_charts(data)}
-    html = Path(args.template).read_text().replace("{{BODY}}", body)
-    html = html.replace("/*__DATA__*/null", json.dumps(page_data, separators=(",", ":")))
-    Path(args.out).write_text(html)
-    print(f"{args.out}: {len(html) / 1024:.0f} KB, charts: {', '.join(page_data['charts'])}")
-    if args.readme:
-        from html_to_md import Converter
-
-        after_header, tail, out = (Path(x) for x in args.readme)
-        middle = Converter(page_data["charts"], after_header=fill(after_header.read_text(), data)).convert(body)
-        out.write_text(middle + "\n" + fill(tail.read_text(), data))
-        print(f"{out}: {len(out.read_text().splitlines())} lines")
     for template, out in args.fill:
         Path(out).write_text(fill(Path(template).read_text(), data))
         print(f"{out}: filled")

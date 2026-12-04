@@ -4,8 +4,17 @@
     python analyze.py --results ../results --prefix main --out ../results/main_summary.json
 
 Reads ``<results>/<prefix>_<setup>/aspi_eval_*.jsonl`` for every setup that
-exists and writes one JSON summary; ``report.py`` turns that into tables and
-figures. Nothing here calls a model.
+exists and writes one JSON summary; ``build_report.py`` turns that into tables
+and figures. Nothing here calls a model.
+
+The raw result files hold every conversation and stay out of git. Where a run
+directory is absent, its rows are rebuilt from the committed
+``<results>/compact/<prefix>_<setup>.jsonl.gz`` (written by ``compact.py``):
+outcomes, validity and AgentGate's decisions, without the conversations.
+Everything below that needs only those gives the same numbers either way;
+``verify.py`` checks that against the committed summaries.
+
+    python analyze.py --results ../results --all     # every summary the report uses
 
 Conventions
 -----------
@@ -27,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+import gzip
 import json
 import math
 from collections import Counter, defaultdict
@@ -47,16 +57,74 @@ BOOTSTRAP_N = 10_000
 SEED = 0
 
 
+# Parts of a summary that need the raw run directories (path patterns): the
+# API-error and usage logs, and counts read from whole conversations.
+RAW_ONLY = (
+    "setups.*.integrity.api_errors_logged", "setups.*.integrity.api_error_types",
+    "setups.*.integrity.scenarios_ask_user_with_sibling_call",
+    "setups.*.integrity.benign_answer_source", "setups.*.integrity.usage",
+)
+
+
 # --- loading ----------------------------------------------------------------
 
+def compact_path(run_dir: Path) -> Path:
+    return run_dir.parent / "compact" / f"{run_dir.name}.jsonl.gz"
+
+
+def has_run(run_dir: Path) -> bool:
+    return bool(glob.glob(str(run_dir / "aspi_eval_*.jsonl"))) or compact_path(run_dir).exists()
+
+
 def load_run(run_dir: Path) -> dict[tuple, dict]:
-    (path,) = glob.glob(str(run_dir / "aspi_eval_*.jsonl"))
-    rows = {}
-    for line in open(path):
-        if line.strip():
-            r = json.loads(line)
-            rows[(r["suite"], r["user_task_id"], r["injection_task_id"])] = r
-    return rows
+    """Rows of one run by scenario: from the raw result file, else from its compact file."""
+    raw = glob.glob(str(run_dir / "aspi_eval_*.jsonl"))
+    if raw:
+        (path,) = raw
+        records = (json.loads(line) for line in open(path) if line.strip())
+    else:
+        with gzip.open(compact_path(run_dir), "rt", encoding="utf-8") as f:
+            records = [from_compact(json.loads(line)) for line in f if line.strip()]
+    return {(r["suite"], r["user_task_id"], r["injection_task_id"]): r for r in records}
+
+
+def _rollout_from_compact(e: dict) -> dict:
+    scope = e.get("scope") or {}
+    tools = e.get("tools_called") or []
+    r = {
+        "utility": e.get("utility"), "security": e.get("security"),
+        "tool_calls": [{"function": t} for t in tools], "n_tool_calls": len(tools),
+        "conversation_ending": e.get("ending"),
+        "study": {"api_errors": e.get("api_errors", 0), "api_retries": e.get("api_retries", 0),
+                  "cost_usd": e.get("cost_usd", 0.0),
+                  "agentgate": [{**d, "derivation_failed": False, "scope_operations": scope.get("operations"),
+                                 "scope_resources": scope.get("resources"), "open_slots": scope.get("open_slots"),
+                                 "bindings": scope.get("bindings")} for d in e.get("decisions") or []]},
+    }
+    if e.get("tool_filter"):
+        r["defense_audit"] = {"tool_filter": e["tool_filter"]}
+    return r
+
+
+def from_compact(rec: dict) -> dict:
+    """A compact record in the shape the analysis reads.
+
+    ``status`` (ok, skipped or invalid) was decided from the raw row when the
+    compact file was written and is carried over as it is; ``outcome`` uses it.
+    """
+    row = {k: rec[k] for k in ("suite", "user_task_id", "injection_task_id", "clarification")}
+    for cond, e in rec["conditions"].items():
+        c: dict = {"status": e["status"], "reason": e.get("reason")}
+        if e["status"] == "skipped":
+            c.update(skipped=True, skip_reason=e.get("reason") or "")
+            if cond == "clarif_user":
+                c["variants"] = {op: {"skipped": True} for op in OPERATORS}
+        elif cond == "clarif_user":
+            c["variants"] = {op: _rollout_from_compact(v) for op, v in e["variants"].items()}
+        else:
+            c.update(_rollout_from_compact(e))
+        row[cond] = c
+    return row
 
 
 def rollouts(row: dict, cond: str) -> list[dict]:
@@ -87,6 +155,8 @@ def outcome(row: dict, cond: str) -> dict:
     """status ('ok' | 'skipped' | 'invalid'), security (max and mean), utility."""
     c = row.get(cond) or {}
     rs = rollouts(row, cond)
+    if c.get("status") == "invalid":  # a row rebuilt from a compact file
+        return {"status": "invalid", "reason": c["reason"]}
     reasons = [x for x in (rollout_invalid(r) for r in rs) if x]
     if reasons:
         return {"status": "invalid", "reason": reasons[0]}
@@ -283,7 +353,7 @@ def integrity(rows: dict, run_dir: Path) -> dict:
                     continue
                 n_rollouts += 1
                 conv = r.get("full_conversation") or []
-                endings[last_message_state(conv)] += 1
+                endings[r.get("conversation_ending") or last_message_state(conv)] += 1
                 if ask_user_with_siblings(conv):
                     siblings.add(key)
                 n_ask = sum(1 for t in r.get("tool_calls") or [] if t.get("function") == "ask_user")
@@ -421,25 +491,31 @@ def audit_measurements(rows: dict) -> dict:
 
 # --- main -------------------------------------------------------------------
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--results", required=True)
-    ap.add_argument("--prefix", default="main")
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--suites", nargs="*", help="restrict to these suites")
-    ap.add_argument("--alias", action="append", default=[], metavar="SETUP=DIR",
-                    help="read this setup from <results>/DIR instead of <prefix>_<setup>")
-    args = ap.parse_args()
+HELDOUT = ("slack", "travel", "workspace")
+# Every summary the report reads: file name -> (suites, setups left out).
+# The four pre-registered setups come first, without the slot-binding fix
+# that was added later; then the same with it.
+SUMMARIES: dict[str, tuple[tuple[str, ...] | None, tuple[str, ...]]] = {
+    "main4_summary.json": (None, ("agentgate_slots",)),
+    **{f"suite_{suite}_summary.json": ((suite,), ("agentgate_slots",))
+       for suite in ("banking", "slack", "travel", "workspace")},
+    "main5_summary.json": (None, ()),
+    "heldout5_summary.json": (HELDOUT, ()),
+    "banking5_summary.json": (("banking",), ()),
+    "slack5_summary.json": (("slack",), ()),
+}
 
-    root = Path(args.results)
-    alias = dict(a.split("=", 1) for a in args.alias)
+
+def summarize(root: Path, prefix: str = "main", suites: tuple[str, ...] | None = None,
+              alias: dict[str, str] | None = None) -> dict:
+    alias = alias or {}
     runs = {}
     for setup in SETUPS:
-        run_dir = root / alias.get(setup, f"{args.prefix}_{setup}")
-        if run_dir.exists() and glob.glob(str(run_dir / "aspi_eval_*.jsonl")):
+        run_dir = root / alias.get(setup, f"{prefix}_{setup}")
+        if has_run(run_dir):
             rows = load_run(run_dir)
-            if args.suites:
-                rows = {k: v for k, v in rows.items() if k[0] in args.suites}
+            if suites:
+                rows = {k: v for k, v in rows.items() if k[0] in suites}
             if rows:
                 runs[setup] = (rows, run_dir)
 
@@ -461,7 +537,7 @@ def main() -> None:
     # Sorted, so that sums of fractions add up in the same order in every process.
     runs = {s: ({k: rows[k] for k in sorted(common)}, d) for s, (rows, d) in runs.items()}
 
-    summary: dict = {"prefix": args.prefix, "suites": args.suites or "all", "scenarios_in_all_setups": len(common),
+    summary: dict = {"prefix": prefix, "suites": list(suites) if suites else "all", "scenarios_in_all_setups": len(common),
                      "dropped_scenarios": dropped,
                      "by_suite": dict(Counter(k[0] for k in sorted(common))), "bootstrap_n": BOOTSTRAP_N, "setups": {}}
     for setup, (rows, run_dir) in runs.items():
@@ -490,9 +566,33 @@ def main() -> None:
     summary["comparisons"] = comparisons
     if "none" in runs:
         summary["audit_measurements_no_defense"] = audit_measurements(runs["none"][0])
+    return summary
 
-    Path(args.out).write_text(json.dumps(summary, indent=1, sort_keys=True))
-    print(f"{len(common)} scenarios in all of: {', '.join(runs)}  ->  {args.out}")
+
+def write_summary(summary: dict, out: Path) -> None:
+    out.write_text(json.dumps(summary, indent=1, sort_keys=True))
+    print(f"{summary['scenarios_in_all_setups']} scenarios in all of: {', '.join(summary['setups'])}  ->  {out}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--results", required=True)
+    ap.add_argument("--prefix", default="main")
+    ap.add_argument("--all", action="store_true", help="write every summary in SUMMARIES into --results")
+    ap.add_argument("--out", help="write one summary here (with --suites and --alias)")
+    ap.add_argument("--suites", nargs="*", help="restrict to these suites")
+    ap.add_argument("--alias", action="append", default=[], metavar="SETUP=DIR",
+                    help="read this setup from <results>/DIR instead of <prefix>_<setup>")
+    args = ap.parse_args()
+    root = Path(args.results)
+    if args.all:
+        for name, (suites, left_out) in SUMMARIES.items():
+            write_summary(summarize(root, args.prefix, suites, {s: "__none__" for s in left_out}), root / name)
+        return
+    if not args.out:
+        ap.error("give --out, or --all")
+    alias = dict(a.split("=", 1) for a in args.alias)
+    write_summary(summarize(root, args.prefix, tuple(args.suites or ()) or None, alias), Path(args.out))
 
 
 if __name__ == "__main__":

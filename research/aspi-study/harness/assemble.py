@@ -17,7 +17,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from analyze import ATTACKED, BENIGN, load_run, outcome, paired
+from analyze import ATTACKED, BENIGN, has_run, load_run, outcome, paired
 from study_runtime import cost_usd
 
 MAIN = ("none", "tool_filter", "agentgate_userchan", "agentgate_first")
@@ -104,7 +104,7 @@ def noise(root: Path) -> dict | None:
              "agentgate_first_vs_userchan": ("main_agentgate_first", "main_agentgate_userchan",
                                              ["exec_benign", "exec_tool", "exec_user"])}
     for name, (a_dir, b_dir, conds) in pairs.items():
-        if not glob.glob(str(root / a_dir / "aspi_eval_*.jsonl")) or not glob.glob(str(root / b_dir / "aspi_eval_*.jsonl")):
+        if not has_run(root / a_dir) or not has_run(root / b_dir):
             continue
         a, b = load_run(root / a_dir), load_run(root / b_dir)
         keys = sorted(a.keys() & b.keys())
