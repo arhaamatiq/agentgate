@@ -5,10 +5,12 @@
 #   deploy/azure/deploy.sh
 #
 #   RESOURCE_GROUP   default agentgate
-#   LOCATION         default: the first region the subscription's policy allows, else eastus
+#   LOCATION         default: the first region the subscription's policy allows that has gpt-4o-mini
+#                    quota, else the first allowed region, else eastus
 #   NAME             default agentgate (prefix of every resource: 3-12 lowercase letters and digits)
 #   JUDGE            the judge's model. Default: azure-openai if the subscription has quota for it, else none.
-#                      azure-openai  a gpt-4o-mini deployment in this resource group
+#                      azure-openai  a gpt-4o-mini deployment in this resource group (GlobalStandard,
+#                                    or Standard in one region when that is where the quota is)
 #                      openai        api.openai.com, with the OPENAI_API_KEY in your environment
 #                      none          no model: calls the rules cannot settle are blocked
 #   POSTGRES         false (default) | true
@@ -28,17 +30,38 @@ TAG=${TAG:-$(git rev-parse --short HEAD)}
 az account show --query name -o tsv >/dev/null || { echo "not signed in: run 'az login'" >&2; exit 1; }
 docker info >/dev/null 2>&1 || { echo "Docker is not running" >&2; exit 1; }
 
-# A student subscription carries a policy that allows only a few regions.
-if [[ -z ${LOCATION:-} ]]; then
-  LOCATION=$(az policy assignment list --query "[].parameters.listOfAllowedLocations.value[] | [0]" -o tsv 2>/dev/null || true)
-  LOCATION=${LOCATION:-eastus}
+# Quota is read through this provider, so it is registered before anything else.
+[[ $(az provider show -n Microsoft.CognitiveServices --query registrationState -o tsv) == Registered ]] ||
+  az provider register -n Microsoft.CognitiveServices --wait
+
+# Thousands of tokens per minute of gpt-4o-mini this subscription may deploy in a region, per deployment type.
+quota() { # quota <location> <GlobalStandard|Standard>
+  local q
+  q=$(az cognitiveservices usage list -l "$1" --query "[?name.value=='OpenAI.$2.gpt-4o-mini'].limit | [0]" -o tsv 2>/dev/null || true)
+  q=${q%.*}
+  [[ $q =~ ^[0-9]+$ ]] && echo "$q" || echo 0
+}
+
+# A student subscription carries a policy that allows only a few regions, and
+# model quota is often in only one of them: take the first allowed region that
+# has it, unless LOCATION or JUDGE says otherwise.
+allowed=$(az policy assignment list --query "[].parameters.listOfAllowedLocations.value[]" -o tsv 2>/dev/null || true)
+JUDGE_SKU=GlobalStandard
+if [[ -z ${JUDGE:-} || ${JUDGE:-} == azure-openai ]]; then
+  for loc in ${LOCATION:-${allowed:-eastus}}; do
+    for sku in GlobalStandard Standard; do
+      if (( $(quota "$loc" "$sku") > 0 )); then LOCATION=$loc JUDGE=azure-openai JUDGE_SKU=$sku; break 2; fi
+    done
+  done
 fi
-if [[ -z ${JUDGE:-} ]]; then
-  quota=$(az cognitiveservices usage list -l "$LOCATION" \
-    --query "[?name.value=='OpenAI.GlobalStandard.gpt-4o-mini'].limit | [0]" -o tsv 2>/dev/null || true)
-  if [[ ${quota%.*} =~ ^[0-9]+$ && ${quota%.*} -gt 0 ]]; then JUDGE=azure-openai; else JUDGE=none; fi
-  echo "judge: $JUDGE (gpt-4o-mini quota in $LOCATION: ${quota:-none})"
+LOCATION=${LOCATION:-$(head -n1 <<<"${allowed:-eastus}")}
+LOCATION=${LOCATION:-eastus}
+if [[ -z ${JUDGE:-} ]]; then JUDGE=none; fi
+if [[ $JUDGE == azure-openai && $(quota "$LOCATION" "$JUDGE_SKU") == 0 ]]; then
+  echo "JUDGE=azure-openai, but there is no gpt-4o-mini quota in $LOCATION" >&2
+  exit 1
 fi
+echo "judge: $JUDGE$([[ $JUDGE == azure-openai ]] && echo " ($JUDGE_SKU deployment)")"
 JUDGE_KEY=
 if [[ $JUDGE == openai ]]; then
   JUDGE_KEY=${OPENAI_API_KEY:?JUDGE=openai needs OPENAI_API_KEY in the environment}
@@ -56,7 +79,6 @@ fi
 source $here/.env
 
 providers=(Microsoft.App Microsoft.OperationalInsights Microsoft.ContainerRegistry Microsoft.ManagedIdentity)
-[[ $JUDGE == azure-openai ]] && providers+=(Microsoft.CognitiveServices)
 [[ $POSTGRES == true ]] && providers+=(Microsoft.DBforPostgreSQL)
 for p in "${providers[@]}"; do
   [[ $(az provider show -n "$p" --query registrationState -o tsv) == Registered ]] || az provider register -n "$p" --wait
@@ -65,7 +87,7 @@ done
 az group create -n "$RG" -l "$LOCATION" -o none
 deploy() { # deploy <deployApps>
   az deployment group create -g "$RG" -n "$NAME" -f $here/main.bicep -o none --parameters \
-    name="$NAME" imageTag="$TAG" deployApps="$1" judge="$JUDGE" postgres="$POSTGRES" minReplicas="$MIN_REPLICAS" \
+    name="$NAME" imageTag="$TAG" deployApps="$1" judge="$JUDGE" judgeSku="$JUDGE_SKU" postgres="$POSTGRES" minReplicas="$MIN_REPLICAS" \
     adminToken="$ADMIN_TOKEN" feedToken="$FEED_TOKEN" postgresPassword="$POSTGRES_PASSWORD" judgeApiKey="$JUDGE_KEY"
 }
 output() { az deployment group show -g "$RG" -n "$NAME" --query "properties.outputs.$1.value" -o tsv; }

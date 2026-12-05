@@ -34,6 +34,10 @@ param judgeModelVersion string = '2024-07-18'
 @description('Model capacity in thousands of tokens per minute.')
 param judgeCapacity int = 10
 
+@description('Deployment type of the judge model: GlobalStandard where the subscription has quota for it, Standard (one region) otherwise.')
+@allowed(['GlobalStandard', 'Standard'])
+param judgeSku string = 'GlobalStandard'
+
 @description('true: the management API keeps its data in Azure Database for PostgreSQL. false: in memory, re-seeded on every start.')
 param postgres bool = false
 
@@ -117,7 +121,7 @@ resource openai 'Microsoft.CognitiveServices/accounts@2024-10-01' = if (judge ==
 resource judgeDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = if (judge == 'azure-openai') {
   parent: openai
   name: judgeModel
-  sku: { name: 'GlobalStandard', capacity: judgeCapacity }
+  sku: { name: judgeSku, capacity: judgeCapacity }
   properties: {
     model: { format: 'OpenAI', name: judgeModel, version: judgeModelVersion }
   }
