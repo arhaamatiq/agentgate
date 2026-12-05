@@ -1,0 +1,26 @@
+# AgentGate Cloud: the management API with the built web app.
+#
+#   docker build -f Dockerfile.cloud -t agentgate/cloud .
+FROM node:24-alpine AS web
+WORKDIR /src
+COPY cloud/package.json cloud/package-lock.json ./
+RUN npm ci
+COPY cloud/ ./
+RUN npm run build
+
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY gateway/go.mod gateway/go.sum ./
+RUN go mod download
+COPY gateway/ ./
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/agentgate-cloud ./cmd/agentgate-cloud
+
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=build /out/agentgate-cloud /usr/local/bin/agentgate-cloud
+COPY --from=web /src/dist /srv/web
+ENV AGENTGATE_CLOUD_WEB_DIR=/srv/web
+USER nonroot:nonroot
+EXPOSE 8090
+ENTRYPOINT ["/usr/local/bin/agentgate-cloud"]
+CMD ["serve"]

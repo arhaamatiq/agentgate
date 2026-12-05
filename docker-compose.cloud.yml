@@ -1,0 +1,69 @@
+# AgentGate Cloud on top of the stack: the web app and management API, their
+# database, and demo agents that give the gateway decisions to show.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.cloud.yml up -d --build
+#   open http://localhost:8090
+#
+# A separate file because it turns the gateways' decision feed on. The
+# published latency numbers were measured with the feed off, which is how
+# docker-compose.yml alone still runs.
+
+services:
+  gateway:
+    environment:
+      AGENTGATE_DECISION_FEED: "true"
+
+  gateway-2:
+    environment:
+      AGENTGATE_DECISION_FEED: "true"
+
+  cloud:
+    build: { context: ., dockerfile: Dockerfile.cloud, args: { VERSION: "0.2.0" } }
+    image: agentgate/cloud:0.2.0
+    environment:
+      AGENTGATE_CLOUD_DB: postgres://agentgate_cloud:${CLOUD_DB_PASSWORD:-cloud-dev-only}@cloud-db:5432/agentgate_cloud?sslmode=disable
+      AGENTGATE_CLOUD_SEED: /etc/agentgate/seed.json
+      AGENTGATE_CLOUD_ADMIN_TOKEN: ${AGENTGATE_CLOUD_ADMIN_TOKEN:-}
+    volumes:
+      - ./deploy/cloud-seed.json:/etc/agentgate/seed.json:ro
+    ports: ["8090:8090"]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/agentgate-cloud", "healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      cloud-db: { condition: service_healthy }
+      gateway: { condition: service_healthy }
+    networks: [backend]
+    restart: unless-stopped
+
+  # The control plane's own database, apart from the audit log's.
+  cloud-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: agentgate_cloud
+      POSTGRES_PASSWORD: ${CLOUD_DB_PASSWORD:-cloud-dev-only}
+      POSTGRES_DB: agentgate_cloud
+    volumes:
+      - clouddata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentgate_cloud -d agentgate_cloud"]
+      interval: 2s
+      retries: 30
+    networks: [backend]
+
+  # Microsoft Agent Framework agents with a scripted model (integrations/acs/demo).
+  demo-agents:
+    build: { context: ./integrations/acs }
+    image: agentgate/demo-agents:0.2.0
+    platform: linux/amd64 # the only Linux architecture agent-control-spec ships a wheel for
+    environment:
+      AGENTGATE_GATEWAY_URL: http://gateway:8080
+    depends_on:
+      gateway: { condition: service_healthy }
+    networks: [agents]
+    restart: unless-stopped
+
+volumes:
+  clouddata: {}

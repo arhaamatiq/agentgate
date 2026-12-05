@@ -10,3 +10,10 @@ agenttest
 *.md
 !README.md
 .env
+**/.venv
+**/node_modules
+cloud/dist
+cloud/test-results
+cloud/playwright-report
+research
+**/.env
