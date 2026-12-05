@@ -8,6 +8,11 @@
 # benchmark's rule-path calls at a fixed rate, open loop, and reports latency
 # from each request's scheduled send time. The summary is saved to
 # bench/results/azure/loadtest_<rate>rps.json.
+#
+# Before it measures, the load generator sends every benchmark call once to
+# learn which ones the rules decide. The rest go to the judge's model one at a
+# time, so a first run takes several minutes; the gateway caches the judge's
+# answers for a day, and runs after that start within a minute.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 RG=${RESOURCE_GROUP:-agentgate} NAME=${NAME:-agentgate} RATE=${RATE:-200} DURATION=${DURATION:-30s}
@@ -20,12 +25,37 @@ tag=$(param imageTag)
 export LT_LOCATION=$(param location) LT_TAG=$tag LT_JUDGE=$(param judge) LT_JUDGE_MODEL=$(param judgeModel)
 
 az containerapp job delete -g "$RG" -n "$job" --yes -o none 2>/dev/null || true
-az containerapp job create -g "$RG" -n "$job" --environment "$(output environment)" -o none \
-  --trigger-type Manual --replica-timeout 600 --replica-retry-limit 0 \
-  --image "$registry/agentgate/loadgen:$tag" --registry-server "$registry" --registry-identity "$identity" \
-  --mi-user-assigned "$identity" --cpu 1 --memory 2Gi \
-  --args "-url" "$node/v1/check" "-dataset" "/bench/data/dev_set.jsonl" "-mode" "open" \
-         "-rate" "$RATE" "-concurrency" "64" "-duration" "$DURATION" "-warmup" "5s"
+# Defined in YAML because the CLI's --args takes no value that starts with a dash, and every
+# load generator flag does.
+env_id=$(az containerapp env show -g "$RG" -n "$(output environment)" --query id -o tsv)
+spec=$(mktemp)
+trap 'rm -f "$spec"' EXIT
+cat > "$spec" <<YAML
+location: $LT_LOCATION
+identity:
+  type: UserAssigned
+  userAssignedIdentities:
+    "$identity": {}
+properties:
+  environmentId: "$env_id"
+  workloadProfileName: Consumption
+  configuration:
+    triggerType: Manual
+    replicaTimeout: 1800
+    replicaRetryLimit: 0
+    manualTriggerConfig: { parallelism: 1, replicaCompletionCount: 1 }
+    registries:
+      - server: "$registry"
+        identity: "$identity"
+  template:
+    containers:
+      - name: $job
+        image: "$registry/agentgate/loadgen:$tag"
+        resources: { cpu: 1, memory: 2Gi }
+        args: ["-url", "$node/v1/check", "-dataset", "/bench/data/dev_set.jsonl", "-mode", "open",
+               "-rate", "$RATE", "-concurrency", "64", "-duration", "$DURATION", "-warmup", "5s", "-compact"]
+YAML
+az containerapp job create -g "$RG" -n "$job" --yaml "$spec" -o none
 execution=$(az containerapp job start -g "$RG" -n "$job" --query name -o tsv)
 echo "started $execution; waiting for it to finish"
 while :; do
@@ -34,25 +64,40 @@ while :; do
   sleep 5
 done
 echo "execution $status"
+[[ $status == Succeeded ]] || {
+  echo "the job did not succeed; its log: az containerapp job logs show -g $RG -n $job --container $job --execution $execution" >&2
+  exit 1
+}
 
 out=bench/results/azure/loadtest_${RATE}rps.json
 mkdir -p "$(dirname "$out")"
-# The summary is the JSON object the load generator prints last.
-az containerapp job logs show -g "$RG" -n "$job" --container "$job" --execution "$execution" --format text --tail 300 \
-  | python3 -c '
+# A finished execution's replica is gone, and its console log with it, so the summary (the one-line
+# JSON object the load generator prints last) is read from the environment's Log Analytics
+# workspace. Lines arrive there a few minutes after they are written.
+workspace=$(az monitor log-analytics workspace show -g "$RG" -n "$NAME-logs" --query customerId -o tsv)
+query="ContainerAppConsoleLogs_CL
+| where ContainerGroupName_s startswith '$execution' and ContainerName_s == '$job' and Log_s startswith '{'
+| top 1 by TimeGenerated desc | project Log_s"
+summary=
+for _ in $(seq 60); do
+  summary=$(az monitor log-analytics query -w "$workspace" --analytics-query "$query" --query "[0].Log_s" -o tsv 2>/dev/null || true)
+  [[ -n $summary ]] && break
+  sleep 10
+done
+[[ -n $summary ]] || { echo "no summary in Log Analytics after 10 minutes" >&2; exit 1; }
+SUMMARY=$summary python3 -c '
 import json, os, sys
-text = sys.stdin.read()
-start = text.rfind("\n{")
-summary = json.loads(text[start:text.rfind("}") + 1])
+summary = json.loads(os.environ["SUMMARY"])
 summary["deployment"] = {
-    "platform": "Azure Container Apps (consumption)",
+    "platform": "Azure Container Apps (Consumption workload profile)",
     "location": os.environ["LT_LOCATION"], "image_tag": os.environ["LT_TAG"],
     "judge": os.environ["LT_JUDGE"], "judge_model": os.environ["LT_JUDGE_MODEL"],
     "gateway_container": {"cpu": 0.25, "memory_gib": 0.5, "replicas": 1},
     "load_generator": {"cpu": 1, "memory_gib": 2, "where": "a Container Apps job in the same environment"},
 }
 json.dump(summary, sys.stdout, indent=2)
-print()' > "$out"
+print()' > "$out.tmp"
+mv "$out.tmp" "$out"
 python3 -c "
 import json; d = json.load(open('$out'))
 print(f\"{d['achieved_rps']:.0f} req/s, {d['requests']} requests, {d['errors']} errors; \"
