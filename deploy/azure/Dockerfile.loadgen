@@ -1,0 +1,5 @@
+# The gateway's load generator with the benchmark calls it sends (loadtest.sh).
+ARG GATEWAY_IMAGE
+FROM ${GATEWAY_IMAGE}
+COPY bench/data/dev_set.jsonl /bench/data/dev_set.jsonl
+ENTRYPOINT ["/usr/local/bin/agentgate-loadgen"]

@@ -1,0 +1,72 @@
+{
+  "policies": [
+    {
+      "name": "Read-only reporting",
+      "description": "Read sales data and the reports folder. Nothing else.",
+      "allowed_operations": ["read"],
+      "allowed_resources": ["sales", "orders", "products", "/reports"],
+      "max_rate": 600
+    },
+    {
+      "name": "Customer support",
+      "description": "Read tickets and the knowledge base, and email from the support address. Never delete or execute.",
+      "allowed_operations": ["read", "send"],
+      "allowed_resources": ["tickets", "knowledge_base", "support@company.com"],
+      "deny_operations": ["delete", "execute"],
+      "max_rate": 120
+    },
+    {
+      "name": "Service operations",
+      "description": "Read, run and deploy for api-service and its logs.",
+      "allowed_operations": ["read", "execute", "deploy"],
+      "allowed_resources": ["api-service", "/var/app/logs"],
+      "max_rate": 300
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Azure reference gateway",
+      "url": "__NODE_URL__",
+      "deployment": "azure",
+      "token": "__FEED_TOKEN__"
+    }
+  ],
+  "projects": [
+    {
+      "name": "Reference deployment",
+      "description": "Three demo agents on Microsoft Agent Framework. Their model is scripted and their tools are stubs, so nothing real is touched; they run so that this deployment has decisions to show.",
+      "agents": [
+        {
+          "name": "Reporting Agent",
+          "agent_id": "reporting-agent",
+          "task": "Produce the weekly sales report from the analytics database.",
+          "framework": "microsoft-agent-framework",
+          "enforcement": "go-gateway",
+          "deployment": "azure",
+          "node": "Azure reference gateway",
+          "policy": "Read-only reporting"
+        },
+        {
+          "name": "Support Agent",
+          "agent_id": "support-agent",
+          "task": "Answer customer questions and email the customer back.",
+          "framework": "microsoft-agent-framework",
+          "enforcement": "go-gateway",
+          "deployment": "azure",
+          "node": "Azure reference gateway",
+          "policy": "Customer support"
+        },
+        {
+          "name": "DevOps Agent",
+          "agent_id": "devops-agent",
+          "task": "Diagnose and fix the api-service deployment.",
+          "framework": "microsoft-agent-framework",
+          "enforcement": "go-gateway",
+          "deployment": "azure",
+          "node": "Azure reference gateway",
+          "policy": "Service operations"
+        }
+      ]
+    }
+  ]
+}
