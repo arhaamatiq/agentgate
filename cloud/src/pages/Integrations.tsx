@@ -1,7 +1,8 @@
 import { useId } from "react";
 import type { Integration, IntegrationKind } from "../api/types";
 import { useApp } from "../app/AppContext";
-import { AvailabilityBadge, Page } from "../components/ui";
+import { ArrowRightIcon } from "../components/icons";
+import { Avatar, AvailabilityBadge, Page } from "../components/ui";
 import { integrationsOfKind, requiredNames } from "../lib/registry";
 
 function IntegrationCard({ integration }: { integration: Integration }) {
@@ -13,13 +14,18 @@ function IntegrationCard({ integration }: { integration: Integration }) {
   }));
   const caps = integration.capabilities;
   return (
-    <li className="card integration-card">
+    <li className={`card integration-card${integration.status === "planned" ? " is-planned" : ""}`}>
       <div className="integration-head">
-        <h3>{integration.name}</h3>
+        <div className="integration-title">
+          <Avatar name={integration.name} id={integration.id} size={36} />
+          <div>
+            <h3>{integration.name}</h3>
+            {integration.vendor && <p className="card-meta">{integration.vendor}</p>}
+          </div>
+        </div>
         <AvailabilityBadge status={integration.status} />
       </div>
-      {integration.vendor && <p className="card-meta">{integration.vendor}</p>}
-      <p>{integration.summary}</p>
+      <p className="card-description">{integration.summary}</p>
       {(requirements.length > 0 || caps) && (
         <dl className="facts">
           {requirements.map((r) => (
@@ -44,8 +50,9 @@ function IntegrationCard({ integration }: { integration: Integration }) {
       )}
       {integration.docs_url && (
         <p>
-          <a href={integration.docs_url} rel="noreferrer">
+          <a className="docs-link" href={integration.docs_url} rel="noreferrer">
             Documentation<span className="sr-only"> for {integration.name}</span>
+            <ArrowRightIcon width={14} height={14} />
           </a>
         </p>
       )}
@@ -62,8 +69,12 @@ function KindSection({ kind }: { kind: IntegrationKind }) {
     <section className="section" aria-labelledby={id}>
       <div className="section-header">
         <h2 id={id}>{kind.name}</h2>
+        <span className="count-line">
+          {items.filter((i) => i.status === "available").length} available
+          {items.some((i) => i.status === "planned") ? ` · ${items.filter((i) => i.status === "planned").length} planned` : ""}
+        </span>
+        {kind.description && <p className="section-description">{kind.description}</p>}
       </div>
-      {kind.description && <p className="muted">{kind.description}</p>}
       <ul className="card-grid">
         {items.map((i) => (
           <IntegrationCard key={i.id} integration={i} />

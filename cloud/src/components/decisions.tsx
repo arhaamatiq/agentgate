@@ -2,14 +2,18 @@ import type { ReactNode } from "react";
 import type { Decision } from "../api/types";
 import { decisionKey } from "../lib/activity";
 import { decidedBy, formatDateTime, formatLatency, formatTime, prettyJson } from "../lib/format";
-import { WarnIcon } from "./icons";
-import { CodeFile, DefinitionList, Dialog, TableScroll, VerdictBadge } from "./ui";
+import { ChevronRightIcon, ClockIcon, NodesIcon, ZapIcon } from "./icons";
+import { Avatar, CodeFile, DefinitionList, Dialog, FailClosedBadge, TableScroll, Tag, VerdictBadge } from "./ui";
 
 interface TableProps {
   decisions: Decision[];
   caption: string;
   onOpen: (d: Decision) => void;
   showNode?: boolean;
+}
+
+function verdictWord(v: string): string {
+  return v === "block" ? "blocked" : v === "allow" ? "allowed" : v;
 }
 
 export function DecisionTable({ decisions, caption, onOpen, showNode }: TableProps) {
@@ -36,36 +40,47 @@ export function DecisionTable({ decisions, caption, onOpen, showNode }: TablePro
         </thead>
         <tbody>
           {decisions.map((d) => (
-            <tr key={decisionKey(d)} data-verdict={d.verdict}>
-              <td className="nowrap">
+            // The row is a larger target for the pointer; keyboard and screen-reader users have the Details button.
+            <tr
+              key={decisionKey(d)}
+              data-verdict={d.verdict}
+              className="decision-row"
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest("button, a")) return;
+                onOpen(d);
+              }}
+            >
+              <td className="ts nowrap">
                 <time dateTime={d.ts} title={formatDateTime(d.ts)}>
                   {formatTime(d.ts)}
                 </time>
               </td>
-              <td className="mono">{d.agent_id}</td>
+              <td className="mono">
+                <span className="name-cell">
+                  <Avatar name={d.agent_id} id={d.agent_id} size={22} />
+                  {d.agent_id}
+                </span>
+              </td>
               <td className="mono">{d.tool_name}</td>
               <td>
                 <span className="badge-row">
                   <VerdictBadge verdict={d.verdict} />
-                  {d.fail_closed && (
-                    <span className="badge badge-warn">
-                      <WarnIcon /> Fail-closed
-                    </span>
-                  )}
+                  {d.fail_closed && <FailClosedBadge />}
                 </span>
               </td>
-              <td>{decidedBy(d.tier, d.fail_closed)}</td>
-              <td className="mono">{d.policy}</td>
-              <td className="num nowrap">{formatLatency(d.latency_us)}</td>
-              {showNode && <td>{d.node_name}</td>}
+              <td className="nowrap">{decidedBy(d.tier, d.fail_closed)}</td>
+              <td className="mono muted">{d.policy}</td>
+              <td className="num nowrap mono">{formatLatency(d.latency_us)}</td>
+              {showNode && <td className="nowrap">{d.node_name}</td>}
               <td className="row-action">
                 <button
                   type="button"
-                  className="btn btn-small"
+                  className="btn btn-small btn-ghost"
                   onClick={() => onOpen(d)}
-                  aria-label={`Details: ${d.tool_name} by ${d.agent_id}, ${d.verdict === "block" ? "blocked" : d.verdict === "allow" ? "allowed" : d.verdict} at ${formatTime(d.ts)}`}
+                  aria-label={`Details: ${d.tool_name} by ${d.agent_id}, ${verdictWord(d.verdict)} at ${formatTime(d.ts)}`}
                 >
                   Details
+                  <ChevronRightIcon width={14} height={14} />
                 </button>
               </td>
             </tr>
@@ -96,15 +111,32 @@ export function DecisionDetail({ decision, onClose }: { decision: Decision | nul
     >
       {d && (
         <div className="decision-detail">
-          <p className="decision-summary">
-            <VerdictBadge verdict={d.verdict} />{" "}
-            <span>
+          <div className="decision-hero">
+            <p className="decision-summary">
+              <VerdictBadge verdict={d.verdict} large />
+              {d.fail_closed && <FailClosedBadge />}
+              <Tag tone={d.tier === 1 ? "indigo" : "violet"}>{decidedBy(d.tier, d.fail_closed)}</Tag>
+            </p>
+            <p className="decision-call">
               <span className="mono">{d.agent_id}</span> called <span className="mono">{d.tool_name}</span>
-            </span>
-          </p>
+            </p>
+            <p className="decision-meta">
+              <span>
+                <ClockIcon /> <time dateTime={d.ts}>{formatDateTime(d.ts)}</time>
+              </span>
+              <span>
+                <ZapIcon /> {formatLatency(d.latency_us)}
+              </span>
+              <span>
+                <NodesIcon /> {d.node_name}
+              </span>
+            </p>
+          </div>
 
           <h3>Reasoning</h3>
-          <p className="reasoning">{d.reasoning || "No reasoning was recorded."}</p>
+          <p className="reasoning" data-verdict={d.verdict}>
+            {d.reasoning || "No reasoning was recorded."}
+          </p>
 
           <h3>How it was decided</h3>
           <DefinitionList

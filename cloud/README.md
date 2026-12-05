@@ -16,14 +16,27 @@ browser ──► agentgate-cloud (/api/v1, serves this app) ──► nodes (ga
 
 | Page | What it does |
 |---|---|
-| Overview | Counts, node health, block rate and the latest decisions |
+| Overview | Counts, decision figures and a decisions-over-time chart for the latest 200, node health, a setup checklist and the latest decisions |
 | Projects | Group agents; create, edit, delete |
 | Agents | Persistent agent identities, their generated setup files and recent decisions |
 | Connect agent | Pick framework, enforcement engine and deployment target from the integration registry, with a live preview of the files to add to the agent |
 | Policies | Reusable scopes (operations, resources, rate limit) and their YAML |
 | Nodes | Register gateways, check their health, download their policy file |
 | Integrations | Everything the registry offers, available or planned |
-| Activity | Decisions streamed live over Server-Sent Events, with filters and a detail view |
+| Activity | Decisions streamed live over Server-Sent Events, with filters, figures and a chart for what the filters match, and a detail view |
+
+Everywhere:
+
+- **⌘K / Ctrl K** opens a command palette: jump to any page, agent, project,
+  policy or node, start an action (connect an agent, new project, new policy,
+  register a node), or change the theme.
+- **Light, dark or system.** The switch at the foot of the sidebar overrides
+  the system setting; the choice is kept in this browser.
+- **Charts come with their numbers.** Each chart has a Table view with every
+  value, and its colours were checked for colour-vision deficiencies.
+
+The type is Geist and Geist Mono (SIL Open Font License), bundled with the
+app, so nothing is fetched from a font service.
 
 Nothing about a particular framework or cloud is written into the app. The
 choices, what works with what, and what is only planned all come from
@@ -75,18 +88,20 @@ real `/v1/check` answered by the gateway and streamed to the browser.
 What it covers:
 
 - **Accessibility.** axe-core with the WCAG 2.0, 2.1 and 2.2 A/AA rule sets
-  on every route, with each dialog and the decision detail open, in light and
-  dark: zero violations. Plus what axe cannot check: one `h1` and a title per
+  on every route, with each dialog, the decision detail, the command palette
+  and a chart's table view open, in light and dark, and with the dark theme
+  chosen over a light system setting: zero violations. Plus what axe cannot check: one `h1` and a title per
   route, focus moved to the heading on navigation, no sideways scrolling at
   320 CSS px, verdicts as icon and text, reduced motion.
 - **Keyboard only.** Navigation → Activity → open a decision → close, the
-  skip link, the setup-file tabs, and connecting an agent, using nothing but
-  Tab, Enter, Space, Escape and the arrow keys.
+  skip link, the setup-file tabs, connecting an agent, and the command
+  palette, using nothing but Tab, Enter, Space, Escape, the arrow keys and
+  Ctrl K.
 - **Workflow.** Create a project, register the gateway as a node, connect a
   Microsoft Agent Framework agent on the Go gateway, write and assign a
   policy, read the generated YAML; incompatible combinations cannot be picked.
 - **Activity.** A decision appears without a reload; filters; pause and
-  resume; the detail view; per-agent block rate.
+  resume; the detail view; per-agent block rate; the chart's counts.
 - **View-only mode.** With `AGENTGATE_CLOUD_ADMIN_TOKEN` set the UI is
   read-only until unlocked, and the server refuses writes without the token.
 

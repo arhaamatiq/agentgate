@@ -57,7 +57,7 @@ test("capture every page", async ({ page, request }) => {
       prepare: async (p) => {
         await p.locator('input[type="radio"][value="microsoft-agent-framework"]').check();
         await p.locator('input[type="radio"][value="local"]').check();
-        await p.getByLabel("Name").fill("Analysis Agent");
+        await p.getByLabel("Name", { exact: true }).fill("Analysis Agent");
         await p.getByRole("tab").first().waitFor();
       },
     },
@@ -86,6 +86,7 @@ test("capture every page", async ({ page, request }) => {
       // The activity stream never goes idle, so this wait is bounded.
       await page.waitForLoadState("networkidle", { timeout: 2500 }).catch(() => undefined);
       await shot.prepare?.(page);
+      await page.evaluate(() => window.scrollTo(0, 0)); // sticky panels are drawn where they sit at the top
       await page.screenshot({ path: `${dir}/${shot.name}-${scheme}.png`, fullPage: true });
     }
     await page.setViewportSize({ width: 360, height: 780 });

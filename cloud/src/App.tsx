@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 import { api } from "./api/client";
 import { AppProvider } from "./app/AppContext";
+import { LogoMark } from "./components/icons";
 import { Layout } from "./components/Layout";
 import { ErrorNotice } from "./components/ui";
 import { useQuery } from "./hooks/useQuery";
@@ -25,11 +26,14 @@ export function App() {
   if (!boot.data) {
     return (
       <main className="boot">
+        <LogoMark size={44} />
         <h1>AgentGate Cloud</h1>
         {boot.error ? (
           <ErrorNotice error={boot.error} onRetry={boot.reload} />
         ) : (
-          <p role="status">Loading the workspace…</p>
+          <p className="loading" role="status">
+            Loading the workspace…
+          </p>
         )}
       </main>
     );

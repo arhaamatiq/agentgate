@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { useApp } from "../app/AppContext";
+import { AgentsIcon, EditIcon, TrashIcon } from "../components/icons";
 import {
+  Avatar,
   CodeFile,
   DefinitionList,
   EmptyState,
@@ -11,19 +13,22 @@ import {
   Loading,
   Page,
   Section,
+  Tag,
 } from "../components/ui";
 import { useAction } from "../hooks/useAction";
 import { useQuery } from "../hooks/useQuery";
 import { withConflictHint } from "../lib/errors";
+import { plural } from "../lib/format";
+import { operationTone, type Tone } from "../lib/stats";
 
-function Chips({ values, empty }: { values: string[]; empty: string }) {
-  if (values.length === 0) return <>{empty}</>;
+function Chips({ values, empty, tone }: { values: string[]; empty: string; tone?: (v: string) => Tone }) {
+  if (values.length === 0) return <span className="muted">{empty}</span>;
   return (
     <span className="chip-row">
       {values.map((v) => (
-        <span className="chip" key={v}>
+        <Tag key={v} mono dot={tone !== undefined} tone={tone ? tone(v) : "neutral"}>
           {v}
-        </span>
+        </Tag>
       ))}
     </span>
   );
@@ -39,13 +44,13 @@ export function PolicyDetailPage() {
   const [deleting, setDeleting] = useState(false);
   const remove = useAction(async () => {
     await api.deletePolicy(id);
-    announce(`Policy ${policy.data?.name ?? ""} deleted.`);
+    announce(`Policy ${policy.data?.name ?? ""} deleted.`, { toast: true });
     navigate("/policies");
   });
 
   if (!policy.data) {
     return (
-      <Page title="Policy" back={{ to: "/policies", label: "Policies" }}>
+      <Page title="Policy" crumbs={[{ to: "/policies", label: "Policies" }]}>
         <ErrorNotice error={policy.error} onRetry={policy.reload} />
         {policy.loading && <Loading label="Loading policy" />}
       </Page>
@@ -58,12 +63,13 @@ export function PolicyDetailPage() {
     <Page
       title={p.name}
       description={p.description || undefined}
-      back={{ to: "/policies", label: "Policies" }}
+      crumbs={[{ to: "/policies", label: "Policies" }]}
+      meta={<span className="count-line">Used by {plural(users.length, "agent")}</span>}
       actions={
         canEdit ? (
           <>
             <Link className="btn" to={`/policies/${p.id}/edit`}>
-              Edit
+              <EditIcon /> Edit
             </Link>
             <button
               type="button"
@@ -73,7 +79,7 @@ export function PolicyDetailPage() {
                 setDeleting(true);
               }}
             >
-              Delete
+              <TrashIcon /> Delete
             </button>
           </>
         ) : undefined
@@ -82,9 +88,9 @@ export function PolicyDetailPage() {
       <Section title="Scope">
         <DefinitionList
           items={[
-            ["Allowed operations", <Chips values={p.allowed_operations} empty="None" />],
+            ["Allowed operations", <Chips values={p.allowed_operations} empty="None" tone={operationTone} />],
             ["Allowed resources", <Chips values={p.allowed_resources} empty="None" />],
-            ["Denied operations", <Chips values={p.deny_operations} empty="None" />],
+            ["Denied operations", <Chips values={p.deny_operations} empty="None" tone={() => "red"} />],
             ["Rate limit", p.max_rate > 0 ? `${p.max_rate} calls per minute` : "No limit"],
           ]}
         />
@@ -100,16 +106,17 @@ export function PolicyDetailPage() {
         {yaml.data && <CodeFile file={yaml.data} canDownload />}
       </Section>
 
-      <Section title="Agents using this policy">
+      <Section title="Agents using this policy" panel={users.length > 0}>
         {users.length === 0 ? (
-          <EmptyState title="Not assigned to any agent">
+          <EmptyState title="Not assigned to any agent" icon={<AgentsIcon />}>
             Assign it from an agent&apos;s page: open the agent, choose Edit, and pick this policy.
           </EmptyState>
         ) : (
           <ul className="link-list">
             {users.map((a) => (
               <li key={a.id}>
-                <Link to={`/agents/${a.id}`}>{a.name}</Link> <span className="mono muted">{a.agent_id}</span>
+                <Avatar name={a.name} id={a.agent_id} size={24} />
+                <Link to={`/agents/${a.id}`}>{a.name}</Link> <span className="mono muted small">{a.agent_id}</span>
               </li>
             ))}
           </ul>

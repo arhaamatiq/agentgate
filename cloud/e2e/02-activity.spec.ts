@@ -162,6 +162,31 @@ test("block rate per agent is computed over the loaded window", async ({ page, r
   await expect(page.getByText(/Over the 4 loaded decisions that match the filters above, not all time/)).toBeVisible();
 });
 
+test("the chart counts the decisions it shows, and gives them as a table", async ({ page, request }) => {
+  const agent = `chart-${uid()}`;
+  await allowedCall(request, agent);
+  await allowedCall(request, agent);
+  await blockedCall(request, agent);
+  await page.goto(`/activity?agent=${agent}`);
+  const chart = page.getByRole("region", { name: "Decisions over time", exact: true });
+  await expect(chart.getByRole("img")).toHaveAttribute("aria-label", /3 decisions, 1 blocked\./);
+
+  await chart.getByRole("button", { name: "Table" }).click();
+  await expect(chart.getByRole("button", { name: "Table" })).toHaveAttribute("aria-pressed", "true");
+  const table = chart.getByRole("table");
+  await expect(table).toBeVisible();
+  const sums = await table.locator("tbody tr").evaluateAll((rows) =>
+    rows.reduce<[number, number]>(
+      ([allowed, blocked], r) => {
+        const cells = r.querySelectorAll("td");
+        return [allowed + Number(cells[0]?.textContent), blocked + Number(cells[1]?.textContent)];
+      },
+      [0, 0],
+    ),
+  );
+  expect(sums).toEqual([2, 1]);
+});
+
 test("new decisions are announced to screen readers in batches", async ({ page, request }) => {
   const agent = `announce-${uid()}`;
   await page.goto("/activity");

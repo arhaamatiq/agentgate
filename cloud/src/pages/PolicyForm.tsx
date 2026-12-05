@@ -4,11 +4,12 @@ import { api } from "../api/client";
 import type { Policy, PolicyInput, PolicyOperation } from "../api/types";
 import { useApp } from "../app/AppContext";
 import { WarnIcon } from "../components/icons";
-import { ErrorNotice, Field, Loading, LockedNotice, Page } from "../components/ui";
+import { ErrorNotice, Field, Loading, LockedNotice, Page, StepNumber, Tag } from "../components/ui";
 import { useAction } from "../hooks/useAction";
 import { useQuery } from "../hooks/useQuery";
 import { splitError } from "../lib/errors";
-import { splitList } from "../lib/format";
+import { plural, splitList } from "../lib/format";
+import { operationTone } from "../lib/stats";
 
 const FIELD_LABELS: Record<string, string> = {
   name: "Name",
@@ -28,7 +29,15 @@ export function PolicyFormPage() {
   return (
     <Page
       title={editing ? "Edit policy" : "New policy"}
-      back={editing ? { to: `/policies/${id}`, label: "Policy" } : { to: "/policies", label: "Policies" }}
+      crumbs={
+        editing
+          ? [
+              { to: "/policies", label: "Policies" },
+              { to: `/policies/${id}`, label: policy.data?.name ?? "Policy" },
+            ]
+          : [{ to: "/policies", label: "Policies" }]
+      }
+      description={editing ? undefined : "Write the scope once: what an agent may do, on what, and how often. Assign it to any number of agents."}
     >
       {!canEdit ? (
         <LockedNotice what={editing ? "edit this policy" : "write a policy"} />
@@ -44,6 +53,10 @@ export function PolicyFormPage() {
 }
 
 interface OperationPickerProps {
+  step: number;
+  /** Names only: the descriptions are already on the page once. */
+  compact?: boolean;
+  deny?: boolean;
   legend: string;
   help: string;
   operations: PolicyOperation[];
@@ -56,31 +69,36 @@ interface OperationPickerProps {
 }
 
 /** The engine's operation classes as checkboxes, plus free-form entries (a tool's verb or full name). */
-function OperationPicker({ legend, help, operations, picked, onToggle, extra, onExtra, extraHint, error }: OperationPickerProps) {
+function OperationPicker({ step, compact, deny, legend, help, operations, picked, onToggle, extra, onExtra, extraHint, error }: OperationPickerProps) {
   const base = useId();
   return (
     <fieldset className="form-section" aria-describedby={`${base}-help${error ? ` ${base}-error` : ""}`}>
-      <legend>{legend}</legend>
+      <legend>
+        <StepNumber n={step} />
+        {legend}
+      </legend>
       <p className="choice-help" id={`${base}-help`}>
         {help}
       </p>
-      <div className="check-grid">
+      <div className={`check-grid${compact ? " is-compact" : ""}`}>
         {operations.map((op) => (
-          <div className="check" key={op.id}>
+          <div className={`check${deny ? " is-deny" : ""}`} key={op.id} title={compact ? op.description : undefined}>
             <input
               type="checkbox"
               id={`${base}-${op.id}`}
               checked={picked.has(op.id)}
               onChange={() => onToggle(op.id)}
-              aria-describedby={`${base}-${op.id}-desc`}
+              aria-describedby={compact ? undefined : `${base}-${op.id}-desc`}
             />
             <div>
               <label htmlFor={`${base}-${op.id}`} className="mono">
                 {op.id}
               </label>
-              <p className="check-description" id={`${base}-${op.id}-desc`}>
-                {op.description}
-              </p>
+              {!compact && (
+                <p className="check-description" id={`${base}-${op.id}-desc`}>
+                  {op.description}
+                </p>
+              )}
             </div>
           </div>
         ))}
@@ -157,7 +175,7 @@ function PolicyForm({ policy }: { policy: Policy | null }) {
       max_rate: Number.parseInt(maxRate, 10) || 0,
     };
     const saved = policy ? await api.updatePolicy(policy.id, input) : await api.createPolicy(input);
-    announce(policy ? "Policy saved." : `Policy ${saved.name} created.`);
+    announce(policy ? "Policy saved." : `Policy ${saved.name} created.`, { toast: true });
     navigate(`/policies/${saved.id}`);
   });
   const server = splitError(save.error, FIELD_LABELS);
@@ -185,7 +203,13 @@ function PolicyForm({ policy }: { policy: Policy | null }) {
   }, [attempt]);
   const err = (field: string): string | undefined => errors[field] || server.fields[field] || undefined;
 
+  const allowedNow = collect(allowed, allowedExtra);
+  const deniedNow = collect(denied, deniedExtra);
+  const resourcesNow = splitList(resources);
+  const rateNow = Number.parseInt(maxRate, 10) || 0;
+
   return (
+    <div className="connect">
     <form className="form-page" onSubmit={submit} noValidate aria-label={policy ? "Edit policy" : "New policy"}>
       {problems.length > 0 && (
         <div className="notice notice-error" role="alert" tabIndex={-1} ref={summaryRef}>
@@ -204,7 +228,10 @@ function PolicyForm({ policy }: { policy: Policy | null }) {
       )}
 
       <fieldset className="form-section">
-        <legend>Policy</legend>
+        <legend>
+          <StepNumber n={1} />
+          Policy
+        </legend>
         <Field label="Name" error={err("name")} required>
           {(c) => <input {...c} type="text" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
@@ -214,6 +241,7 @@ function PolicyForm({ policy }: { policy: Policy | null }) {
       </fieldset>
 
       <OperationPicker
+        step={2}
         legend="Allowed operations"
         help="What the agent may do. Anything not allowed is blocked or, when genuinely ambiguous, sent to the LLM judge."
         operations={operations}
@@ -226,7 +254,10 @@ function PolicyForm({ policy }: { policy: Policy | null }) {
       />
 
       <fieldset className="form-section">
-        <legend>Allowed resources</legend>
+        <legend>
+          <StepNumber n={3} />
+          Allowed resources
+        </legend>
         <Field
           label="Resources"
           error={err("allowed_resources")}
@@ -248,8 +279,11 @@ function PolicyForm({ policy }: { policy: Policy | null }) {
       </fieldset>
 
       <OperationPicker
+        step={4}
+        compact
+        deny
         legend="Denied operations"
-        help="Operations that are never allowed under this policy. A denial always wins over an allowance."
+        help="Operations that are never allowed under this policy. A denial always wins over an allowance. The classes are described under Allowed operations."
         operations={operations}
         picked={denied}
         onToggle={(id) => setDenied((s) => toggle(s, id))}
@@ -260,7 +294,10 @@ function PolicyForm({ policy }: { policy: Policy | null }) {
       />
 
       <fieldset className="form-section">
-        <legend>Rate limit</legend>
+        <legend>
+          <StepNumber n={5} />
+          Rate limit
+        </legend>
         <Field label="Calls per minute" error={err("max_rate")} hint="0 means no limit.">
           {(c) => (
             <input
@@ -287,5 +324,76 @@ function PolicyForm({ policy }: { policy: Policy | null }) {
         </button>
       </div>
     </form>
+    <PolicySummary name={name} allowed={allowedNow} denied={deniedNow} resources={resourcesNow} rate={rateNow} />
+    </div>
+  );
+}
+
+interface SummaryProps {
+  name: string;
+  allowed: string[];
+  denied: string[];
+  resources: string[];
+  rate: number;
+}
+
+/** The policy as it stands, updated as the form is filled in. Nothing is saved until the form is submitted. */
+function PolicySummary({ name, allowed, denied, resources, rate }: SummaryProps) {
+  const headingId = useId();
+  return (
+    <aside className="connect-preview" aria-labelledby={headingId}>
+      <div className="preview-head">
+        <h2 id={headingId}>At a glance</h2>
+        <span className="preview-summary">{name.trim() || "Untitled policy"}</span>
+      </div>
+      <div className="glance">
+        <p className="eyebrow">Allows</p>
+        {allowed.length > 0 ? (
+          <span className="chip-row">
+            {allowed.map((op) => (
+              <Tag key={op} mono dot tone={operationTone(op)}>
+                {op}
+              </Tag>
+            ))}
+          </span>
+        ) : (
+          <p className="muted small">Nothing yet. A policy that allows nothing blocks every call.</p>
+        )}
+      </div>
+      <div className="glance">
+        <p className="eyebrow">Never allows</p>
+        {denied.length > 0 ? (
+          <span className="chip-row">
+            {denied.map((op) => (
+              <Tag key={op} mono tone="red">
+                {op}
+              </Tag>
+            ))}
+          </span>
+        ) : (
+          <p className="muted small">No explicit denials.</p>
+        )}
+      </div>
+      <div className="glance">
+        <p className="eyebrow">On</p>
+        {resources.length > 0 ? (
+          <span className="chip-row">
+            {resources.slice(0, 12).map((r) => (
+              <Tag key={r} mono>
+                {r}
+              </Tag>
+            ))}
+            {resources.length > 12 && <span className="muted small">and {resources.length - 12} more</span>}
+          </span>
+        ) : (
+          <p className="muted small">None listed.</p>
+        )}
+      </div>
+      <div className="glance">
+        <p className="eyebrow">Rate</p>
+        <p>{rate > 0 ? `${plural(rate, "call")} per minute` : "No limit"}</p>
+      </div>
+      <p className="muted small">Nothing is saved until you submit the form.</p>
+    </aside>
   );
 }

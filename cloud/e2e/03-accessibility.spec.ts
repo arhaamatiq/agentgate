@@ -161,6 +161,27 @@ const views: View[] = [
       await expect(page.getByRole("dialog", { name: "Decision details" })).toBeVisible();
     },
   },
+  {
+    name: "Command palette",
+    path: () => "/",
+    title: "Overview",
+    prepare: async (page) => {
+      await page.keyboard.press("Control+k");
+      await expect(page.getByRole("dialog", { name: "Search and jump to" })).toBeVisible();
+      await page.keyboard.type("a");
+      await expect(page.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+    },
+  },
+  {
+    name: "Activity chart as a table",
+    path: () => `/activity?agent=${seeded.agentId}`,
+    title: "Activity",
+    prepare: async (page) => {
+      const chart = page.getByRole("region", { name: "Decisions over time", exact: true });
+      await chart.getByRole("button", { name: "Table" }).click();
+      await expect(chart.getByRole("table")).toBeVisible();
+    },
+  },
 ];
 
 async function open(page: Page, view: View) {
@@ -236,6 +257,24 @@ test("verdicts are text and icon, never colour alone", async ({ page }) => {
   await expect(table.getByText("Allowed", { exact: true })).toHaveCount(2);
   // Each badge carries an icon as well as the word.
   expect(await table.locator(".badge svg").count()).toBe(3);
+});
+
+test("a chosen theme overrides the system setting, is remembered, and passes axe", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Dark theme" }).check();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(9, 9, 11)");
+
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Dark theme" })).toBeChecked();
+  await expect(page.locator(".loading")).toHaveCount(0);
+  await expectNoA11yViolations(page, "dark theme chosen on a light system");
+
+  await page.getByRole("radio", { name: "System theme" }).check();
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(247, 247, 248)");
+  expect(await page.evaluate(() => window.localStorage.getItem("agentgate.cloud.theme"))).toBeNull();
 });
 
 test("motion stops when the user asks for reduced motion", async ({ page }) => {

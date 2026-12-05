@@ -4,7 +4,9 @@ import { api } from "../api/client";
 import type { Decision } from "../api/types";
 import { useApp } from "../app/AppContext";
 import { DecisionDetail, DecisionTable } from "../components/decisions";
+import { ActivityIcon, ArrowRightIcon, EditIcon, RefreshIcon, TrashIcon } from "../components/icons";
 import {
+  Avatar,
   DefinitionList,
   EmptyState,
   ErrorNotice,
@@ -15,6 +17,7 @@ import {
   Page,
   Section,
   SetupSteps,
+  Tag,
 } from "../components/ui";
 import { useAction } from "../hooks/useAction";
 import { useQuery } from "../hooks/useQuery";
@@ -39,13 +42,13 @@ export function AgentDetailPage() {
   const [deleting, setDeleting] = useState(false);
   const remove = useAction(async () => {
     await api.deleteAgent(id);
-    announce(`Agent ${agent.data?.name ?? ""} deleted.`);
+    announce(`Agent ${agent.data?.name ?? ""} deleted.`, { toast: true });
     navigate("/agents");
   });
 
   if (!agent.data) {
     return (
-      <Page title="Agent" back={{ to: "/agents", label: "Agents" }}>
+      <Page title="Agent" crumbs={[{ to: "/agents", label: "Agents" }]}>
         <ErrorNotice error={agent.error} onRetry={agent.reload} />
         {agent.loading && <Loading label="Loading agent" />}
       </Page>
@@ -63,12 +66,22 @@ export function AgentDetailPage() {
     <Page
       title={a.name}
       description={a.task || undefined}
-      back={{ to: "/agents", label: "Agents" }}
+      crumbs={[{ to: "/agents", label: "Agents" }]}
+      lead={<Avatar name={a.name} id={a.agent_id} />}
+      meta={
+        <>
+          <Tag mono tone="neutral">
+            {a.agent_id}
+          </Tag>
+          <Tag tone="violet">{integrationName(registry, a.framework)}</Tag>
+          <Tag tone={a.enforcement === "go-gateway" ? "blue" : "teal"}>{integrationName(registry, a.enforcement)}</Tag>
+        </>
+      }
       actions={
         canEdit ? (
           <>
             <Link className="btn" to={`/agents/${a.id}/edit`}>
-              Edit
+              <EditIcon /> Edit
             </Link>
             <button
               type="button"
@@ -78,57 +91,60 @@ export function AgentDetailPage() {
                 setDeleting(true);
               }}
             >
-              Delete
+              <TrashIcon /> Delete
             </button>
           </>
         ) : undefined
       }
     >
-      <Section title="Identity and configuration">
-        <DefinitionList
-          items={[
-            ["Agent ID", <span className="mono">{a.agent_id}</span>],
-            ["Project", project ? <Link to={`/projects/${project.id}`}>{project.name}</Link> : "—"],
-            ["Framework", integrationName(registry, a.framework)],
-            ["Enforcement engine", integrationName(registry, a.enforcement)],
-            ["Deployment target", a.deployment ? integrationName(registry, a.deployment) : "Not applicable"],
-            [
-              "Node",
-              node ? (
-                <span className="badge-row">
-                  <Link to="/nodes">{node.name}</Link> <NodeStatusBadge status={node.status} />
-                </span>
-              ) : enforcement?.capabilities?.needs_node ? (
-                "None assigned yet"
-              ) : (
-                "Not applicable"
-              ),
-            ],
-            ["Policy", policy ? <Link to={`/policies/${policy.id}`}>{policy.name}</Link> : "None assigned"],
-          ]}
-        />
-      </Section>
+      <div className="layout-aside">
+        <Section title="Setup" description={setup.data?.summary}>
+          <ErrorNotice error={setup.error} onRetry={setup.reload} />
+          {setup.loading && !setup.data && <Loading label="Generating setup" />}
+          {setup.data && (
+            <>
+              <SetupSteps steps={setup.data.steps} />
+              <FileTabs label="Setup files" files={setup.data.files} canDownload />
+            </>
+          )}
+        </Section>
 
-      <Section title="Setup">
-        <ErrorNotice error={setup.error} onRetry={setup.reload} />
-        {setup.loading && !setup.data && <Loading label="Generating setup" />}
-        {setup.data && (
-          <>
-            <p className="setup-summary">{setup.data.summary}</p>
-            <SetupSteps steps={setup.data.steps} />
-            <FileTabs label="Setup files" files={setup.data.files} canDownload />
-          </>
-        )}
-      </Section>
+        <Section title="Identity and configuration" panel flush>
+          <DefinitionList
+            items={[
+              ["Agent ID", <span className="mono">{a.agent_id}</span>],
+              ["Project", project ? <Link to={`/projects/${project.id}`}>{project.name}</Link> : "—"],
+              ["Framework", integrationName(registry, a.framework)],
+              ["Enforcement engine", integrationName(registry, a.enforcement)],
+              ["Deployment target", a.deployment ? integrationName(registry, a.deployment) : "Not applicable"],
+              [
+                "Node",
+                node ? (
+                  <span className="badge-row">
+                    <Link to="/nodes">{node.name}</Link> <NodeStatusBadge status={node.status} />
+                  </span>
+                ) : enforcement?.capabilities?.needs_node ? (
+                  "None assigned yet"
+                ) : (
+                  "Not applicable"
+                ),
+              ],
+              ["Policy", policy ? <Link to={`/policies/${policy.id}`}>{policy.name}</Link> : "None assigned"],
+            ]}
+          />
+        </Section>
+      </div>
 
       <Section
         title="Recent decisions"
         actions={
           <>
             <button type="button" className="btn btn-small" onClick={recent.reload}>
-              Refresh
+              <RefreshIcon /> Refresh
             </button>
-            <Link to={`/activity?agent=${encodeURIComponent(a.agent_id)}`}>Open in Activity</Link>
+            <Link to={`/activity?agent=${encodeURIComponent(a.agent_id)}`}>
+              Open in Activity <ArrowRightIcon width={14} height={14} />
+            </Link>
           </>
         }
       >
@@ -136,7 +152,7 @@ export function AgentDetailPage() {
         {recent.loading && !recent.data ? (
           <Loading label="Loading decisions" />
         ) : decisions.length === 0 ? (
-          <EmptyState title="No decisions from this agent yet">
+          <EmptyState title="No decisions from this agent yet" icon={<ActivityIcon />}>
             {live
               ? "Decisions appear once the agent makes a tool call through a node whose decision feed is on."
               : `${enforcement?.name ?? "This enforcement engine"} decides inside the agent's process, so its decisions are logged there and not streamed here.`}

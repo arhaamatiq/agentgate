@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { useApp } from "../app/AppContext";
-import { PlusIcon } from "../components/icons";
-import { EmptyState, ErrorNotice, Loading, Page, TableScroll } from "../components/ui";
+import { PlusIcon, PoliciesIcon } from "../components/icons";
+import { EmptyState, ErrorNotice, Loading, Page, TableScroll, Tag } from "../components/ui";
 import { useQuery } from "../hooks/useQuery";
 import { plural } from "../lib/format";
+import { operationTone } from "../lib/stats";
 
 export function PoliciesPage() {
   const { canEdit } = useApp();
@@ -28,6 +29,7 @@ export function PoliciesPage() {
       ) : policies.data.length === 0 ? (
         <EmptyState
           title="No policies yet"
+          icon={<PoliciesIcon />}
           action={
             canEdit ? (
               <Link className="btn btn-primary" to="/policies/new">
@@ -46,7 +48,10 @@ export function PoliciesPage() {
               <tr>
                 <th scope="col">Name</th>
                 <th scope="col">Allowed operations</th>
-                <th scope="col">Resources</th>
+                <th scope="col">Denied</th>
+                <th scope="col" className="num">
+                  Resources
+                </th>
                 <th scope="col">Rate limit</th>
                 <th scope="col">Used by</th>
               </tr>
@@ -54,25 +59,39 @@ export function PoliciesPage() {
             <tbody>
               {policies.data.map((p) => (
                 <tr key={p.id}>
-                  <th scope="row">
+                  <th scope="row" className="cell-main">
                     <Link to={`/policies/${p.id}`}>{p.name}</Link>
+                    {p.description && <span className="cell-sub">{p.description}</span>}
                   </th>
                   <td>
                     {p.allowed_operations.length > 0 ? (
                       <span className="chip-row">
                         {p.allowed_operations.map((op) => (
-                          <span className="chip" key={op}>
+                          <Tag key={op} mono dot tone={operationTone(op)}>
                             {op}
-                          </span>
+                          </Tag>
                         ))}
                       </span>
                     ) : (
-                      "None"
+                      <span className="muted">None</span>
                     )}
                   </td>
-                  <td>{plural(p.allowed_resources.length, "resource")}</td>
-                  <td>{p.max_rate > 0 ? `${p.max_rate} calls/min` : "No limit"}</td>
-                  <td>{plural(p.agent_count, "agent")}</td>
+                  <td>
+                    {p.deny_operations.length > 0 ? (
+                      <span className="chip-row">
+                        {p.deny_operations.map((op) => (
+                          <Tag key={op} mono tone="red">
+                            {op}
+                          </Tag>
+                        ))}
+                      </span>
+                    ) : (
+                      <span className="muted">None</span>
+                    )}
+                  </td>
+                  <td className="num">{p.allowed_resources.length}</td>
+                  <td className="nowrap">{p.max_rate > 0 ? `${p.max_rate} calls/min` : <span className="muted">No limit</span>}</td>
+                  <td className="nowrap">{plural(p.agent_count, "agent")}</td>
                 </tr>
               ))}
             </tbody>

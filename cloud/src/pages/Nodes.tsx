@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { Node, NodeInput } from "../api/types";
 import { useApp } from "../app/AppContext";
-import { PlusIcon } from "../components/icons";
+import { EditIcon, NodesIcon, PlusIcon, RefreshIcon, TrashIcon } from "../components/icons";
 import {
   CodeFile,
   Dialog,
@@ -15,11 +16,12 @@ import {
   NodeStatusBadge,
   Page,
   TableScroll,
+  Tag,
 } from "../components/ui";
 import { useAction } from "../hooks/useAction";
 import { useQuery } from "../hooks/useQuery";
 import { splitError, withConflictHint } from "../lib/errors";
-import { formatDateTime } from "../lib/format";
+import { formatDateTime, formatWhen, plural } from "../lib/format";
 import { integrationName, integrationsOfKind } from "../lib/registry";
 
 interface NodeDialogProps {
@@ -165,7 +167,7 @@ export function NodesPage() {
   const remove = useAction(async () => {
     if (!deleting) return;
     await api.deleteNode(deleting.id);
-    announce(`Node ${deleting.name} removed.`);
+    announce(`Node ${deleting.name} removed.`, { toast: true });
     setDeleting(null);
     nodes.reload();
   });
@@ -176,7 +178,7 @@ export function NodesPage() {
     try {
       const updated = await api.checkNode(node.id);
       setFresh((f) => ({ ...f, [updated.id]: updated }));
-      announce(`${updated.name} is ${updated.status}. Decision feed ${updated.feed}.`);
+      announce(`${updated.name} is ${updated.status}. Decision feed ${updated.feed}.`, { toast: true });
     } catch (err) {
       setCheckError(err);
     } finally {
@@ -185,6 +187,18 @@ export function NodesPage() {
   };
 
   const openDialog = (node?: Node) => setDialog((d) => ({ key: d.key + 1, open: true, node }));
+
+  // ?new=1 (from the command palette) opens the form straight away, then leaves the address.
+  const [params, setParams] = useSearchParams();
+  const wantsNew = params.get("new") === "1";
+  const [seenNew, setSeenNew] = useState(false);
+  if (wantsNew !== seenNew) {
+    setSeenNew(wantsNew);
+    if (wantsNew && canEdit) setDialog((d) => ({ key: d.key + 1, open: true }));
+  }
+  useEffect(() => {
+    if (wantsNew) setParams({}, { replace: true });
+  }, [wantsNew, setParams]);
   // A "Check now" result is newer than the list it was loaded with.
   const list = (nodes.data ?? []).map((n) => {
     const f = fresh[n.id];
@@ -195,6 +209,13 @@ export function NodesPage() {
     <Page
       title="Nodes"
       description="Nodes are the gateways that enforce policy next to your agents. They run on infrastructure you own; this workspace only checks on them."
+      meta={
+        nodes.data && nodes.data.length > 0 ? (
+          <span className="count-line">
+            {list.filter((n) => n.status === "online").length} of {plural(list.length, "node")} online
+          </span>
+        ) : undefined
+      }
       actions={
         canEdit ? (
           <button type="button" className="btn btn-primary" onClick={() => openDialog()}>
@@ -210,6 +231,7 @@ export function NodesPage() {
       ) : list.length === 0 ? (
         <EmptyState
           title="No nodes registered"
+          icon={<NodesIcon />}
           action={
             canEdit ? (
               <button type="button" className="btn btn-primary" onClick={() => openDialog()}>
@@ -241,8 +263,15 @@ export function NodesPage() {
               {list.map((n) => (
                 <tr key={n.id}>
                   <th scope="row" className="cell-main">
-                    {n.name}
-                    <span className="cell-sub mono wrap-anywhere">{n.url}</span>
+                    <span className="name-cell">
+                      <span className="node-icon">
+                        <NodesIcon />
+                      </span>
+                      <span>
+                        {n.name}
+                        <span className="cell-sub mono wrap-anywhere">{n.url}</span>
+                      </span>
+                    </span>
                   </th>
                   <td>
                     <NodeStatusBadge status={n.status} />
@@ -251,9 +280,21 @@ export function NodesPage() {
                   <td>
                     <FeedBadge feed={n.feed} />
                   </td>
-                  <td>{integrationName(registry, n.deployment)}</td>
+                  <td>
+                    <Tag tone={n.deployment === "azure" ? "blue" : n.deployment === "local" ? "slate" : "teal"}>
+                      {integrationName(registry, n.deployment)}
+                    </Tag>
+                  </td>
                   <td className="num">{n.agent_count}</td>
-                  <td className="small">{formatDateTime(n.last_checked_at)}</td>
+                  <td className="ts nowrap">
+                    {n.last_checked_at ? (
+                      <time dateTime={n.last_checked_at} title={formatDateTime(n.last_checked_at)}>
+                        {formatWhen(n.last_checked_at)}
+                      </time>
+                    ) : (
+                      "Never"
+                    )}
+                  </td>
                   <td>
                     <div className="row-actions">
                       {canEdit && (
@@ -264,6 +305,7 @@ export function NodesPage() {
                           disabled={checking === n.id}
                           aria-label={`${checking === n.id ? "Checking…" : "Check now"}: ${n.name}`}
                         >
+                          <RefreshIcon />
                           {checking === n.id ? "Checking…" : "Check now"}
                         </button>
                       )}
@@ -279,22 +321,24 @@ export function NodesPage() {
                         <>
                           <button
                             type="button"
-                            className="btn btn-small"
+                            className="btn btn-small btn-icon-sm"
                             onClick={() => openDialog(n)}
                             aria-label={`Edit ${n.name}`}
+                            title="Edit"
                           >
-                            Edit
+                            <EditIcon />
                           </button>
                           <button
                             type="button"
-                            className="btn btn-small btn-danger-quiet"
+                            className="btn btn-small btn-icon-sm btn-danger-quiet"
                             onClick={() => {
                               remove.reset();
                               setDeleting(n);
                             }}
                             aria-label={`Remove ${n.name}`}
+                            title="Remove"
                           >
-                            Remove
+                            <TrashIcon />
                           </button>
                         </>
                       )}
@@ -315,7 +359,7 @@ export function NodesPage() {
         onSaved={(saved) => {
           setDialog((d) => ({ ...d, open: false }));
           setFresh((f) => ({ ...f, [saved.id]: saved }));
-          announce(`Node ${saved.name} saved. It is ${saved.status}.`);
+          announce(`Node ${saved.name} saved. It is ${saved.status}.`, { toast: true });
           nodes.reload();
         }}
       />

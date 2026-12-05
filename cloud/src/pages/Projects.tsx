@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { Agent, Project } from "../api/types";
 import { useApp } from "../app/AppContext";
-import { PlusIcon } from "../components/icons";
-import { EmptyState, ErrorNotice, Field, FormDialog, Loading, Page } from "../components/ui";
+import { AgentsIcon, NodesIcon, PlusIcon, ProjectsIcon } from "../components/icons";
+import { Avatar, EmptyState, ErrorNotice, Field, FormDialog, Loading, Page, Tag } from "../components/ui";
 import { useAction } from "../hooks/useAction";
 import { useQuery } from "../hooks/useQuery";
 import { splitError } from "../lib/errors";
@@ -58,27 +58,54 @@ export function ProjectDialog({ open, project, onClose, onSaved }: ProjectDialog
 function ProjectCard({ project, agents }: { project: Project; agents: Agent[] }) {
   const { registry } = useApp();
   const nodes = new Set(agents.map((a) => a.node_id).filter((id): id is string => !!id));
+  const frameworks = [...new Set(agents.map((a) => a.framework))];
   return (
-    <li className="card project-card">
-      <h2>
-        <Link to={`/projects/${project.id}`}>{project.name}</Link>
-      </h2>
-      <p className="card-meta">
-        {plural(agents.length, "agent")} · {plural(nodes.size, "node")}
-      </p>
+    <li className="card card-link project-card">
+      <div className="card-head">
+        <Avatar name={project.name} id={project.id} size={36} />
+        <div>
+          <h2>
+            <Link to={`/projects/${project.id}`}>{project.name}</Link>
+          </h2>
+          <p className="card-meta">
+            {plural(agents.length, "agent")} · {plural(nodes.size, "node")}
+          </p>
+        </div>
+      </div>
       {project.description && <p className="card-description">{project.description}</p>}
       {agents.length > 0 ? (
-        <ul className="agent-lines">
-          {agents.map((a) => (
+        <ul className="agent-lines" aria-label={`Agents in ${project.name}`}>
+          {agents.slice(0, 4).map((a) => (
             <li key={a.id}>
-              <Link to={`/agents/${a.id}`}>{a.name}</Link>
-              <span className="muted">{integrationName(registry, a.framework)}</span>
+              <span className="name-cell">
+                <Avatar name={a.name} id={a.agent_id} size={22} />
+                <Link to={`/agents/${a.id}`}>{a.name}</Link>
+              </span>
+              <span className="mono muted small">{a.agent_id}</span>
             </li>
           ))}
+          {agents.length > 4 && <li className="muted small">and {plural(agents.length - 4, "more agent")}</li>}
         </ul>
       ) : (
-        <p className="muted">No agents connected yet.</p>
+        <p className="muted small">No agents connected yet.</p>
       )}
+      <div className="card-foot">
+        <span className="tag-row">
+          {frameworks.length > 0 ? (
+            frameworks.map((f) => (
+              <Tag key={f} tone="violet">
+                {integrationName(registry, f)}
+              </Tag>
+            ))
+          ) : (
+            <Tag tone="neutral">Empty</Tag>
+          )}
+        </span>
+        <span className="inline-row muted small">
+          <AgentsIcon width={14} height={14} /> {agents.length}
+          <NodesIcon width={14} height={14} /> {nodes.size}
+        </span>
+      </div>
     </li>
   );
 }
@@ -89,11 +116,26 @@ export function ProjectsPage() {
   const agents = useQuery("agents", (s) => api.agents(undefined, s));
   const [creating, setCreating] = useState(false);
   const [dialogKey, setDialogKey] = useState(0);
+  const [params, setParams] = useSearchParams();
 
   const openCreate = () => {
     setDialogKey((k) => k + 1); // a fresh, empty form every time
     setCreating(true);
   };
+
+  // ?new=1 (from the command palette) opens the form straight away, then leaves the address.
+  const wantsNew = params.get("new") === "1";
+  const [seenNew, setSeenNew] = useState(false);
+  if (wantsNew !== seenNew) {
+    setSeenNew(wantsNew);
+    if (wantsNew && canEdit) {
+      setDialogKey((k) => k + 1);
+      setCreating(true);
+    }
+  }
+  useEffect(() => {
+    if (wantsNew) setParams({}, { replace: true });
+  }, [wantsNew, setParams]);
 
   return (
     <Page
@@ -111,7 +153,7 @@ export function ProjectsPage() {
       {!projects.data ? (
         projects.loading && <Loading label="Loading projects" />
       ) : projects.data.length === 0 ? (
-        <EmptyState title="No projects yet">
+        <EmptyState title="No projects yet" icon={<ProjectsIcon />}>
           {canEdit
             ? "Create a project, then connect the agents that belong to it."
             : "Nothing has been set up in this workspace yet."}
@@ -130,7 +172,7 @@ export function ProjectsPage() {
         onClose={() => setCreating(false)}
         onSaved={(p) => {
           setCreating(false);
-          announce(`Project ${p.name} created.`);
+          announce(`Project ${p.name} created.`, { toast: true });
           projects.reload();
         }}
       />

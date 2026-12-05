@@ -144,3 +144,45 @@ test("an agent can be connected without a mouse", async ({ page }) => {
   await expect(page).toHaveURL(/\/agents\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name })).toBeFocused();
 });
+
+test("the command palette jumps to a page and runs an action, by keyboard alone", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+
+  await page.keyboard.press("Control+k");
+  const palette = page.getByRole("dialog", { name: "Search and jump to" });
+  await expect(palette).toBeVisible();
+  await expect(palette.getByRole("combobox")).toBeFocused();
+
+  // The first match is active; Enter follows it and focus lands on the new page's heading.
+  await page.keyboard.type("polic");
+  await expect(palette.getByRole("option", { name: "Policies", exact: true })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await expect(palette).toBeHidden();
+  await expect(page).toHaveURL(/\/policies$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Policies" })).toBeFocused();
+
+  // Arrow keys move through the results; an action opens its form.
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("new");
+  await page.keyboard.press("ArrowDown");
+  await expect(palette.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowUp");
+  await expect(palette.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.type(" project");
+  await expect(palette.getByRole("combobox")).toHaveValue("new project");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "New project" })).toBeVisible();
+  await expect(page).toHaveURL(/\/projects$/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "New project" })).toBeHidden();
+
+  // Escape closes the palette and gives focus back.
+  const search = page.getByRole("button", { name: "Search" });
+  await tabTo(page, search);
+  await page.keyboard.press("Enter");
+  await expect(palette).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(palette).toBeHidden();
+  await expect(search).toBeFocused();
+});

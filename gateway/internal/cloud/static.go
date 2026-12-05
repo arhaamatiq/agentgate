@@ -1,10 +1,19 @@
 package cloud
 
 import (
+	"mime"
 	"net/http"
 	"path"
 	"strings"
 )
+
+// The web app ships its own fonts. Go's built-in table has no font types and
+// the distroless image has no /etc/mime.types, so without these the fonts
+// would go out as application/octet-stream.
+func init() {
+	_ = mime.AddExtensionType(".woff2", "font/woff2")
+	_ = mime.AddExtensionType(".woff", "font/woff")
+}
 
 // webApp serves the built single-page app from Options.WebDir.
 //

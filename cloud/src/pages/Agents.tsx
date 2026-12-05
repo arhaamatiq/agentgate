@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
 import { useApp } from "../app/AppContext";
-import { PlusIcon } from "../components/icons";
-import { EmptyState, ErrorNotice, Loading, Page, TableScroll } from "../components/ui";
+import { AgentsIcon, PlusIcon } from "../components/icons";
+import { Avatar, EmptyState, ErrorNotice, Loading, NodeStatusBadge, Page, TableScroll, Tag } from "../components/ui";
 import { useQuery } from "../hooks/useQuery";
+import { plural } from "../lib/format";
 import { integrationName } from "../lib/registry";
 
 export function AgentsPage() {
@@ -14,7 +15,7 @@ export function AgentsPage() {
   const policies = useQuery("policies", (s) => api.policies(s));
 
   const projectName = (id: string) => (projects.data ?? []).find((p) => p.id === id)?.name ?? "—";
-  const nodeName = (id: string | null) => (id ? (nodes.data ?? []).find((n) => n.id === id)?.name ?? "—" : "—");
+  const nodeOf = (id: string | null) => (id ? (nodes.data ?? []).find((n) => n.id === id) : undefined);
   const policyName = (id: string | null) => (id ? (policies.data ?? []).find((p) => p.id === id)?.name ?? "—" : "—");
 
   return (
@@ -28,6 +29,7 @@ export function AgentsPage() {
           </Link>
         ) : undefined
       }
+      meta={agents.data && agents.data.length > 0 ? <span className="count-line">{plural(agents.data.length, "agent")}</span> : undefined}
     >
       <ErrorNotice error={agents.error} onRetry={agents.reload} />
       {!agents.data ? (
@@ -35,6 +37,7 @@ export function AgentsPage() {
       ) : agents.data.length === 0 ? (
         <EmptyState
           title="No agents connected"
+          icon={<AgentsIcon />}
           action={
             canEdit ? (
               <Link className="btn btn-primary" to="/agents/new">
@@ -52,7 +55,6 @@ export function AgentsPage() {
             <thead>
               <tr>
                 <th scope="col">Name</th>
-                <th scope="col">Agent ID</th>
                 <th scope="col">Project</th>
                 <th scope="col">Framework</th>
                 <th scope="col">Enforcement</th>
@@ -61,21 +63,44 @@ export function AgentsPage() {
               </tr>
             </thead>
             <tbody>
-              {agents.data.map((a) => (
-                <tr key={a.id}>
-                  <th scope="row">
-                    <Link to={`/agents/${a.id}`}>{a.name}</Link>
-                  </th>
-                  <td className="mono">{a.agent_id}</td>
-                  <td>
-                    <Link to={`/projects/${a.project_id}`}>{projectName(a.project_id)}</Link>
-                  </td>
-                  <td>{integrationName(registry, a.framework)}</td>
-                  <td>{integrationName(registry, a.enforcement)}</td>
-                  <td>{nodeName(a.node_id)}</td>
-                  <td>{a.policy_id ? <Link to={`/policies/${a.policy_id}`}>{policyName(a.policy_id)}</Link> : "—"}</td>
-                </tr>
-              ))}
+              {agents.data.map((a) => {
+                const node = nodeOf(a.node_id);
+                return (
+                  <tr key={a.id}>
+                    <th scope="row" className="cell-main">
+                      <span className="name-cell">
+                        <Avatar name={a.name} id={a.agent_id} />
+                        <span>
+                          <Link to={`/agents/${a.id}`}>{a.name}</Link>
+                          <span className="cell-sub mono">{a.agent_id}</span>
+                        </span>
+                      </span>
+                    </th>
+                    <td>
+                      <Link to={`/projects/${a.project_id}`}>{projectName(a.project_id)}</Link>
+                    </td>
+                    <td>
+                      <Tag tone="violet">{integrationName(registry, a.framework)}</Tag>
+                    </td>
+                    <td>
+                      <Tag tone={a.enforcement === "go-gateway" ? "blue" : "teal"}>{integrationName(registry, a.enforcement)}</Tag>
+                    </td>
+                    <td>
+                      {node ? (
+                        <span className="badge-row">
+                          <span className="nowrap">{node.name}</span>
+                          <NodeStatusBadge status={node.status} />
+                        </span>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                    <td>
+                      {a.policy_id ? <Link to={`/policies/${a.policy_id}`}>{policyName(a.policy_id)}</Link> : <span className="muted">None</span>}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </TableScroll>

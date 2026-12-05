@@ -3,9 +3,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ACTIVITY_STREAM_URL, api } from "../api/client";
 import type { Decision, Source } from "../api/types";
 import { useApp } from "../app/AppContext";
+import { DecisionChart } from "../components/charts";
 import { DecisionDetail, DecisionTable } from "../components/decisions";
-import { BlockIcon, CheckIcon, WarnIcon } from "../components/icons";
-import { EmptyState, ErrorNotice, Field, Loading, Page, Section, TableScroll } from "../components/ui";
+import { ActivityIcon, BlockIcon, CheckIcon, GaugeIcon, NodesIcon, PauseIcon, PlayIcon, WarnIcon } from "../components/icons";
+import { EmptyState, ErrorNotice, Field, Kpi, Loading, Meter, Page, Section, TableScroll } from "../components/ui";
 import { useQuery } from "../hooks/useQuery";
 import {
   agentStats,
@@ -20,7 +21,8 @@ import {
   type Filters,
   type WindowId,
 } from "../lib/activity";
-import { formatPercent, plural } from "../lib/format";
+import { formatLatency, formatPercent, plural } from "../lib/format";
+import { compact, summarize } from "../lib/stats";
 
 const PAGE_SIZE = 100;
 const ANNOUNCE_EVERY_MS = 5000;
@@ -61,7 +63,7 @@ function SourceList({ sources }: { sources: Source[] }) {
             {s.state === "connected" ? <CheckIcon /> : s.state === "unavailable" ? <BlockIcon /> : <WarnIcon />}
             {s.node_name}: {SOURCE_TEXT[s.state] ?? s.state}
           </span>
-          {s.error && s.state !== "connected" && <span className="small muted"> {s.error}</span>}
+          {s.error && s.state !== "connected" && <span className="small muted">{s.error}</span>}
         </li>
       ))}
     </ul>
@@ -171,6 +173,7 @@ export function ActivityPage() {
   const shown = filtered.slice(0, visible);
   const stats = agentStats(filtered);
   const overall = blockRate(filtered);
+  const summary = summarize(filtered);
   const sourceList = Object.values(sources).sort((a, b) => a.node_name.localeCompare(b.node_name));
   const nodeOptions = new Map<string, string>();
   for (const n of nodes.data ?? []) nodeOptions.set(n.id, n.name);
@@ -194,7 +197,7 @@ export function ActivityPage() {
       actions={
         <button
           type="button"
-          className="btn"
+          className={`btn${feed.paused ? " btn-primary" : ""}`}
           onClick={() => {
             if (feed.paused) {
               unannounced.current = { total: 0, blocked: 0 };
@@ -206,19 +209,30 @@ export function ActivityPage() {
             }
           }}
         >
+          {feed.paused ? <PlayIcon /> : <PauseIcon />}
           {feed.paused ? `Resume (${feed.pending.length} new)` : "Pause"}
         </button>
       }
     >
-      <div className="live-status" data-stream={feed.paused ? "paused" : stream} data-testid="live-status">
-        <span className={`live-dot${!feed.paused && stream === "open" ? " is-live" : ""}`} aria-hidden="true" />
-        <p>{statusText}</p>
+      <div className="live-bar">
+        <div className="live-status" data-stream={feed.paused ? "paused" : stream} data-testid="live-status">
+          <span className={`live-dot${!feed.paused && stream === "open" ? " is-live" : ""}`} aria-hidden="true" />
+          <p>{statusText}</p>
+        </div>
+        <SourceList sources={sourceList} />
       </div>
-      <SourceList sources={sourceList} />
       <ErrorNotice error={history.error} />
 
       {noFeeds ? (
-        <EmptyState title="No decision feed to show" action={<Link className="btn btn-primary" to="/nodes">Go to Nodes</Link>}>
+        <EmptyState
+          title="No decision feed to show"
+          icon={<NodesIcon />}
+          action={
+            <Link className="btn btn-primary" to="/nodes">
+              Go to Nodes
+            </Link>
+          }
+        >
           Register a node and start its gateway with the decision feed on (AGENTGATE_DECISION_FEED=true). Decisions
           then stream here as agents make tool calls.
         </EmptyState>
@@ -290,8 +304,30 @@ export function ActivityPage() {
             )}
           </form>
 
+          <section className="section" style={{ marginTop: 0 }} aria-label="The decisions that match the filters, at a glance">
+            <div className="kpis">
+              <Kpi label="Decisions" icon={<ActivityIcon />} value={compact(summary.total)} sub={isFiltered(filters) ? "Matching the filters" : "Loaded in this view"} />
+              <Kpi label="Blocked" icon={<BlockIcon />} value={formatPercent(overall.rate)} sub={plural(summary.blocked, "blocked call")}>
+                <Meter value={overall.rate} kind="block" />
+              </Kpi>
+              <Kpi label="Fail-closed" icon={<WarnIcon />} value={compact(summary.failClosed)} sub="Blocked because a dependency gave no answer" />
+              <Kpi
+                label="Median latency"
+                icon={<GaugeIcon />}
+                value={summary.p50 === null ? "—" : formatLatency(summary.p50)}
+                sub={summary.p99 === null ? "No decisions yet" : `p99 ${formatLatency(summary.p99)}`}
+              />
+            </div>
+          </section>
+
+          <DecisionChart
+            title="Decisions over time"
+            decisions={filtered}
+            subtitle={isFiltered(filters) ? "The decisions that match the filters." : "Every decision loaded in this view."}
+          />
+
           <Section title="Decisions">
-            <p className="muted" data-testid="decision-count">
+            <p className="count-line" data-testid="decision-count">
               Showing {shown.length} of {plural(filtered.length, "matching decision")}
               {isFiltered(filters) ? ` (${feed.rows.length} loaded)` : ""}. The browser keeps the latest {MAX_ROWS}.
             </p>
@@ -318,7 +354,7 @@ export function ActivityPage() {
           </Section>
 
           <Section title="Block rate by agent">
-            <p className="muted">
+            <p className="muted small">
               Over the {plural(filtered.length, "loaded decision")} that match the filters above, not all time:{" "}
               {overall.blocked} blocked ({formatPercent(overall.rate)}).
             </p>
@@ -348,7 +384,12 @@ export function ActivityPage() {
                         </th>
                         <td className="num">{s.total}</td>
                         <td className="num">{s.blocked}</td>
-                        <td className="num">{formatPercent(s.rate)}</td>
+                        <td className="num">
+                          <span className="meter-cell">
+                            <Meter value={s.rate} kind="block" />
+                            {formatPercent(s.rate)}
+                          </span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

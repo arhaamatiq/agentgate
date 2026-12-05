@@ -3,8 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { api, errorMessage } from "../api/client";
 import type { Agent, AgentInput, IntegrationKind, Node, Policy, Project, Setup } from "../api/types";
 import { useApp } from "../app/AppContext";
-import { WarnIcon } from "../components/icons";
-import { ErrorNotice, Field, FileTabs, Loading, LockedNotice, Page, SetupSteps } from "../components/ui";
+import { CheckIcon, WarnIcon } from "../components/icons";
+import { Avatar, ErrorNotice, Field, FileTabs, Loading, LockedNotice, Page, SetupSteps, StepNumber } from "../components/ui";
 import { useAction } from "../hooks/useAction";
 import { useQuery } from "../hooks/useQuery";
 import { splitError } from "../lib/errors";
@@ -43,7 +43,6 @@ export function AgentFormPage() {
   const { canEdit } = useApp();
   const editing = id !== undefined;
   const title = editing ? "Edit agent" : "Connect agent";
-  const back = editing ? { to: `/agents/${id}`, label: "Agent" } : { to: "/agents", label: "Agents" };
 
   const projects = useQuery("projects", (s) => api.projects(s));
   const nodes = useQuery("nodes", (s) => api.nodes(s));
@@ -56,7 +55,14 @@ export function AgentFormPage() {
   return (
     <Page
       title={title}
-      back={back}
+      crumbs={
+        editing
+          ? [
+              { to: "/agents", label: "Agents" },
+              { to: `/agents/${id}`, label: agent.data?.name ?? "Agent" },
+            ]
+          : [{ to: "/agents", label: "Agents" }]
+      }
       description={
         editing
           ? undefined
@@ -184,7 +190,7 @@ function AgentForm({ agent, projects, nodes, policies, defaultProject }: FormPro
   // ---- submit ----
   const save = useAction(async () => {
     const saved = agent ? await api.updateAgent(agent.id, input) : await api.createAgent(input);
-    announce(agent ? "Agent saved." : `Agent ${saved.name} connected.`);
+    announce(agent ? "Agent saved." : `Agent ${saved.name} connected.`, { toast: true });
     navigate(`/agents/${saved.id}`);
   });
   const server = splitError(save.error, FIELD_LABELS);
@@ -243,9 +249,10 @@ function AgentForm({ agent, projects, nodes, policies, defaultProject }: FormPro
           </div>
         )}
 
-        {kinds.map((kind) => (
+        {kinds.map((kind, i) => (
           <ChoiceGroup
             key={kind.id}
+            step={i + 1}
             kind={kind}
             selection={selection}
             error={err(kind.id)}
@@ -259,7 +266,10 @@ function AgentForm({ agent, projects, nodes, policies, defaultProject }: FormPro
         ))}
 
         <fieldset className="form-section">
-          <legend>Agent</legend>
+          <legend>
+            <StepNumber n={kinds.length + 1} />
+            Agent
+          </legend>
           {projects.length === 0 ? (
             <div className="notice">
               <p>
@@ -405,6 +415,7 @@ function article(word: string): string {
 }
 
 interface ChoiceGroupProps {
+  step: number;
   kind: IntegrationKind;
   selection: Selection;
   error?: string;
@@ -414,14 +425,17 @@ interface ChoiceGroupProps {
 }
 
 /** One registry kind as a group of radio cards. Options that cannot be picked say why. */
-function ChoiceGroup({ kind, selection, error, groupReason, onPick }: ChoiceGroupProps) {
+function ChoiceGroup({ step, kind, selection, error, groupReason, onPick }: ChoiceGroupProps) {
   const { registry } = useApp();
   const base = useId();
   const options = integrationsOfKind(registry, kind.id);
   const described = [kind.description ? `${base}-help` : null, error ? `${base}-error` : null].filter(Boolean).join(" ");
   return (
     <fieldset className="form-section choice-group" aria-describedby={described || undefined}>
-      <legend>{kind.name}</legend>
+      <legend>
+        <StepNumber n={step} />
+        {kind.name}
+      </legend>
       {kind.description && (
         <p className="choice-help" id={`${base}-help`}>
           {kind.description}
@@ -445,8 +459,14 @@ function ChoiceGroup({ kind, selection, error, groupReason, onPick }: ChoiceGrou
                 aria-describedby={`${id}-summary${reason ? ` ${id}-reason` : ""}`}
               />
               <div className="choice-body">
-                <label htmlFor={id}>{opt.name}</label>
-                {opt.vendor && <span className="choice-vendor">{opt.vendor}</span>}
+                <span className="choice-top">
+                  <Avatar name={opt.name} id={opt.id} />
+                  <span>
+                    <label htmlFor={id}>{opt.name}</label>
+                    {opt.vendor && <span className="choice-vendor block">{opt.vendor}</span>}
+                  </span>
+                  {checked && <CheckIcon className="choice-check" />}
+                </span>
                 <p className="choice-summary" id={`${id}-summary`}>
                   {opt.summary}
                 </p>
@@ -481,7 +501,10 @@ function ConfigurationPreview({ summary, canPreview, loading, preview }: Preview
   const setup = canPreview ? preview.setup : undefined;
   return (
     <aside className="connect-preview" aria-labelledby={headingId}>
-      <h2 id={headingId}>Configuration preview</h2>
+      <div className="preview-head">
+        <h2 id={headingId}>Configuration preview</h2>
+        {canPreview && !loading && !preview.error && setup && <span className="badge badge-allow">Ready</span>}
+      </div>
       <p className="preview-summary" data-testid="preview-summary">
         {summary}
       </p>

@@ -8,6 +8,8 @@ const dateTimeFmt = new Intl.DateTimeFormat(undefined, {
   second: "2-digit",
 });
 
+const shortDateTimeFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
 function parse(ts: string | null | undefined): Date | null {
   if (!ts) return null;
   const d = new Date(ts);
@@ -17,6 +19,13 @@ function parse(ts: string | null | undefined): Date | null {
 export function formatTime(ts: string | null | undefined): string {
   const d = parse(ts);
   return d ? timeFmt.format(d) : "—";
+}
+
+/** The time alone for today, the date and time otherwise. */
+export function formatWhen(ts: string | null | undefined, now = new Date()): string {
+  const d = parse(ts);
+  if (!d) return "—";
+  return d.toDateString() === now.toDateString() ? timeFmt.format(d) : shortDateTimeFmt.format(d);
 }
 
 export function formatDateTime(ts: string | null | undefined): string {

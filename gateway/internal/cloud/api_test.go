@@ -448,6 +448,7 @@ func TestWebApp(t *testing.T) {
 	write("index.html", "<!doctype html><title>AgentGate</title>")
 	write("assets/app-3f9a.js", "console.log('app')")
 	write("favicon.svg", "<svg/>")
+	write("assets/geist-latin-wght-normal-1a2b.woff2", "wOF2")
 	a, _ := newAPI(t, Options{WebDir: dir})
 
 	get := func(method, path string) (*http.Response, string) {
@@ -472,6 +473,9 @@ func TestWebApp(t *testing.T) {
 	if resp.StatusCode != 200 || body != "console.log('app')" || !strings.Contains(resp.Header.Get("Cache-Control"), "immutable") ||
 		resp.Header.Get("X-Content-Type-Options") != "nosniff" {
 		t.Errorf("asset: %d, headers %v", resp.StatusCode, resp.Header)
+	}
+	if resp, _ := get("GET", "/assets/geist-latin-wght-normal-1a2b.woff2"); resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "font/woff2" {
+		t.Errorf("font: %d, type %q", resp.StatusCode, resp.Header.Get("Content-Type"))
 	}
 	if resp, _ := get("GET", "/favicon.svg"); resp.StatusCode != 200 || resp.Header.Get("Cache-Control") != "no-cache" {
 		t.Errorf("favicon: %d, cache %q", resp.StatusCode, resp.Header.Get("Cache-Control"))
