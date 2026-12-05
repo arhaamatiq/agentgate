@@ -199,6 +199,15 @@ git clone https://github.com/arhaamatiq/agentgate && cd agentgate
 docker compose up -d --build
 ```
 
+**Microsoft Agent Framework**, through the Agent Control Specification: one
+middleware puts every tool call of an Agent Framework agent in front of the
+gateway before it runs. See [integrations/acs](integrations/acs/).
+
+```python
+agent = Agent(client=client, name="reporting-agent", tools=[...],
+              middleware=[agentgate_middleware("http://localhost:8080")])
+```
+
 More: [running the gateway](docs/gateway.md), [writing policies](docs/policies.md)
 and [judge backends](docs/judges.md).
 Kubernetes manifests are in [`deploy/k8s`](deploy/k8s). They render with
@@ -207,10 +216,63 @@ any run recorded in this repository.
 
 ---
 
+## AgentGate Cloud
+
+A web console for the gateway: which agents exist, what each one may do,
+where the gateways run, and every decision as it is made.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/cloud-activity-dark.png">
+  <img alt="AgentGate Cloud, the Activity page: tool calls from three agents, allowed and blocked, as they are decided" src="docs/cloud-activity.png">
+</picture>
+
+<sub>The [Azure reference deployment](deploy/azure/): three demo agents on
+Microsoft Agent Framework, checked by a gateway whose judge runs on
+`gpt-4.1-mini` in Azure OpenAI.</sub>
+
+- **Activity.** Decisions stream from the gateway to the browser over
+  Server-Sent Events: the verdict, the rule or the judge's reasoning behind
+  it, and how long it took. Filter by agent, tool, verdict or time.
+- **Projects, agents, policies.** An agent keeps an identity and a
+  configuration. A policy is written once, assigned to many agents, and
+  rendered as the policy file the gateway loads.
+- **Connect an agent.** Choose the framework (Microsoft Agent Framework,
+  OpenAI SDK, LangChain, MCP), the enforcement engine (the Go gateway or the
+  in-process Python library) and where the gateway runs. The console writes
+  the setup for that combination. The choices come from one registry, which
+  lists a combination as available only if this repository implements it.
+- **Nodes.** Gateways you run, registered by address. The console reads their
+  health and their decisions. It is never in the path of a decision, and a
+  gateway works the same without it.
+- **Everywhere.** A command palette (Ctrl K / ⌘K) to jump to any page,
+  record or action; light, dark or system theme; every chart has a table
+  view with its numbers.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.cloud.yml up -d --build
+# then open http://localhost:8090
+```
+
+The web app is React and TypeScript ([cloud/](cloud/)). Behind it is a small
+management API in Go with PostgreSQL (`agentgate-cloud`), a separate process
+from the gateway. The end-to-end tests drive the app in a browser against a
+real gateway and management API, and every view is scanned for WCAG 2.2 AA
+violations with axe, in light and dark; CI runs both.
+
+This is version 0.1. It has one workspace and no sign-in (an optional admin
+token guards changes), and nodes are registered by hand. A reference
+deployment on Azure Container Apps, with the judge on an Azure OpenAI model,
+is in [deploy/azure](deploy/azure/); its smoke and load test results are in
+[RESULTS.md](RESULTS.md#azure-container-apps).
+
+---
+
 ## Built with
 
-Go · Python · gRPC · Apache Kafka · PostgreSQL · Redis · Docker · Kubernetes
-(manifests only, not yet deployed) · Model Context Protocol
+Go · Python · TypeScript · React · gRPC · Apache Kafka · PostgreSQL · Redis ·
+Docker · Kubernetes (manifests only, not yet deployed) · Azure Container Apps
+and Azure OpenAI (reference deployment) · Model Context Protocol · Microsoft
+Agent Framework and the Agent Control Specification · Playwright and axe-core
 
 ### Engineering highlights
 
@@ -234,12 +296,15 @@ Go · Python · gRPC · Apache Kafka · PostgreSQL · Redis · Docker · Kuberne
 ## Repository layout
 
 ```
-agentgate/   Python library and the gRPC judge service
-gateway/     Go gateway, rule engine, audit writer and verifier, load generator
-deploy/      policy, Kubernetes manifests
-bench/       benchmark datasets, scripts and results
-research/    studies on outside benchmarks, each with its own pinned environment
-docs/        gateway, policy and judge guides
+agentgate/      Python library and the gRPC judge service
+gateway/        Go gateway, rule engine, audit writer and verifier, load generator,
+                and the AgentGate Cloud management API
+cloud/          AgentGate Cloud web app (React, TypeScript) and its end-to-end tests
+integrations/   Microsoft Agent Framework through the Agent Control Specification
+deploy/         policy, Kubernetes manifests, Azure Container Apps deployment
+bench/          benchmark datasets, scripts and results
+research/       studies on outside benchmarks, each with its own pinned environment
+docs/           gateway, policy and judge guides
 ```
 
 ```bash
