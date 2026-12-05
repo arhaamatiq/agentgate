@@ -68,6 +68,7 @@ func main() {
 	dur := flag.Duration("duration", 30*time.Second, "measured duration")
 	warm := flag.Duration("warmup", 5*time.Second, "unmeasured warmup at the same load")
 	out := flag.String("out", "", "write JSON summary here")
+	compact := flag.Bool("compact", false, "print the summary on one line, for log collectors that store each line apart")
 	flag.Parse()
 
 	client := &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{
@@ -93,7 +94,12 @@ func main() {
 	s.Concurrency, s.PayloadPool, s.URL, s.ClientCPUs = *conc, len(pool), *url, runtime.NumCPU()
 	s.GoVersion, s.ProbeSkipped, s.WarmupSeconds = runtime.Version(), skipped, warm.Seconds()
 	b, _ := json.MarshalIndent(s, "", "  ")
-	fmt.Println(string(b))
+	if *compact {
+		line, _ := json.Marshal(s)
+		fmt.Println(string(line))
+	} else {
+		fmt.Println(string(b))
+	}
 	if *out != "" {
 		_ = os.WriteFile(*out, append(b, '\n'), 0o644)
 	}
