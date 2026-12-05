@@ -6,7 +6,8 @@
 Everything goes through the public URL, the way a browser does: the web app
 loads, the management API answers, the node is online with its decision feed
 on, the history holds allowed and blocked decisions made by the demo agents,
-and new decisions arrive over the live stream. The first checks wait out a
+the judge's model has decided some of them, and new decisions arrive over the
+live stream. The first checks wait out a
 cold start (the apps scale to zero when unused).
 
 Writes bench/results/azure/smoke.json. Exit status 1 if any check fails.
@@ -91,6 +92,14 @@ def main() -> int:
         allow = sum(1 for x in d if x["verdict"] == "allow")
         return allow > 0 and len(d) - allow > 0, f"{len(d)} decisions, {allow} allowed, {len(d) - allow} blocked"
 
+    def judge():
+        # A call the rules cannot settle goes to the judge; with no model, or a model that fails, the
+        # gateway blocks it fail-closed instead. So one judged decision shows the model answering.
+        d = json.loads(get(api + "/activity?limit=500")[1])["decisions"]
+        judged = sum(1 for x in d if x["tier"] == 2 and not x["fail_closed"])
+        closed = sum(1 for x in d if x["fail_closed"])
+        return judged > 0, f"{judged} of {len(d)} decided by the judge's model, {closed} fail-closed"
+
     def stream():
         seen, started = 0, time.time()
         with urllib.request.urlopen(api + "/activity/stream", timeout=30) as r:
@@ -106,6 +115,7 @@ def main() -> int:
         ("a write without the admin token is refused", writes_need_the_token),
         ("node is online with the decision feed on", node),
         ("history has allowed and blocked decisions", history),
+        ("the judge's model decides what the rules cannot", judge),
         ("new decisions arrive on the live stream", stream)]]
 
     out = Path(args.out)
