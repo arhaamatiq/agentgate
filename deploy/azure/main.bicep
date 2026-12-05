@@ -28,8 +28,12 @@ param judge string = 'azure-openai'
 @secure()
 param judgeApiKey string = ''
 
-param judgeModel string = 'gpt-4o-mini'
-param judgeModelVersion string = '2024-07-18'
+// gpt-4o-mini, which the benchmarks in this repository use through OpenAI,
+// can no longer be deployed on Azure as a regional (Standard) model, and new
+// subscriptions rarely have GlobalStandard quota for it. gpt-4.1-mini takes
+// the same requests (JSON output, temperature 0, max_tokens).
+param judgeModel string = 'gpt-4.1-mini'
+param judgeModelVersion string = '2025-04-14'
 
 @description('Model capacity in thousands of tokens per minute.')
 param judgeCapacity int = 10
