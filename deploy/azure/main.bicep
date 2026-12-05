@@ -35,8 +35,11 @@ param judgeApiKey string = ''
 param judgeModel string = 'gpt-4.1-mini'
 param judgeModelVersion string = '2025-04-14'
 
+// Billed per token, not per unit of capacity. 10 was too little: the load generator's first pass
+// sends the 186 benchmark calls the rules cannot settle to the judge one after another, and at 10K
+// tokens per minute most of them came back 429.
 @description('Model capacity in thousands of tokens per minute.')
-param judgeCapacity int = 10
+param judgeCapacity int = 100
 
 @description('Deployment type of the judge model: GlobalStandard where the subscription has quota for it, Standard (one region) otherwise.')
 @allowed(['GlobalStandard', 'Standard'])
