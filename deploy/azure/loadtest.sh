@@ -14,7 +14,10 @@ RG=${RESOURCE_GROUP:-agentgate} NAME=${NAME:-agentgate} RATE=${RATE:-200} DURATI
 job=$NAME-loadtest
 output() { az deployment group show -g "$RG" -n "$NAME" --query "properties.outputs.$1.value" -o tsv; }
 registry=$(output registry) identity=$(output pullIdentity) node=$(output nodeUrl)
-tag=$(az deployment group show -g "$RG" -n "$NAME" --query properties.parameters.imageTag.value -o tsv)
+param() { az deployment group show -g "$RG" -n "$NAME" --query "properties.parameters.$1.value" -o tsv; }
+tag=$(param imageTag)
+# Recorded with the result, so the numbers say what they were measured on.
+export LT_LOCATION=$(param location) LT_TAG=$tag LT_JUDGE=$(param judge) LT_JUDGE_MODEL=$(param judgeModel)
 
 az containerapp job delete -g "$RG" -n "$job" --yes -o none 2>/dev/null || true
 az containerapp job create -g "$RG" -n "$job" --environment "$(output environment)" -o none \
@@ -35,12 +38,19 @@ echo "execution $status"
 out=bench/results/azure/loadtest_${RATE}rps.json
 mkdir -p "$(dirname "$out")"
 # The summary is the JSON object the load generator prints last.
-az containerapp job logs show -g "$RG" -n "$job" --container "$job" --execution "$execution" --format text \
+az containerapp job logs show -g "$RG" -n "$job" --container "$job" --execution "$execution" --format text --tail 300 \
   | python3 -c '
-import json, sys
+import json, os, sys
 text = sys.stdin.read()
 start = text.rfind("\n{")
 summary = json.loads(text[start:text.rfind("}") + 1])
+summary["deployment"] = {
+    "platform": "Azure Container Apps (consumption)",
+    "location": os.environ["LT_LOCATION"], "image_tag": os.environ["LT_TAG"],
+    "judge": os.environ["LT_JUDGE"], "judge_model": os.environ["LT_JUDGE_MODEL"],
+    "gateway_container": {"cpu": 0.25, "memory_gib": 0.5, "replicas": 1},
+    "load_generator": {"cpu": 1, "memory_gib": 2, "where": "a Container Apps job in the same environment"},
+}
 json.dump(summary, sys.stdout, indent=2)
 print()' > "$out"
 python3 -c "

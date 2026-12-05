@@ -111,6 +111,17 @@ build cloud --build-arg VERSION="$TAG" -f Dockerfile.cloud .
 build demo-agents integrations/acs
 build loadgen --build-arg GATEWAY_IMAGE="$registry/agentgate/gateway:$TAG" -f $here/Dockerfile.loadgen .
 
+# Pass 1 re-applies the model account, which can then stay "Accepted" for a few minutes; pass 3
+# references it again and Azure refuses to touch an account that is still provisioning.
+if [[ $JUDGE == azure-openai ]]; then
+  for _ in $(seq 60); do
+    state=$(az cognitiveservices account list -g "$RG" --query "[?kind=='OpenAI'].properties.provisioningState | [0]" -o tsv)
+    [[ $state == Succeeded ]] && break
+    echo "model account: $state, waiting"
+    sleep 10
+  done
+fi
+
 echo "== 3/3 container apps"
 deploy true
 url=$(output url)

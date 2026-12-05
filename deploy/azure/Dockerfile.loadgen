@@ -1,5 +1,6 @@
 # The gateway's load generator with the benchmark calls it sends (loadtest.sh).
-ARG GATEWAY_IMAGE
+# deploy.sh passes the gateway image it has just pushed.
+ARG GATEWAY_IMAGE=agentgate/gateway
 FROM ${GATEWAY_IMAGE}
 COPY bench/data/dev_set.jsonl /bench/data/dev_set.jsonl
 ENTRYPOINT ["/usr/local/bin/agentgate-loadgen"]
