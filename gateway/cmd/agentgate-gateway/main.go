@@ -176,10 +176,12 @@ func build(ctx context.Context, cfg *gateway.Config) (*gateway.Gateway, func(), 
 
 func serve(ctx context.Context, cfg *gateway.Config, gw *gateway.Gateway) {
 	srv := &http.Server{Addr: cfg.Listen, Handler: gw.Handler(), ReadHeaderTimeout: 5 * time.Second}
+	// Shutdown waits for connections to go idle, which a decision stream never does.
+	srv.RegisterOnShutdown(gw.CloseStreams)
 	go func() {
 		slog.Info("agentgate gateway listening", "addr", cfg.Listen, "version", version,
 			"judge", cfg.Judge.Address, "state", cfg.State.Backend, "audit", cfg.Audit.Backend+"/"+cfg.Audit.Mode,
-			"agents", len(cfg.Agents))
+			"agents", len(cfg.Agents), "decision_feed", cfg.Feed.Enabled)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			fatal("listen", err)
 		}

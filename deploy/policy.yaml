@@ -24,6 +24,14 @@ audit:
   mode: async              # async: block only if Kafka backs up; sync: wait for ack
   include_arguments: true
 
+# Live decision feed, read by AgentGate Cloud: GET /v1/decisions and its
+# Server-Sent Events stream. Off by default; AGENTGATE_DECISION_FEED=true
+# turns it on.
+feed:
+  enabled: false
+  buffer: 1000             # decisions kept in memory for history and reconnects
+  token: ${AGENTGATE_FEED_TOKEN}   # if set, readers must send it as a bearer token
+
 # /v1/check callers (the Python SDK) may send their own scope.
 allow_inline_scope: true
 

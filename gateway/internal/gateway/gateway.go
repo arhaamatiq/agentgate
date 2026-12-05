@@ -23,6 +23,7 @@ import (
 
 	judgev1 "github.com/arhaamatiq/agentgate/gateway/gen/judgev1"
 	"github.com/arhaamatiq/agentgate/gateway/internal/audit"
+	"github.com/arhaamatiq/agentgate/gateway/internal/feed"
 	"github.com/arhaamatiq/agentgate/gateway/internal/judge"
 	"github.com/arhaamatiq/agentgate/gateway/internal/pyjson"
 	"github.com/arhaamatiq/agentgate/gateway/internal/rules"
@@ -36,10 +37,24 @@ type Gateway struct {
 	store   state.Store
 	audit   audit.Sink
 	metrics *Metrics
+	feed    *feed.Feed // nil unless cfg.Feed.Enabled
 }
 
 func New(cfg *Config, j judge.Judge, st state.Store, sink audit.Sink, m *Metrics) *Gateway {
-	return &Gateway{cfg: cfg, engine: rules.New(cfg.Tools), judge: j, store: st, audit: sink, metrics: m}
+	g := &Gateway{cfg: cfg, engine: rules.New(cfg.Tools), judge: j, store: st, audit: sink, metrics: m}
+	if cfg.Feed.Enabled {
+		g.feed = feed.New(cfg.Feed.Buffer)
+	}
+	return g
+}
+
+// CloseStreams ends every open decision stream and refuses new ones. A
+// server calls it when shutting down: streaming connections never go idle,
+// so they would otherwise hold the drain open until its deadline.
+func (g *Gateway) CloseStreams() {
+	if g.feed != nil {
+		g.feed.Close()
+	}
 }
 
 type CheckRequest struct {
@@ -236,6 +251,14 @@ func (g *Gateway) finish(ctx context.Context, req *CheckRequest, res *Result) {
 			*res = block("audit_unavailable", "high", "Audit pipeline unavailable ("+err.Error()+") — blocking by default (fail-closed)", true)
 			res.DecisionID, res.LatencyUS = id, lat
 		}
+	}
+	if g.feed != nil {
+		// A copy: the audit sink may still hold ev, and the verdict the caller
+		// gets can differ from the one ev was built with (audit failure above).
+		final := *ev
+		final.Verdict, final.Tier, final.Policy, final.Severity = res.Verdict, res.Tier, res.Policy, res.Severity
+		final.Reasoning, final.FailClosed, final.Cached = res.Reasoning, res.FailClosed, res.Cached
+		g.feed.Publish(&final)
 	}
 	g.metrics.Decisions.WithLabelValues(res.Verdict, fmt.Sprint(res.Tier), res.Policy).Inc()
 	g.metrics.DecisionLatency.WithLabelValues(fmt.Sprint(res.Tier)).Observe(float64(res.LatencyUS) / 1e6)
