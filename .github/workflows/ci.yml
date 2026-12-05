@@ -13,6 +13,17 @@ jobs:
       - run: python -m build && twine check dist/*
   go:
     runs-on: ubuntu-latest
+    # For the management API's PostgreSQL store; without the DSN those tests skip.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: agentgate, POSTGRES_PASSWORD: agentgate, POSTGRES_DB: agentgate_cloud_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U agentgate -d agentgate_cloud_test"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      AGENTGATE_TEST_PG_DSN: postgres://agentgate:agentgate@localhost:5432/agentgate_cloud_test?sslmode=disable
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -32,6 +43,42 @@ jobs:
         with: { go-version: "1.26", cache-dependency-path: gateway/go.sum }
       - run: pip install -e . sqlparse==0.5.5  # the Go keyword table is generated from 0.5.5
       - run: PYTHON=python ./bench/parity/run_parity.sh
+  cloud:
+    # AgentGate Cloud web app: types, lint, unit tests and build, then the
+    # Playwright end-to-end tests and axe accessibility scans (WCAG 2.2 AA).
+    # The end-to-end tests run against a real gateway and management API,
+    # built here from gateway/ (cloud/e2e/start-stack.sh).
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: cloud }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24", cache: npm, cache-dependency-path: cloud/package-lock.json }
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.26", cache-dependency-path: gateway/go.sum }
+      - run: npm ci
+      - run: npm run typecheck && npm run lint && npm test && npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: cloud/playwright-report, retention-days: 7 }
+  acs:
+    # Microsoft Agent Framework through the Agent Control Specification: the
+    # integration's tests, then the tuned suite replayed as Agent Framework
+    # runs. Any decision that differs from the gateway's own fails the job.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.26", cache-dependency-path: gateway/go.sum }
+      - run: pip install -e ".[judge]" -e "integrations/acs[agent-framework,dev]"
+      - run: ruff check . && pytest -q
+        working-directory: integrations/acs
+      - run: PYTHON=python ACS_PYTHON=python ./integrations/acs/run_replay.sh --check --out /tmp/acs_agent_framework.json
   study:
     # The ASPI study's published numbers, recomputed from its committed files
     # in the study's own locked environment. Offline once installed.
@@ -48,4 +95,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t agentgate/gateway:ci gateway && docker build -f Dockerfile.judge -t agentgate/judge:ci .
+      - run: docker build -f Dockerfile.cloud -t agentgate/cloud:ci . && docker build -t agentgate/demo-agents:ci integrations/acs
       - run: kubectl kustomize deploy/k8s/overlays/dev > /dev/null
