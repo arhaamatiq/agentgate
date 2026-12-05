@@ -1782,7 +1782,7 @@ select:focus-visible,
 textarea:focus-visible {
   border-color: var(--accent);
   outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+  box-shadow: 0 0 0 3px light-dark(rgb(91 74 230 / 0.28), rgb(165 155 255 / 0.4));
 }
 
 select {
@@ -2748,7 +2748,8 @@ input[type="checkbox"] {
 
 .filters .field:has(select:focus-visible) {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .filters label {
