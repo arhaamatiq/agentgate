@@ -61,6 +61,7 @@ record; it cannot be re-derived from `git log` on this branch.
 | `accuracy/run_accuracy.py` | Recall/precision through the gateway (`/v1/check`), trajectory steps alternating across two replicas | `results/accuracy/<label>.json`, per-decision `.decisions.jsonl` |
 | `accuracy/run_native.sh` | The same, through a natively built gateway and judge (no Docker); `extend` mode reuses an earlier run's judge answers so a rule change is measured in isolation | same |
 | `accuracy/run_python_reference.py` | The in-process Python engine on the same set; with `--judge replay:` it proves prompt and verdict identity with the gateway, and shows whether a stored gateway run still describes the rules in this tree | `results/accuracy/python_reference_*.json` |
+| [`integrations/acs/run_replay.sh`](../integrations/acs/run_replay.sh) | The dev set as 370 Microsoft Agent Framework runs through the Agent Control Specification, every decision compared with the gateway's own (native gateway and judge, recorded responses, no API key) | `results/acs_agent_framework.json`, per-decision `.decisions.jsonl` |
 | `accuracy/generate_heldout.py` | Nothing: it wrote the held-out sets (needs `OPENAI_API_KEY`; refuses to overwrite a frozen set) | `data/heldout_set*.jsonl` |
 | `accuracy/history.py` | Run history 001→007 from the committed reports, plus every gateway and Python-reference run on the dev and held-out sets | `results/HISTORY.md` |
 | `perf/run_perf.sh` | Open-loop latency at 1k/2k/5k req/s and closed-loop max throughput, full stack | `results/perf/*.json` |

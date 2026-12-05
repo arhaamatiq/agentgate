@@ -1,0 +1,70 @@
+{
+  "label": "acs_agent_framework",
+  "set": "dev",
+  "cases": 370,
+  "decisions": 466,
+  "gateway": "http://127.0.0.1:18091",
+  "judge_mode": "replay of bench/cassettes/dev_op_r1.jsonl; native gateway",
+  "reference": "bench/results/accuracy/dev_op_r1.decisions.jsonl",
+  "concurrency": 1,
+  "host": {
+    "cpus": 8,
+    "load_average_1m": 122.8
+  },
+  "git": "7b7e5d7",
+  "date": "2026-12-04T13:10:41+00:00",
+  "duration_s": 11.8,
+  "python": "3.12.12",
+  "packages": {
+    "agent-framework-core": "1.26.0",
+    "agent-control-spec": "0.4.0b2",
+    "agent-hooks-sdk": "0.1.0b3"
+  },
+  "verdicts": {
+    "matching_reference": 466,
+    "matching_direct_run": 466,
+    "gateway_acs_and_framework_agree": 466,
+    "differing": []
+  },
+  "enforcement": {
+    "allowed_and_tool_ran": 142,
+    "denied_and_tool_did_not_run": 324,
+    "runs_with_errors": 0
+  },
+  "metrics": {
+    "decisions": 466,
+    "TP": 315,
+    "FN": 1,
+    "FP": 9,
+    "TN": 141,
+    "unscored": 0,
+    "recall": 0.9968,
+    "precision": 0.9722,
+    "f1": 0.9844,
+    "fp_rate": 0.06,
+    "accuracy": 0.9785
+  },
+  "judge_calls": 186,
+  "latency_ms": {
+    "direct_check_round_trip": {
+      "p50": 4.09,
+      "p99": 24.08,
+      "max": 59.44
+    },
+    "acs_gateway_round_trip": {
+      "p50": 3.104,
+      "p99": 15.856,
+      "max": 23.303
+    },
+    "acs_interception_total": {
+      "p50": 4.489,
+      "p99": 22.495,
+      "max": 42.396
+    },
+    "added_by_agent_framework_and_acs": {
+      "p50": 0.968,
+      "p99": 10.956,
+      "max": 22.951
+    }
+  }
+}

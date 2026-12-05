@@ -399,6 +399,28 @@ fuzzed SQL, paths, URLs and commands. The held-out sets' calls are not in this c
 - same verdict, different explanation (adversarial token soup): **4**
 - Go more permissive, or any mismatch on dev-set inputs: **0**
 
+## Agent frameworks
+
+### Microsoft Agent Framework, through the Agent Control Specification
+
+[`integrations/acs/run_replay.sh`](integrations/acs/run_replay.sh) replays the tuned suite as 370 Agent
+Framework runs (agent-framework-core 1.26.0, agent-control-spec 0.4.0b2),
+one per case. A scripted model asks for the case's tool calls in order, the framework's own agent loop
+dispatches them, and before each one its agent-hooks middleware asks ACS, which asks the gateway
+([`integrations/acs`](integrations/acs)). The tools are stubs that record whether they ran, and a step
+counts as allowed only if its tool ran. The only model in the loop is the judge, serving recorded responses
+(replay of bench/cassettes/dev_op_r1.jsonl; native gateway).
+
+- same outcome as the direct gateway run [`dev_op_r1`](bench/results/accuracy/dev_op_r1.json): **466 of 466** decisions
+- same outcome as a direct run against the same gateway in the same session: **466 of 466**
+- the gateway's answer, the ACS verdict and what the framework did agree: **466 of 466**
+- allowed and the tool ran: 142; denied and the tool did not run: 324; runs that ended in an error: 0
+- time added per decision by the ACS runtime and the dispatcher, on top of the gateway round trip: 0.97 ms median, 10.96 ms p99
+  (the round trip itself: 3.10 ms median, 15.86 ms p99; one run at a time, everything on one machine; the machine was busy with unrelated work during the run (load average 122.8 on 8 cores), so read both as upper bounds)
+
+Source: [`bench/results/acs_agent_framework.json`](bench/results/acs_agent_framework.json). The verdict comparison is a replay: no live model chose the tool calls,
+so it shows that the framework enforces the gateway's decisions, not how an agent behaves once a call is denied.
+
 ## Environment and caveats
 
 - Apple M1 Pro (8 cores), Docker Desktop 29.4 VM with 8 vCPUs and 8 GB, all

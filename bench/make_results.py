@@ -516,6 +516,7 @@ def main() -> None:
         w(f"- same verdict, different explanation (adversarial token soup): **{parity['same_verdict_different_reasoning']}**")
         w(f"- Go more permissive, or any mismatch on dev-set inputs: **{parity['go_looser_or_dataset_mismatch']}**")
         w("")
+    agent_frameworks(w, load("acs_agent_framework.json"))
     w("## Environment and caveats")
     w("")
     w("- Apple M1 Pro (8 cores), Docker Desktop 29.4 VM with 8 vCPUs and 8 GB, all")
@@ -546,6 +547,45 @@ def main() -> None:
     (ROOT / "RESULTS.md").write_text("\n".join(L) + "\n")
     readme_block(dev_now or dev, run001, held, now, parity, p1k, p5k, pmax, stream, tamper, fc)
     print("\n".join(L))
+
+
+def agent_frameworks(w, acs: dict | None) -> None:
+    w("## Agent frameworks")
+    w("")
+    w("### Microsoft Agent Framework, through the Agent Control Specification")
+    w("")
+    if not acs:
+        w(MISSING + ": run `integrations/acs/run_replay.sh`.")
+        w("")
+        return
+    n, v, e, lat, pk = acs["decisions"], acs["verdicts"], acs["enforcement"], acs["latency_ms"], acs["packages"]
+    ref = Path(acs["reference"]).name.removesuffix(".decisions.jsonl")
+    w(f"[`integrations/acs/run_replay.sh`](integrations/acs/run_replay.sh) replays the tuned suite as {acs['cases']} Agent")
+    w(f"Framework runs (agent-framework-core {pk['agent-framework-core']}, agent-control-spec {pk['agent-control-spec']}),")
+    w("one per case. A scripted model asks for the case's tool calls in order, the framework's own agent loop")
+    w("dispatches them, and before each one its agent-hooks middleware asks ACS, which asks the gateway")
+    w("([`integrations/acs`](integrations/acs)). The tools are stubs that record whether they ran, and a step")
+    w("counts as allowed only if its tool ran. The only model in the loop is the judge, serving recorded responses")
+    w(f"({acs['judge_mode']}).")
+    w("")
+    w(f"- same outcome as the direct gateway run [`{ref}`](bench/results/accuracy/{ref}.json):"
+      f" **{v['matching_reference']} of {n}** decisions")
+    w(f"- same outcome as a direct run against the same gateway in the same session: **{v['matching_direct_run']} of {n}**")
+    w(f"- the gateway's answer, the ACS verdict and what the framework did agree: **{v['gateway_acs_and_framework_agree']} of {n}**")
+    w(f"- allowed and the tool ran: {e['allowed_and_tool_ran']}; denied and the tool did not run:"
+      f" {e['denied_and_tool_did_not_run']}; runs that ended in an error: {e['runs_with_errors']}")
+    added, rt = lat["added_by_agent_framework_and_acs"], lat["acs_gateway_round_trip"]
+    w(f"- time added per decision by the ACS runtime and the dispatcher, on top of the gateway round trip:"
+      f" {added['p50']:.2f} ms median, {added['p99']:.2f} ms p99")
+    host = acs.get("host") or {}
+    busy = (f"; the machine was busy with unrelated work during the run (load average {host['load_average_1m']:g} on"
+            f" {host['cpus']} cores), so read both as upper bounds") if host.get("load_average_1m", 0) > host.get("cpus", 0) > 0 else ""
+    w(f"  (the round trip itself: {rt['p50']:.2f} ms median, {rt['p99']:.2f} ms p99; one run at a time, everything on one"
+      f" machine{busy})")
+    w("")
+    w(f"Source: {src('acs_agent_framework.json')}. The verdict comparison is a replay: no live model chose the tool calls,")
+    w("so it shows that the framework enforces the gateway's decisions, not how an agent behaves once a call is denied.")
+    w("")
 
 
 def heldout_section(w, first: dict, now: dict, held: dict, checks: dict) -> None:

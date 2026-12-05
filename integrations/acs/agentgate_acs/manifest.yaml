@@ -1,0 +1,22 @@
+# AgentGate as an Agent Control Specification policy.
+#
+# One intervention point is bound: pre_tool_call, the moment before a tool
+# runs. That is where AgentGate decides. The policy is `custom`, so the ACS
+# runtime hands each call to the host adapter (agentgate_acs.AgentGateDispatcher),
+# which asks the gateway's /v1/check and returns its verdict.
+#
+# post_tool_call is not bound: AgentGate rules on the call, not on the result,
+# so a binding there would decide nothing.
+agent_control_specification_version: 0.4.0-alpha.1
+metadata:
+  name: agentgate
+policies:
+  agentgate:
+    type: custom
+    adapter: agentgate
+intervention_points:
+  pre_tool_call:
+    policy_target_kind: tool_args
+    policy_target: $.tool_call.args
+    policy:
+      id: agentgate

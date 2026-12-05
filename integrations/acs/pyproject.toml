@@ -1,0 +1,46 @@
+[project]
+name = "agentgate-acs"
+version = "0.1.0"
+description = "AgentGate as an Agent Control Specification policy: the gateway's verdicts, enforced in Microsoft Agent Framework and any agent-hooks host."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Arhaam Atiq" }]
+keywords = ["ai-safety", "llm-agents", "agent-security", "agent-control-specification", "agent-framework"]
+# ACS and agent-hooks are pre-release and may change between versions, so the
+# versions this was tested against are pinned exactly.
+dependencies = [
+    "agent-control-spec==0.4.0b2",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+agent-framework = ["agent-framework-core==1.26.0"]
+dev = ["pytest>=8.0.0", "pytest-asyncio>=0.23.0", "ruff>=0.3.0"]
+
+[project.urls]
+Homepage = "https://github.com/arhaamatiq/agentgate"
+Repository = "https://github.com/arhaamatiq/agentgate"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# The package is the dispatcher and its manifest. The replay benchmark and
+# the tests stay in the repository.
+[tool.hatch.build.targets.wheel]
+packages = ["agentgate_acs"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["ignore::agent_framework._feature_stage.ExperimentalWarning"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
