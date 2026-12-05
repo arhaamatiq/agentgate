@@ -74,10 +74,16 @@ resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   }
 }
 
-resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
+// A standard (workload profiles) environment, asked for by name: Azure can otherwise make it an
+// express environment, which runs one container per app and no jobs, and the node app has three
+// containers and the load test is a job. Only the preview API versions accept environmentMode.
+resource environment 'Microsoft.App/managedEnvironments@2026-03-02-preview' = {
   name: '${name}-env'
   location: location
   properties: {
+    #disable-next-line BCP037 // not in Bicep's types for this version yet
+    environmentMode: 'WorkloadProfiles'
+    workloadProfiles: [{ name: 'Consumption', workloadProfileType: 'Consumption' }]
     appLogsConfiguration: {
       destination: 'log-analytics'
       logAnalyticsConfiguration: {
@@ -178,6 +184,7 @@ resource node 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
   dependsOn: [pullerRole, judgeDeployment]
   properties: {
     managedEnvironmentId: environment.id
+    workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
       // Internal: only apps in this environment can reach the gateway.
@@ -256,6 +263,7 @@ resource cloud 'Microsoft.App/containerApps@2024-03-01' = if (deployApps) {
   dependsOn: [pullerRole, node]
   properties: {
     managedEnvironmentId: environment.id
+    workloadProfileName: 'Consumption'
     configuration: {
       activeRevisionsMode: 'Single'
       ingress: { external: true, targetPort: 8090, transport: 'http' }
