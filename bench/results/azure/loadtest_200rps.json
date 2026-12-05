@@ -1,0 +1,51 @@
+{
+  "mode": "open",
+  "target_rps": 200,
+  "concurrency": 64,
+  "duration_s": 30.000203466,
+  "requests": 6000,
+  "errors": 0,
+  "achieved_rps": 199.9986435691996,
+  "latency_ms": {
+    "max": 33.765,
+    "p50": 3.863,
+    "p90": 5.041,
+    "p99": 7.982,
+    "p99.9": 11.281
+  },
+  "server_decision_ms": {
+    "max": 4.894,
+    "p50": 0.031,
+    "p90": 0.27,
+    "p99": 0.766,
+    "p99.9": 2.311
+  },
+  "verdicts": {
+    "allow": 2437,
+    "block": 3563
+  },
+  "payload_pool": 280,
+  "url": "http://agentgate-node/v1/check",
+  "client_cpus": 4,
+  "started_at": "2026-12-05T04:50:24Z",
+  "go_version": "go1.27.4",
+  "probe_excluded_tier2": 186,
+  "warmup_s": 5,
+  "deployment": {
+    "platform": "Azure Container Apps (Consumption workload profile)",
+    "location": "francecentral",
+    "image_tag": "a44a848",
+    "judge": "azure-openai",
+    "judge_model": "gpt-4.1-mini",
+    "gateway_container": {
+      "cpu": 0.25,
+      "memory_gib": 0.5,
+      "replicas": 1
+    },
+    "load_generator": {
+      "cpu": 1,
+      "memory_gib": 2,
+      "where": "a Container Apps job in the same environment"
+    }
+  }
+}

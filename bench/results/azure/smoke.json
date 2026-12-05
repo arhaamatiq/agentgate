@@ -1,0 +1,49 @@
+{
+  "url": "https://agentgate-cloud.salmonflower-972053d0.francecentral.azurecontainerapps.io",
+  "date": "2026-12-05T04:56:07+00:00",
+  "passed": 7,
+  "checks": [
+    {
+      "check": "web app is served",
+      "ok": true,
+      "detail": "HTTP 200, 517 bytes",
+      "seconds": 24.0
+    },
+    {
+      "check": "management API answers",
+      "ok": true,
+      "detail": "version a44a848, store memory, auth token",
+      "seconds": 0.5
+    },
+    {
+      "check": "a write without the admin token is refused",
+      "ok": true,
+      "detail": "HTTP 401",
+      "seconds": 0.5
+    },
+    {
+      "check": "node is online with the decision feed on",
+      "ok": true,
+      "detail": "Azure reference gateway: online, feed enabled",
+      "seconds": 0.5
+    },
+    {
+      "check": "history has allowed and blocked decisions",
+      "ok": true,
+      "detail": "500 decisions, 224 allowed, 276 blocked",
+      "seconds": 1.2
+    },
+    {
+      "check": "the judge's model decides what the rules cannot",
+      "ok": true,
+      "detail": "84 of 500 decided by the judge's model, 0 fail-closed",
+      "seconds": 1.2
+    },
+    {
+      "check": "new decisions arrive on the live stream",
+      "ok": true,
+      "detail": "3 decisions in 4s over SSE",
+      "seconds": 4.1
+    }
+  ]
+}

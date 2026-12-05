@@ -415,11 +415,35 @@ counts as allowed only if its tool ran. The only model in the loop is the judge,
 - same outcome as a direct run against the same gateway in the same session: **466 of 466**
 - the gateway's answer, the ACS verdict and what the framework did agree: **466 of 466**
 - allowed and the tool ran: 142; denied and the tool did not run: 324; runs that ended in an error: 0
-- time added per decision by the ACS runtime and the dispatcher, on top of the gateway round trip: 0.97 ms median, 10.96 ms p99
-  (the round trip itself: 3.10 ms median, 15.86 ms p99; one run at a time, everything on one machine; the machine was busy with unrelated work during the run (load average 122.8 on 8 cores), so read both as upper bounds)
+- time added per decision by the ACS runtime and the dispatcher, on top of the gateway round trip: 0.21 ms median, 0.91 ms p99
+  (the round trip itself: 0.93 ms median, 2.31 ms p99; one run at a time, everything on one machine)
 
 Source: [`bench/results/acs_agent_framework.json`](bench/results/acs_agent_framework.json). The verdict comparison is a replay: no live model chose the tool calls,
 so it shows that the framework enforces the gateway's decisions, not how an agent behaves once a call is denied.
+
+## Azure Container Apps
+
+The reference deployment in [`deploy/azure`](deploy/azure) (Azure region `francecentral`): the console and management API on a public
+address, one gateway node (gateway, judge and demo agents) on an internal one, judge on gpt-4.1-mini in Azure OpenAI.
+
+**Smoke test** (2026-12-05, [`deploy/azure/smoke.py`](deploy/azure/smoke.py), everything through the public URL): 7 of 7 checks passed.
+
+- passed: web app is served (HTTP 200, 517 bytes)
+- passed: management API answers (version a44a848, store memory, auth token)
+- passed: a write without the admin token is refused (HTTP 401)
+- passed: node is online with the decision feed on (Azure reference gateway: online, feed enabled)
+- passed: history has allowed and blocked decisions (500 decisions, 224 allowed, 276 blocked)
+- passed: the judge's model decides what the rules cannot (84 of 500 decided by the judge's model, 0 fail-closed)
+- passed: new decisions arrive on the live stream (3 decisions in 4s over SSE)
+
+**Load test** (2026-12-05, [`deploy/azure/loadtest.sh`](deploy/azure/loadtest.sh)): the benchmark's rule-path calls at 200 req/s, open loop, for 30 s after a 5 s warm-up, from a Container Apps job in the same environment to the gateway's internal address.
+
+- 6,000 requests at 200 req/s, 0 errors
+- end to end, from each request's scheduled send time: 3.86 ms median, 7.98 ms p99
+- inside the gateway: 0.031 ms median, 0.766 ms p99
+
+Source: [`bench/results/azure/loadtest_200rps.json`](bench/results/azure/loadtest_200rps.json). One gateway replica with 0.25 vCPU and 0.5 GiB, sharing its replica with the judge and the demo agents; the end-to-end figure
+includes the environment's internal ingress. Not comparable with the local full-stack numbers above, which ran on 8 vCPUs.
 
 ## Environment and caveats
 

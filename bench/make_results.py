@@ -517,6 +517,7 @@ def main() -> None:
         w(f"- Go more permissive, or any mismatch on dev-set inputs: **{parity['go_looser_or_dataset_mismatch']}**")
         w("")
     agent_frameworks(w, load("acs_agent_framework.json"))
+    azure_section(w, load("azure/smoke.json"), load("azure/loadtest_200rps.json"))
     w("## Environment and caveats")
     w("")
     w("- Apple M1 Pro (8 cores), Docker Desktop 29.4 VM with 8 vCPUs and 8 GB, all")
@@ -586,6 +587,44 @@ def agent_frameworks(w, acs: dict | None) -> None:
     w(f"Source: {src('acs_agent_framework.json')}. The verdict comparison is a replay: no live model chose the tool calls,")
     w("so it shows that the framework enforces the gateway's decisions, not how an agent behaves once a call is denied.")
     w("")
+
+
+def azure_section(w, smoke: dict | None, lt: dict | None) -> None:
+    w("## Azure Container Apps")
+    w("")
+    if not smoke and not lt:
+        w(MISSING + ": run `deploy/azure/deploy.sh`, then `deploy/azure/smoke.py` and `deploy/azure/loadtest.sh`.")
+        w("")
+        return
+    dep = (lt or {}).get("deployment", {})
+    where = f" (Azure region `{dep['location']}`)" if dep.get("location") else ""
+    judge = f", judge on {dep['judge_model']} in Azure OpenAI" if dep.get("judge") == "azure-openai" else ""
+    w(f"The reference deployment in [`deploy/azure`](deploy/azure){where}: the console and management API on a public")
+    w(f"address, one gateway node (gateway, judge and demo agents) on an internal one{judge}.")
+    w("")
+    if smoke:
+        w(f"**Smoke test** ({smoke['date'][:10]}, [`deploy/azure/smoke.py`](deploy/azure/smoke.py), everything through the public URL):"
+          f" {smoke['passed']} of {len(smoke['checks'])} checks passed.")
+        w("")
+        for c in smoke["checks"]:
+            w(f"- {'passed' if c['ok'] else '**failed**'}: {c['check']} ({c['detail']})")
+        w("")
+    if lt:
+        lat, srv = lt["latency_ms"], lt["server_decision_ms"]
+        g, gen = dep.get("gateway_container", {}), dep.get("load_generator", {})
+        w(f"**Load test** ({lt['started_at'][:10]}, [`deploy/azure/loadtest.sh`](deploy/azure/loadtest.sh)): the benchmark's rule-path"
+          f" calls at {lt['target_rps']} req/s, open loop, for {lt['duration_s']:.0f} s after a {lt['warmup_s']:.0f} s warm-up,"
+          f" from {gen.get('where', 'a job in the same environment')} to the gateway's internal address.")
+        w("")
+        w(f"- {lt['requests']:,} requests at {lt['achieved_rps']:.0f} req/s, {lt['errors']} errors")
+        w(f"- end to end, from each request's scheduled send time: {lat['p50']:.2f} ms median, {lat['p99']:.2f} ms p99")
+        w(f"- inside the gateway: {srv['p50']:.3f} ms median, {srv['p99']:.3f} ms p99")
+        w("")
+        w(f"Source: {src('azure/loadtest_200rps.json')}. One gateway replica with {g.get('cpu', '?')} vCPU and"
+          f" {g.get('memory_gib', '?')} GiB, sharing its replica with the judge and the demo agents; the end-to-end figure")
+        w("includes the environment's internal ingress. Not comparable with the local full-stack numbers above, which ran on 8 vCPUs.")
+        w("")
+    return
 
 
 def heldout_section(w, first: dict, now: dict, held: dict, checks: dict) -> None:
