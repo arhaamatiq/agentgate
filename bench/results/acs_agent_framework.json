@@ -9,11 +9,11 @@
   "concurrency": 1,
   "host": {
     "cpus": 8,
-    "load_average_1m": 122.8
+    "load_average_1m": 3.9
   },
-  "git": "7b7e5d7",
-  "date": "2026-12-04T13:10:41+00:00",
-  "duration_s": 11.8,
+  "git": "a44a848",
+  "date": "2026-12-05T04:45:59+00:00",
+  "duration_s": 4.0,
   "python": "3.12.12",
   "packages": {
     "agent-framework-core": "1.26.0",
@@ -47,24 +47,24 @@
   "judge_calls": 186,
   "latency_ms": {
     "direct_check_round_trip": {
-      "p50": 4.09,
-      "p99": 24.08,
-      "max": 59.44
+      "p50": 0.88,
+      "p99": 2.45,
+      "max": 41.86
     },
     "acs_gateway_round_trip": {
-      "p50": 3.104,
-      "p99": 15.856,
-      "max": 23.303
+      "p50": 0.932,
+      "p99": 2.306,
+      "max": 3.064
     },
     "acs_interception_total": {
-      "p50": 4.489,
-      "p99": 22.495,
-      "max": 42.396
+      "p50": 1.179,
+      "p99": 2.796,
+      "max": 6.079
     },
     "added_by_agent_framework_and_acs": {
-      "p50": 0.968,
-      "p99": 10.956,
-      "max": 22.951
+      "p50": 0.215,
+      "p99": 0.914,
+      "max": 3.015
     }
   }
 }
