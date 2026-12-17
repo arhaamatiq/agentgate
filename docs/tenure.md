@@ -77,6 +77,18 @@ Revocation, 6 categories: at a true rate equal to the target it fires within 300
 audits 0.4% of the time. At twice a 10% target it fires within 300 audits 93.7% of the
 time; at twice a 5% target, 58.2%; at four times, 100%.
 
+## Benchmark: agents on a ticket desk
+
+The table above measures the rules on simulated outcomes. The
+[ticket desk](../bench/tenure/desk/README.md) measures them on outcomes from
+real models: an agent handles tickets for a shared ML platform (grant access,
+raise a GPU quota, rotate a key, restart or scale an endpoint, roll back a
+deployment, clean up stale resources), every tool call goes through the
+AgentGate gateway, two independently written checkers label each call, and the
+same promotion rules are replayed on the log. Results are in the
+[README](../README.md#tenure) and `bench/results/tenure_ticket_desk.json`;
+`make tenure-desk` reproduces them from the committed run.
+
 ## Composition in code
 
 ```python

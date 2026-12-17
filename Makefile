@@ -1,4 +1,4 @@
-.PHONY: install dev acs-dev test test-py test-go test-acs lint format proto up down bench bench-accuracy bench-accuracy-native bench-accuracy-python bench-acs bench-perf bench-stream bench-tamper bench-failclosed parity results verify-study dist clean
+.PHONY: install dev acs-dev test test-py test-go test-acs lint format proto up down bench bench-accuracy bench-accuracy-native bench-accuracy-python bench-acs bench-perf bench-stream bench-tamper bench-failclosed parity results tenure-guarantees tenure-desk verify-study dist clean
 
 PY ?= .venv/bin/python
 
@@ -111,6 +111,28 @@ results:
 	$(PY) bench/accuracy/history.py > /dev/null
 	$(PY) bench/make_results.py > /dev/null
 	@echo "RESULTS.md and README results table regenerated"
+
+# ---- Tenure (see docs/tenure.md) ------------------------------------------------
+# The promotion rules on simulated outcomes: exact, no agent, no key.
+
+tenure-guarantees:
+	$(PY) bench/tenure/guarantees.py
+
+# Agents on a ticket desk (bench/tenure/desk/README.md). By default this checks
+# the logged jobs of the committed run again with both checkers and replays the
+# promotion rules: no key, no network. LIVE=1 runs the models first: a 50-ticket
+# pilot on the dev tickets that stops if the held-out run would cost more than
+# BUDGET_USD, then the held-out run. Keys in .env, the queue from `breakwater up`.
+DESK_RUN ?= heldout_v1
+DESK_PER_TYPE ?= 1000
+DESK_MODELS ?= azure:gpt-4.1-mini mistral:mistral-small-latest
+
+tenure-desk:
+ifeq ($(LIVE),1)
+	MAX_TICKETS=50 PROJECT_PER_TYPE=$(DESK_PER_TYPE) ./bench/tenure/desk/run_live.sh pilot dev 9 $(DESK_MODELS)
+	./bench/tenure/desk/run_live.sh $(DESK_RUN) heldout $(DESK_PER_TYPE) $(DESK_MODELS)
+endif
+	$(PY) bench/tenure/desk/scorecards.py --run $(DESK_RUN)
 
 # ---- research (see research/README.md) --------------------------------------
 # Recompute the ASPI study's published numbers from its committed files, in the

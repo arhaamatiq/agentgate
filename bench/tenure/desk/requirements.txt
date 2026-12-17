@@ -1,0 +1,4 @@
+# For live runs and MLflow logging only. `make tenure-desk` (replay) needs neither.
+breakwater @ git+https://github.com/arhaamatiq/Breakwater
+mlflow-skinny>=3.0
+httpx>=0.27

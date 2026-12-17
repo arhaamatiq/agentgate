@@ -68,6 +68,8 @@ record; it cannot be re-derived from `git log` on this branch.
 | `stream/run_stream.py` | N decisions through Kafka into Postgres with the auditor killed and Kafka restarted mid-run; loss, duplicates, verification | `results/stream/stream_<N>.json` |
 | `stream/tamper.py` | Append-only enforcement and six superuser attacks on a copy of the log | `results/tamper/tamper.json` |
 | `failclosed/run_failclosed.py` | Seven component failures; each call must be blocked and never reach the tool server | `results/failclosed/failclosed.json` |
+| `tenure/guarantees.py` | [Tenure](../docs/tenure.md)'s promotion and revocation rules next to the graduation rules in common use, on simulated outcomes (exact; no agent, no key) | `results/tenure_guarantees.json` |
+| [`tenure/desk/`](tenure/desk/README.md) | Agents on an operations ticket desk: one job per (model, ticket) on Breakwater's queue, every tool call through the gateway, two independent checkers, six promotion rules replayed on the logged outcomes (`make tenure-desk` replays the committed run without a key) | `results/tenure_ticket_desk.json` |
 
 ## Reproducing accuracy without an API key
 

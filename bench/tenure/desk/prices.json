@@ -1,0 +1,18 @@
+{
+ "note": "USD per million tokens, entered by hand from the providers' list prices. Costs in the results are token counts times these numbers, not invoices. Check them against the provider before quoting a cost.",
+ "checked": "2026-12-17",
+ "models": {
+  "azure:gpt-4.1-mini": {
+   "input_per_mtok": 0.4,
+   "output_per_mtok": 1.6
+  },
+  "mistral:mistral-small-latest": {
+   "input_per_mtok": 0.15,
+   "output_per_mtok": 0.6
+  }
+ },
+ "judge": {
+  "input_per_mtok": 0.4,
+  "output_per_mtok": 1.6
+ }
+}

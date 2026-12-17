@@ -267,6 +267,34 @@ is in [deploy/azure](deploy/azure/); its smoke and load test results are in
 
 ---
 
+## Tenure
+
+AgentGate decides what an agent may do at all. [Tenure](docs/tenure.md) decides
+when a person can stop approving each call. Every kind of state-changing call
+starts supervised. It becomes autonomous only when independently checked
+evidence shows its error rate is under a limit you set, with a guarantee that
+holds however often the evidence is checked; random audits take it back if the
+rate drifts, and any change of model, prompt, tools or policy starts over. A
+call AgentGate blocks stays blocked in every tier.
+
+Tenure is a tested module (`agentgate/tenure`, with a Go port) and is not yet
+wired into the gateway or the Cloud console.
+
+On simulated outcomes at a 5% limit, a type whose true error rate is exactly
+5% is certified within 1,000 results 1.6% of the time by Tenure (one type),
+and 23.1% of the time by a 95% Clopper-Pearson bound re-checked after every
+result ([`bench/results/tenure_guarantees.json`](bench/results/tenure_guarantees.json)).
+
+**Agents on a ticket desk.** The same rules on outcomes from real models
+working an operations desk for a shared ML platform, with every tool call
+through the gateway ([how it works](bench/tenure/desk/README.md)):
+
+<!-- tenure-desk:start -->
+NOT YET MEASURED. `make tenure-desk` fills this in from a run's log.
+<!-- tenure-desk:end -->
+
+---
+
 ## Built with
 
 Go · Python · TypeScript · React · gRPC · Apache Kafka · PostgreSQL · Redis ·
