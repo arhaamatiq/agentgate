@@ -1,4 +1,4 @@
-.PHONY: install dev test test-py test-go lint format proto up down bench bench-accuracy bench-accuracy-native bench-accuracy-python bench-perf bench-stream bench-tamper bench-failclosed parity results verify-study dist clean
+.PHONY: install dev acs-dev test test-py test-go test-acs lint format proto up down bench bench-accuracy bench-accuracy-native bench-accuracy-python bench-acs bench-perf bench-stream bench-tamper bench-failclosed parity results verify-study dist clean
 
 PY ?= .venv/bin/python
 
@@ -8,6 +8,12 @@ install:
 dev:
 	uv pip install -e ".[dev,all]"
 
+# The Agent Framework / ACS integration has its own environment: its
+# dependencies are pre-release and are not part of the library.
+acs-dev:
+	uv venv integrations/acs/.venv --python 3.12
+	uv pip install --python integrations/acs/.venv/bin/python -e "integrations/acs[agent-framework,dev]"
+
 test: test-py test-go
 
 test-py:
@@ -15,6 +21,9 @@ test-py:
 
 test-go:
 	cd gateway && go vet ./... && go test ./...
+
+test-acs:
+	cd integrations/acs && .venv/bin/python -m pytest -q
 
 lint:
 	uv run ruff check agentgate/ tests/
@@ -39,7 +48,7 @@ down:
 # The accuracy target replays the recorded judge responses, so it needs no
 # API key and reproduces the committed numbers exactly. LIVE=1 calls the model.
 
-bench: parity bench-accuracy bench-accuracy-python bench-perf bench-stream bench-tamper bench-failclosed results
+bench: parity bench-accuracy bench-accuracy-python bench-acs bench-perf bench-stream bench-tamper bench-failclosed results
 
 parity:
 	./bench/parity/run_parity.sh
@@ -75,6 +84,12 @@ bench-accuracy-python:
 		OPENAI_API_KEY= $(PY) bench/accuracy/run_python_reference.py --set $${run%%:*} \
 			--judge replay:bench/cassettes/$${run#*:}.jsonl --label python_reference_$${run#*:} || exit 1; \
 	done
+
+# The tuned suite as Microsoft Agent Framework runs through ACS, compared
+# decision by decision with the gateway's own verdicts. Native gateway and
+# judge, recorded responses: no Docker, no API key. Needs `make acs-dev`.
+bench-acs:
+	./integrations/acs/run_replay.sh --check
 
 bench-perf:
 	./bench/perf/run_perf.sh

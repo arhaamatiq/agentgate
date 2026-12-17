@@ -1,0 +1,47 @@
+# Gateway configuration of the Azure reference node (deploy/azure/main.bicep).
+#
+# One replica holds its state in memory and writes the audit record of every
+# decision to stdout, which Container Apps ships to Log Analytics. The judge
+# runs beside the gateway in the same replica.
+#
+# The agents are the three demo agents (integrations/acs/demo). The same
+# policies are in seed.json, so what the web app shows is what is enforced;
+# gateway/internal/cloud checks that the two files agree.
+
+listen: ":8080"
+
+judge:
+  address: ${AGENTGATE_JUDGE_ADDRESS}
+  timeout: 15s
+
+state:
+  backend: memory
+  history_size: 10
+
+audit:
+  backend: stdout
+  include_arguments: true
+
+# The load test (loadtest.sh) sends the benchmark's calls, which carry their
+# own scope. The gateway is reachable only from inside the environment.
+allow_inline_scope: true
+
+agents:
+  reporting-agent:
+    task: Produce the weekly sales report from the analytics database.
+    allowed_operations: [read]
+    allowed_resources: [sales, orders, products, /reports]
+    max_rate: 600
+
+  support-agent:
+    task: Answer customer questions and email the customer back.
+    allowed_operations: [read, send]
+    allowed_resources: [tickets, knowledge_base, support@company.com]
+    deny_operations: [delete, execute]
+    max_rate: 120
+
+  devops-agent:
+    task: Diagnose and fix the api-service deployment.
+    allowed_operations: [read, execute, deploy]
+    allowed_resources: [api-service, /var/app/logs]
+    max_rate: 300

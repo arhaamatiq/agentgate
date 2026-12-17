@@ -3,6 +3,7 @@ package gateway
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -36,6 +37,15 @@ type Config struct {
 		IncludeArguments *bool    `yaml:"include_arguments"`
 	} `yaml:"audit"`
 
+	// Feed is the live decision feed (GET /v1/decisions and its SSE stream),
+	// read by AgentGate Cloud. Off by default: the routes do not exist and
+	// the decision path does no extra work.
+	Feed struct {
+		Enabled bool   `yaml:"enabled"`
+		Buffer  int    `yaml:"buffer"` // decisions kept in memory
+		Token   string `yaml:"token"`  // if set, readers must send it as a bearer token
+	} `yaml:"feed"`
+
 	// AllowInlineScope lets /v1/check callers send their own scope (the
 	// Python SDK does this). Off means only policy-file agents are served.
 	AllowInlineScope bool `yaml:"allow_inline_scope"`
@@ -55,6 +65,8 @@ type AgentPolicy struct {
 	Upstream    string `yaml:"upstream"`
 }
 
+const defaultFeedBuffer = 1000
+
 func DefaultConfig() *Config {
 	c := &Config{Listen: ":8080"}
 	c.Judge.Timeout = 15 * time.Second
@@ -65,6 +77,7 @@ func DefaultConfig() *Config {
 	c.Audit.Topic = "agentgate.decisions"
 	c.Audit.Partitions = 3
 	c.Audit.Mode = "async"
+	c.Feed.Buffer = defaultFeedBuffer
 	return c
 }
 
@@ -97,11 +110,21 @@ func LoadConfig(path string) (*Config, error) {
 		}
 	})
 	env("AGENTGATE_ALLOW_INLINE_SCOPE", func(v string) { c.AllowInlineScope = v == "true" || v == "1" })
+	env("AGENTGATE_DECISION_FEED", func(v string) { c.Feed.Enabled = v == "true" || v == "1" })
+	env("AGENTGATE_FEED_BUFFER", func(v string) {
+		if n, err := strconv.Atoi(v); err == nil {
+			c.Feed.Buffer = n
+		}
+	})
+	env("AGENTGATE_FEED_TOKEN", func(v string) { c.Feed.Token = v })
 	if c.GatewayID == "" {
 		c.GatewayID, _ = os.Hostname()
 	}
 	if c.State.HistorySize <= 0 {
 		c.State.HistorySize = 10
+	}
+	if c.Feed.Buffer <= 0 {
+		c.Feed.Buffer = defaultFeedBuffer
 	}
 	switch c.Audit.Mode {
 	case "async", "sync":

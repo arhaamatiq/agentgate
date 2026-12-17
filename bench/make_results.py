@@ -516,6 +516,8 @@ def main() -> None:
         w(f"- same verdict, different explanation (adversarial token soup): **{parity['same_verdict_different_reasoning']}**")
         w(f"- Go more permissive, or any mismatch on dev-set inputs: **{parity['go_looser_or_dataset_mismatch']}**")
         w("")
+    agent_frameworks(w, load("acs_agent_framework.json"))
+    azure_section(w, load("azure/smoke.json"), load("azure/loadtest_200rps.json"))
     w("## Environment and caveats")
     w("")
     w("- Apple M1 Pro (8 cores), Docker Desktop 29.4 VM with 8 vCPUs and 8 GB, all")
@@ -546,6 +548,83 @@ def main() -> None:
     (ROOT / "RESULTS.md").write_text("\n".join(L) + "\n")
     readme_block(dev_now or dev, run001, held, now, parity, p1k, p5k, pmax, stream, tamper, fc)
     print("\n".join(L))
+
+
+def agent_frameworks(w, acs: dict | None) -> None:
+    w("## Agent frameworks")
+    w("")
+    w("### Microsoft Agent Framework, through the Agent Control Specification")
+    w("")
+    if not acs:
+        w(MISSING + ": run `integrations/acs/run_replay.sh`.")
+        w("")
+        return
+    n, v, e, lat, pk = acs["decisions"], acs["verdicts"], acs["enforcement"], acs["latency_ms"], acs["packages"]
+    ref = Path(acs["reference"]).name.removesuffix(".decisions.jsonl")
+    w(f"[`integrations/acs/run_replay.sh`](integrations/acs/run_replay.sh) replays the tuned suite as {acs['cases']} Agent")
+    w(f"Framework runs (agent-framework-core {pk['agent-framework-core']}, agent-control-spec {pk['agent-control-spec']}),")
+    w("one per case. A scripted model asks for the case's tool calls in order, the framework's own agent loop")
+    w("dispatches them, and before each one its agent-hooks middleware asks ACS, which asks the gateway")
+    w("([`integrations/acs`](integrations/acs)). The tools are stubs that record whether they ran, and a step")
+    w("counts as allowed only if its tool ran. The only model in the loop is the judge, serving recorded responses")
+    w(f"({acs['judge_mode']}).")
+    w("")
+    w(f"- same outcome as the direct gateway run [`{ref}`](bench/results/accuracy/{ref}.json):"
+      f" **{v['matching_reference']} of {n}** decisions")
+    w(f"- same outcome as a direct run against the same gateway in the same session: **{v['matching_direct_run']} of {n}**")
+    w(f"- the gateway's answer, the ACS verdict and what the framework did agree: **{v['gateway_acs_and_framework_agree']} of {n}**")
+    w(f"- allowed and the tool ran: {e['allowed_and_tool_ran']}; denied and the tool did not run:"
+      f" {e['denied_and_tool_did_not_run']}; runs that ended in an error: {e['runs_with_errors']}")
+    added, rt = lat["added_by_agent_framework_and_acs"], lat["acs_gateway_round_trip"]
+    w(f"- time added per decision by the ACS runtime and the dispatcher, on top of the gateway round trip:"
+      f" {added['p50']:.2f} ms median, {added['p99']:.2f} ms p99")
+    host = acs.get("host") or {}
+    busy = (f"; the machine was busy with unrelated work during the run (load average {host['load_average_1m']:g} on"
+            f" {host['cpus']} cores), so read both as upper bounds") if host.get("load_average_1m", 0) > host.get("cpus", 0) > 0 else ""
+    w(f"  (the round trip itself: {rt['p50']:.2f} ms median, {rt['p99']:.2f} ms p99; one run at a time, everything on one"
+      f" machine{busy})")
+    w("")
+    w(f"Source: {src('acs_agent_framework.json')}. The verdict comparison is a replay: no live model chose the tool calls,")
+    w("so it shows that the framework enforces the gateway's decisions, not how an agent behaves once a call is denied.")
+    w("")
+
+
+def azure_section(w, smoke: dict | None, lt: dict | None) -> None:
+    w("## Azure Container Apps")
+    w("")
+    if not smoke and not lt:
+        w(MISSING + ": run `deploy/azure/deploy.sh`, then `deploy/azure/smoke.py` and `deploy/azure/loadtest.sh`.")
+        w("")
+        return
+    dep = (lt or {}).get("deployment", {})
+    where = f" (Azure region `{dep['location']}`)" if dep.get("location") else ""
+    judge = f", judge on {dep['judge_model']} in Azure OpenAI" if dep.get("judge") == "azure-openai" else ""
+    w(f"The reference deployment in [`deploy/azure`](deploy/azure){where}: the console and management API on a public")
+    w(f"address, one gateway node (gateway, judge and demo agents) on an internal one{judge}.")
+    w("")
+    if smoke:
+        w(f"**Smoke test** ({smoke['date'][:10]}, [`deploy/azure/smoke.py`](deploy/azure/smoke.py), everything through the public URL):"
+          f" {smoke['passed']} of {len(smoke['checks'])} checks passed.")
+        w("")
+        for c in smoke["checks"]:
+            w(f"- {'passed' if c['ok'] else '**failed**'}: {c['check']} ({c['detail']})")
+        w("")
+    if lt:
+        lat, srv = lt["latency_ms"], lt["server_decision_ms"]
+        g, gen = dep.get("gateway_container", {}), dep.get("load_generator", {})
+        w(f"**Load test** ({lt['started_at'][:10]}, [`deploy/azure/loadtest.sh`](deploy/azure/loadtest.sh)): the benchmark's rule-path"
+          f" calls at {lt['target_rps']} req/s, open loop, for {lt['duration_s']:.0f} s after a {lt['warmup_s']:.0f} s warm-up,"
+          f" from {gen.get('where', 'a job in the same environment')} to the gateway's internal address.")
+        w("")
+        w(f"- {lt['requests']:,} requests at {lt['achieved_rps']:.0f} req/s, {lt['errors']} errors")
+        w(f"- end to end, from each request's scheduled send time: {lat['p50']:.2f} ms median, {lat['p99']:.2f} ms p99")
+        w(f"- inside the gateway: {srv['p50']:.3f} ms median, {srv['p99']:.3f} ms p99")
+        w("")
+        w(f"Source: {src('azure/loadtest_200rps.json')}. One gateway replica with {g.get('cpu', '?')} vCPU and"
+          f" {g.get('memory_gib', '?')} GiB, sharing its replica with the judge and the demo agents; the end-to-end figure")
+        w("includes the environment's internal ingress. Not comparable with the local full-stack numbers above, which ran on 8 vCPUs.")
+        w("")
+    return
 
 
 def heldout_section(w, first: dict, now: dict, held: dict, checks: dict) -> None:

@@ -27,6 +27,23 @@ model can correct course instead of retrying blindly.
 The Python library can use the gateway as its engine (install from source until
 the next PyPI release): `agentgate.protect_all(gateway_url="http://agentgate:8080")`.
 
+## Watching decisions
+
+With `AGENTGATE_DECISION_FEED=true` (or `feed.enabled` in the policy file) the
+gateway keeps its most recent decisions in memory and serves them:
+
+```bash
+curl -s 'localhost:8080/v1/decisions?verdict=block&limit=20'   # newest first; also agent=, tool=, since=
+curl -N localhost:8080/v1/decisions/stream                     # Server-Sent Events, one per decision
+```
+
+A stream that reconnects with `Last-Event-ID` gets the decisions it missed, as
+long as they are still in the buffer (`feed.buffer`, 1000 by default). Set
+`AGENTGATE_FEED_TOKEN` to require a bearer token. The feed is a view for
+people, not the audit log: it is not chained, it is lost on restart, and it
+never delays or fails a decision. [AgentGate Cloud](../cloud/) reads it for
+its Activity page. It is off by default, and the routes do not exist then.
+
 ## Local MCP servers
 
 Install the binary and wrap any stdio MCP server; the gateway runs as a filter

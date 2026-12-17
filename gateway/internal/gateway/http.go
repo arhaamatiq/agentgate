@@ -16,9 +16,18 @@ const maxCheckBody = 1 << 20
 //	POST /v1/check            decide one tool call (Python SDK, any client)
 //	POST|GET|DELETE /mcp/{agent}  MCP Streamable HTTP proxy for one agent
 //	GET  /healthz /readyz /metrics
+//
+// and, only with the decision feed enabled (see feed.go):
+//
+//	GET  /v1/decisions         recent decisions, newest first
+//	GET  /v1/decisions/stream  the same as Server-Sent Events, live
 func (g *Gateway) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/check", g.handleCheck)
+	if g.feed != nil {
+		mux.HandleFunc("GET /v1/decisions", g.feedAuth(g.handleDecisions))
+		mux.HandleFunc("GET /v1/decisions/stream", g.feedAuth(g.handleDecisionStream))
+	}
 	mux.HandleFunc("/mcp/{agent}", g.handleMCP)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, "ok\n") })
 	mux.HandleFunc("GET /readyz", g.handleReady)
