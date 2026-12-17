@@ -97,7 +97,13 @@ def test_golden_vectors_are_current():
     from pathlib import Path
     from agentgate.tenure.golden import build
     path = Path(__file__).resolve().parents[1] / "gateway/internal/tenure/testdata/golden.json"
-    assert json.loads(path.read_text()) == json.loads(json.dumps(build()))
+    stored, built = json.loads(path.read_text()), json.loads(json.dumps(build()))
+    assert stored["sequences"] == built["sequences"]
+    assert len(stored["processes"]) == len(built["processes"])
+    for s, b in zip(stored["processes"], built["processes"]):
+        # Same tolerance as the Go test: the last bit of a log depends on the platform's math library.
+        assert (s["kind"], s["eps"], s["k"], s["n"]) == (b["kind"], b["eps"], b["k"], b["n"])
+        assert abs(s["log_e"] - b["log_e"]) <= 1e-9 * max(1.0, abs(s["log_e"]))
 
 
 def test_version_change_starts_over():

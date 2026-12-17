@@ -14,6 +14,11 @@ over. Operators can **freeze** a category so it never graduates.
 A qualification only ever removes an approval step. A call AgentGate blocks is
 blocked in every tier.
 
+**Status.** Tenure is a tested module: the Python package, its Go port and the
+benchmark below. It is not yet wired into the gateway or the AgentGate Cloud
+console; the [integration](#agentgate-cloud-integration-planned-not-built) at the
+end of this page is a plan.
+
 ```
 tool call ─► AgentGate (mandate rules, judge) ─► block ───────────────────► never runs
                                                └► allow ─► Tenure tier ─► supervised: wait for a person
