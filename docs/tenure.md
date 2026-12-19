@@ -14,23 +14,26 @@ over. Operators can **freeze** a category so it never graduates.
 A qualification only ever removes an approval step. A call AgentGate blocks is
 blocked in every tier.
 
-**Status.** Tenure is a tested module: the Python package, its Go port and the
-benchmark below. It is not yet wired into the gateway or the AgentGate Cloud
-console; the [integration](#agentgate-cloud-integration-planned-not-built) at the
-end of this page is a plan.
+**Status.** Tenure is wired end to end across the Python library
+(`agentgate/tenure/`, `agentgate/outcomes/`), the Go gateway
+(`gateway/internal/tenure/`, `gateway/internal/gateway/`), the AgentGate Cloud
+management API (`gateway/internal/cloud/`) and the Cloud console (`cloud/`).
+Agents without a `tenure` block in their policy behave identically to earlier
+releases.
 
 ```
 tool call ─► AgentGate (mandate rules, judge) ─► block ───────────────────► never runs
-                                               └► allow ─► Tenure tier ─► supervised: wait for a person
-                                                                       └► autonomous: run (a random share audited)
+                                               └► allow ─► Tenure tier ─► supervised / frozen / high risk: hold (needs bound single-use approval)
+                                                                       └► autonomous: execute (random share audited by call-id hash)
 ```
 
 | | |
 |---|---|
-| Python | `agentgate/tenure/` (standard library only) |
-| Go | `gateway/internal/tenure/`, an exact port pinned to the Python module by `testdata/golden.json` |
-| Tests | `tests/test_tenure.py` (exact checks of the guarantees), `gateway/internal/tenure/tenure_test.go` |
-| Benchmark | `bench/tenure/guarantees.py` → `bench/results/tenure_guarantees.json` |
+| Python | `agentgate/tenure/` (standard library only), composed with `agentgate/outcomes/` |
+| Go | `gateway/internal/tenure/` (exact port pinned by `testdata/golden.json`), enforced in `gateway/internal/gateway/` |
+| Cloud | Qualification tables, idempotent evidence ingestion, approval queue and Outcomes view (`gateway/internal/cloud/`, `cloud/src/`) |
+| Tests | `tests/test_tenure.py`, `tests/test_outcomes.py`, `gateway/internal/tenure/tenure_test.go`, `gateway/internal/gateway/tenure_test.go`, `gateway/internal/cloud/tenure_test.go`, `cloud/e2e/05-tenure-outcomes.spec.ts` |
+| Benchmarks | `bench/tenure/guarantees.py` → `bench/results/tenure_guarantees.json`; end-to-end study in [`research/access-autonomy/`](../research/access-autonomy/) |
 
 ## The guarantee
 
@@ -91,23 +94,52 @@ verdict = engine.evaluate_full(call)                      # AgentGate first
 decision = decide(verdict, cert.tier(key, call.tool_name))  # block | hold | execute
 ```
 
-## AgentGate Cloud integration (planned, not built)
+## AgentGate Cloud and gateway integration
 
-- **Schema.** `qualifications` (agent, version key, category, eps, tier, cycle, n, k,
-  audit n, audit k) and an append-only `evidence` table, unique on (agent, version
-  key, category, observation id) so a label can never be counted twice.
-- **API.** `PUT /api/v1/agents/{id}/categories` declares categories, targets and frozen
-  ones. `POST /api/v1/agents/{id}/evidence` takes labels from Breakwater or another
-  verifier, applies them in order in one transaction with the Go port, and is
-  idempotent on observation id. `GET /api/v1/agents/{id}/qualifications` returns
-  tiers, evidence and the distance to each threshold.
-- **Version key.** Agents carry model, prompt and tool hashes; the policy hash comes
-  from the policy itself. A new key has no evidence, so every category is supervised.
-- **Gateway.** The node policy (`GET /api/v1/nodes/{id}/policy`) carries each agent's
-  autonomous categories for its current key. After an allow, a call in a supervised
-  category is held. Until Cloud has an approvals queue, a hold fails closed. An
-  autonomous call is audited when a hash of its call id falls under the audit rate,
-  so the choice cannot depend on the call's content.
-- **Console.** A qualification panel on the agent page: each category's tier, evidence,
-  progress to its threshold and history, and a note that the next model or prompt
-  change resets it.
+- **Schema.** `agent_categories`, `qualifications` (agent, version key,
+  category, eps, alpha, tier, cycle, n, k, audit n, audit k, transition
+  history), append-only `evidence` (unique on workspace, agent, version key,
+  category, observation id), `approvals` and `task_runs` in
+  `gateway/internal/cloud/schema.sql` (implemented on both `MemoryStore` and
+  `PostgresStore`).
+- **API.**
+  - `PUT /api/v1/agents/{id}/categories` declares categories, error targets
+    (`eps`), audit rates, mapped tools, frozen categories and optional
+    `risk_hold_threshold`.
+  - `POST /api/v1/agents/{id}/evidence` ingests single or batched verifier
+    labels, rejects `human_corrected: true` labels, enforces version-key
+    matching, applies them transactionally with the Go Tenure port, and skips
+    duplicate `observation_id`s idempotently.
+  - `GET /api/v1/agents/{id}/qualifications` returns the active version key,
+    per-category standing, e-values, thresholds, transition history and recent
+    evidence.
+  - `GET /api/v1/approvals`, `POST /api/v1/approvals`,
+    `POST /api/v1/approvals/{id}/resolve`, and
+    `POST /api/v1/approvals/{id}/redeliver` manage the review queue for held
+    calls, forward approved single-use tokens to the agent's gateway node, and
+    track durable delivery status (`pending` / `delivered` / `failed` with
+    attempt counts and explicit redelivery recovery).
+  - `GET /api/v1/runs`, `POST /api/v1/runs`, `GET /api/v1/runs/{id}` record and
+    inspect delegated task outcomes, authority, state diffs and independent
+    verification evidence.
+- **Version key.** Agents carry `model`, `prompt_sha` and `tools_sha`; the
+  policy digest is hashed from the assigned policy's effective fields. Any edit
+  to the model, prompt, tools or policy produces a new version key with zero
+  evidence, resetting every non-frozen category to `supervised`.
+- **Gateway.** `GET /api/v1/nodes/{id}/policy` emits each governed agent's
+  `tenure:` block (`version_key`, `audit_rate`, `risk_hold_threshold`,
+  `tool_categories`, `autonomous`, `supervised`, `frozen`). After an AgentGate
+  allow, supervised, frozen, or risk-escalated calls return `verdict: "hold"`
+  (which fails closed on MCP and the Python SDK) unless a valid single-use
+  approval bound to `(agent_id, tool_name, args_sha256)` is presented.
+  Approval records live in the gateway's shared `state.Store` (atomic Redis Lua
+  scripts across replicas, or durable atomic file persistence via
+  `AGENTGATE_APPROVALS_FILE` on single-node deployments): repeated delivery of
+  an identical grant is idempotent (`200 OK`), conflicting bindings return
+  `409 Conflict`, and consumed approvals are never resurrected.
+  Autonomous calls are sampled for audit from `SHA-256(decision_id)` alone.
+- **Console.** The Agent Detail page displays the active version key, category
+  standings, evidence counts, threshold progress meters and Freeze/Unfreeze
+  controls. The Outcomes page (`/outcomes`) displays operational totals,
+  delegated workflow runs with inspectable authority/diff/verification drawers,
+  and the interactive Approval Queue.

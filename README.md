@@ -96,6 +96,78 @@ cd research/aspi-study && uv sync && uv run python harness/verify.py
 The branch `research/aspi-study`, where the study was first published, is kept
 unchanged, with the tags that date the predictions.
 
+**[Earned autonomy and independent verification on enterprise identity workflows](research/access-autonomy/)**
+is a pre-registered study of AgentGate + `agentgate.outcomes` + Tenure + trained
+LightGBM risk ranking across 10 seeds × 10,000 matched-agent IAM workflows
+(100,000 workflows/condition, 5,476,832 tool executions), 715,651 UCI Amazon
+Access historical events in Apache Spark 3.5 and Apache Iceberg v2, a 16-class
+verifier falsification and 10,000-workflow empty-execution audit, a 360-cell ×
+30-seed Tenure factorial experiment, 2,000 matched-agent billing refund
+workflows, and 1,110 live multi-turn tool-calling rollouts across OpenAI,
+Anthropic and Google Gemini. 9 of 9 pre-registered predictions held.
+
+- **47.5 → 267.6 verified workflows per human labor hour (5.63× throughput).**
+  Under identical initial agent proposals across 100,000 workflows per
+  condition, moving from per-write approval (237,382 reviews, 86.54% ± 0.26%
+  verified) to AgentGate + 4-dimension verification + Tenure ($\epsilon = 0.05$,
+  10% audit) lifts independently verified completion to 99.05% ± 0.11% with 0
+  unauthorized commits, 0 unintended modifications, and 0.000%
+  production-verifier false acceptance. Task-level consolidation accounts for
+  63.4% of review-count reduction (32.2% of labor seconds); Tenure adds 65.8%
+  incremental review reduction (87.5% total, 79.7% labor-second reduction).
+- **0 / 10,000 empty executions accepted & 800 / 800 mutants caught.** Across 16
+  planted defect classes, the 4-dimension verifier catches 800 of 800 broken
+  outcomes and passes 100 of 100 references (vs. 31.25% false passes for
+  final-state-only checks and 93.75% for naive API-200 grading).
+- **Leak-free UCI ML (0.8014 PR-AUC) & +39.7% constant-budget mistake
+  interception.** Strict event-time Spark/Iceberg windows pass an automated
+  2,000-row leakage audit with 0 violations (`auth_delay_gt_60s`, 81.4%
+  Recall@10%, 0.903 ms e2e p50 / 1.618 ms p99 on a deployed Uvicorn server over
+  held-out vectors; negative ablation: tabular-only LightGBM reaches 0.8125
+  PR-AUC because static graph features drift). On 10,000 disjoint IAM workflows
+  at a constant 10% review budget, trained LightGBM intercepts 30.9% of
+  consequential mistakes vs. 22.1% for static sensitivity rules (+39.7%).
+- **1,110 live rollouts across 3 model families (fault strata & live Tenure).**
+  Across 70 paired scenarios/arm with dropped connections and async delete
+  delays active (`gpt-4o-mini`, `claude-haiku-4-5-20251001`,
+  `gemini-3-flash-preview`), verified completion rises from 86.2% (181/210, 17
+  agent false completions) under `static_permissions`, to 93.8% (197/210, 12
+  dropped connections reconciled) under `agentgate_firewall`, to 100.0%
+  (210/210, 0 false completions, 52 unauthorized mutations blocked on
+  `gpt-4o-mini`) under `agentgate_verified_tenure`. All three model families
+  graduate `standard_renewal` to `autonomous` at observation 146 while keeping
+  `privileged_admin` frozen.
+
+Verify all published numbers offline, with no network or API key:
+
+```bash
+cd research/access-autonomy && uv sync --locked && uv run --no-sync python harness/verify.py
+```
+
+---
+
+## Earned autonomy and independent outcomes
+
+AgentGate decides whether an action is allowed at all. Two composable layers in
+the core library and gateway govern what happens before and after an allowed
+call:
+
+- **Tenure (`agentgate.tenure`, `gateway/internal/tenure/`):** Every
+  state-changing category starts **supervised** (`verdict: "hold"`, requiring a
+  single-use approval bound to `(agent_id, tool_name, args_sha256)`). A category
+  earns **autonomous** execution only after independently verified observations
+  satisfy an anytime-valid e-process bound for its error target $\epsilon$;
+  random post-graduation audits revoke autonomy if error rates drift, any change
+  to model, prompt, tools or policy resets evidence to zero, and frozen
+  categories never graduate. A call AgentGate blocks is blocked in every tier.
+  See [docs/tenure.md](docs/tenure.md).
+- **Outcomes (`agentgate.outcomes`):** Domain-independent task contracts,
+  cumulative action/budget guards, durable SQLite execution ledger, ambiguous
+  disconnect reconciliation, and independent post-state `OutcomeVerifier`
+  (standard library and Pydantic only). Demonstrated on an unrelated billing
+  refund workflow in [`examples/refund_workflow/`](examples/refund_workflow/)
+  and in the IAM study above. See [docs/outcomes.md](docs/outcomes.md).
+
 ---
 
 ## Why AgentGate
@@ -241,6 +313,11 @@ Microsoft Agent Framework, checked by a gateway whose judge runs on
   in-process Python library) and where the gateway runs. The console writes
   the setup for that combination. The choices come from one registry, which
   lists a combination as available only if this repository implements it.
+- **Outcomes and earned autonomy.** The Agent Detail page tracks each governed
+  category's Tenure tier, evidence counts, threshold meters and freeze state;
+  `/outcomes` shows delegated workflow runs with authority, state diffs and
+  verification evidence alongside the interactive approval queue for held calls.
+  Seed a local stack with `python scripts/demo_outcomes.py`.
 - **Nodes.** Gateways you run, registered by address. The console reads their
   health and their decisions. It is never in the path of a decision, and a
   gateway works the same without it.
@@ -304,7 +381,8 @@ integrations/   Microsoft Agent Framework through the Agent Control Specificatio
 deploy/         policy, Kubernetes manifests, Azure Container Apps deployment
 bench/          benchmark datasets, scripts and results
 research/       studies on outside benchmarks, each with its own pinned environment
-docs/           gateway, policy and judge guides
+docs/           gateway, policy, judge, Tenure and Outcomes guides
+examples/       runnable demos, including the horizontal billing refund workflow
 ```
 
 ```bash

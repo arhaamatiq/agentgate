@@ -14,7 +14,7 @@ import type { FeedState, NodeStatus, Setup, SetupFile } from "../api/types";
 import { useApp } from "../app/AppContext";
 import { inlineCode } from "../lib/format";
 import { initials, toneOf, type Tone } from "../lib/stats";
-import { BlockIcon, CheckIcon, CopyIcon, DoneIcon, DownloadIcon, RingIcon, SearchIcon, WarnIcon } from "./icons";
+import { BlockIcon, CheckIcon, ClockIcon, CopyIcon, DoneIcon, DownloadIcon, LockIcon, RingIcon, SearchIcon, WarnIcon } from "./icons";
 
 const APP_NAME = "AgentGate Cloud";
 
@@ -172,7 +172,36 @@ export function VerdictBadge({ verdict, large }: { verdict: string; large?: bool
       </span>
     );
   }
+  if (verdict === "hold") {
+    return (
+      <span className={`badge badge-warn${size}`}>
+        <ClockIcon /> Held
+      </span>
+    );
+  }
   return <span className={`badge${size}`}>{verdict}</span>;
+}
+
+export function TierBadge({ tier }: { tier: string }) {
+  if (tier === "autonomous") {
+    return (
+      <span className="badge badge-allow">
+        <CheckIcon /> Autonomous
+      </span>
+    );
+  }
+  if (tier === "frozen") {
+    return (
+      <span className="badge badge-block">
+        <LockIcon /> Frozen
+      </span>
+    );
+  }
+  return (
+    <span className="badge badge-warn">
+      <ClockIcon /> Supervised
+    </span>
+  );
 }
 
 export function FailClosedBadge() {

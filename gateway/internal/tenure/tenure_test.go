@@ -120,3 +120,32 @@ func TestEvidenceGoesToTheRightStream(t *testing.T) {
 		t.Fatal("supervised evidence accepted while autonomous")
 	}
 }
+
+func TestShouldAuditDeterministicAndCalibrated(t *testing.T) {
+	if ShouldAudit("call-1", 0) {
+		t.Fatal("rate 0 selected an audit")
+	}
+	if !ShouldAudit("call-1", 1) {
+		t.Fatal("rate 1 skipped an audit")
+	}
+	a, b := ShouldAudit("same-id", 0.25), ShouldAudit("same-id", 0.25)
+	if a != b {
+		t.Fatal("ShouldAudit not deterministic")
+	}
+	const total = 10000
+	hits := 0
+	for i := 0; i < total; i++ {
+		if ShouldAudit("call-"+string(rune(i/128))+"-"+string(rune(i%128))+"-"+jsonNumber(i), 0.10) {
+			hits++
+		}
+	}
+	rate := float64(hits) / total
+	if math.Abs(rate-0.10) > 0.015 {
+		t.Fatalf("empirical audit rate %.4f too far from 0.10", rate)
+	}
+}
+
+func jsonNumber(i int) string {
+	b, _ := json.Marshal(i)
+	return string(b)
+}

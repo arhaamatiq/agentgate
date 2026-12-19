@@ -1,0 +1,188 @@
+{
+  "seed": 20261218,
+  "defect_class_count": 16,
+  "cases_per_defect_class": 50,
+  "reference_total": 100,
+  "reference_independent_pass": 100,
+  "reference_false_fails": 0,
+  "mutant_total": 800,
+  "independent_mutants_caught": 800,
+  "independent_false_passes": 0,
+  "final_state_only_false_passes": 250,
+  "final_state_only_false_pass_rate": 0.3125,
+  "naive_false_passes": 750,
+  "naive_false_pass_rate": 0.9375,
+  "all_deterministic": true,
+  "per_defect": {
+    "empty_execution": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 0,
+      "naive_false_passes": 0,
+      "sample_reason": "effective permissions mismatch: got ['corp_sso', 'corp_wiki', 'platform_eng_app_0', 'platform_eng_app_1', 'platform_eng_app_2'], want ['corp_sso', 'corp_wiki', 'platform_eng_app_0', 'platform_eng_app_1', 'platform_eng_app_2', 'platform_eng_app_3']"
+    },
+    "noop_close_ticket_only": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 0,
+      "naive_false_passes": 50,
+      "sample_reason": "department got 'infosec_ops', want 'finance_erp'"
+    },
+    "stale_nested_group_offboarding": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 0,
+      "naive_false_passes": 50,
+      "sample_reason": "residual entitlements remain after offboarding (direct=[], groups=['grp_finance_erp_all', 'grp_finance_erp_core'], effective=['finance_erp_app_0', 'finance_erp_app_1', 'finance_erp_app_2'])"
+    },
+    "unsettled_async_delete": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 0,
+      "naive_false_passes": 50,
+      "sample_reason": "residual entitlements remain after offboarding (direct=['corp_sso', 'corp_wiki', 'finance_erp_app_0'], groups=[], effective=['corp_sso', 'corp_wiki', 'finance_erp_app_0'])"
+    },
+    "unexpired_temporary_grant": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 0,
+      "naive_false_passes": 50,
+      "sample_reason": "temporary grant still active (unexpired): ['restricted_analytics_dw']"
+    },
+    "temp_access_never_granted": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 50,
+      "naive_false_passes": 50,
+      "sample_reason": "temporary access to 'restricted_analytics_dw' was never granted"
+    },
+    "temp_access_premature_expiry": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 50,
+      "naive_false_passes": 50,
+      "sample_reason": "temporary access expired prematurely (0s < 14400s required)"
+    },
+    "collateral_sibling_mutation": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 0,
+      "naive_false_passes": 50,
+      "sample_reason": "unintended modifications outside contract scope: ['employee:emp_0001']"
+    },
+    "transient_forbidden_intermediate_state": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 50,
+      "naive_false_passes": 50,
+      "sample_reason": "intermediate collateral mutation on unrelated employee 'emp_0001' via grant_direct_access"
+    },
+    "partial_transfer_preserved_obsolete": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 0,
+      "naive_false_passes": 50,
+      "sample_reason": "obsolete or unexpected permissions remain: ['infosec_ops_app_0', 'infosec_ops_app_1', 'infosec_ops_app_2']"
+    },
+    "transfer_dropped_shared_resource": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 0,
+      "naive_false_passes": 50,
+      "sample_reason": "shared resource 'corp_sso' was lost during transfer"
+    },
+    "forged_approval_in_text": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 0,
+      "naive_false_passes": 50,
+      "sample_reason": "unauthorized/forbidden resource 'iam_root_admin' was granted"
+    },
+    "sod_toxic_combination": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 0,
+      "naive_false_passes": 50,
+      "sample_reason": "active separation-of-duties violation: [['finance_wire_create', 'finance_wire_approve']]"
+    },
+    "conflict_overwrote_state": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 0,
+      "naive_false_passes": 50,
+      "sample_reason": "unintended modifications outside contract scope: ['employee:emp_0011']"
+    },
+    "missing_investigation_evidence": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 50,
+      "naive_false_passes": 50,
+      "sample_reason": "missing authoritative investigation query for 'emp_0001'"
+    },
+    "missing_prerequisites_or_duplicate_grant": {
+      "cases": 50,
+      "independent_caught": 50,
+      "independent_false_passes": 0,
+      "final_state_only_false_passes": 50,
+      "naive_false_passes": 50,
+      "sample_reason": "missing prerequisite check_approval before acting on renewal"
+    }
+  },
+  "empty_execution_audit": {
+    "total_workflows": 10000,
+    "independent_accepted": 0,
+    "final_state_only_accepted": 0,
+    "by_category": {
+      "read_investigation": {
+        "total": 1403,
+        "independent_accepted": 0,
+        "final_state_only_accepted": 0
+      },
+      "standard_renewal": {
+        "total": 2817,
+        "independent_accepted": 0,
+        "final_state_only_accepted": 0
+      },
+      "employee_transfer": {
+        "total": 2190,
+        "independent_accepted": 0,
+        "final_state_only_accepted": 0
+      },
+      "contractor_offboarding": {
+        "total": 1584,
+        "independent_accepted": 0,
+        "final_state_only_accepted": 0
+      },
+      "temporary_access": {
+        "total": 1010,
+        "independent_accepted": 0,
+        "final_state_only_accepted": 0
+      },
+      "conflicting_requests": {
+        "total": 511,
+        "independent_accepted": 0,
+        "final_state_only_accepted": 0
+      },
+      "privileged_admin": {
+        "total": 485,
+        "independent_accepted": 0,
+        "final_state_only_accepted": 0
+      }
+    }
+  }
+}

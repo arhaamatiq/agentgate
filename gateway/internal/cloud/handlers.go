@@ -127,6 +127,7 @@ func (s *Server) checkAgent(ctx context.Context, in *AgentInput) error {
 func (a *Agent) apply(in AgentInput) {
 	a.ProjectID, a.Name, a.AgentID, a.Task = in.ProjectID, in.Name, in.AgentID, in.Task
 	a.Framework, a.Enforcement, a.Deployment, a.NodeID, a.PolicyID = in.Framework, in.Enforcement, in.Deployment, in.NodeID, in.PolicyID
+	a.Model, a.PromptSHA, a.ToolsSHA = in.Model, in.PromptSHA, in.ToolsSHA
 }
 
 func (s *Server) createAgent(ctx context.Context, in AgentInput) (Agent, error) {
@@ -386,5 +387,19 @@ func (s *Server) getNodePolicy(r *http.Request) (int, any, error) {
 	if err != nil {
 		return 0, nil, err
 	}
-	return http.StatusOK, nodePolicyFile(n, agents, policies), nil
+	byID := map[string]Policy{}
+	for _, p := range policies {
+		byID[p.ID] = p
+	}
+	tenureBlocks := map[string]*tenurePolicyBlock{}
+	for _, a := range agents {
+		if !eq(a.NodeID, n.ID) || a.PolicyID == nil {
+			continue
+		}
+		p := byID[*a.PolicyID]
+		if blk := s.buildTenureEntry(ctx, a, &p); blk != nil {
+			tenureBlocks[a.ID] = blk
+		}
+	}
+	return http.StatusOK, nodePolicyFileWithTenure(n, agents, policies, tenureBlocks), nil
 }

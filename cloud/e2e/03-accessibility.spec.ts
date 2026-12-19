@@ -112,6 +112,7 @@ const views: View[] = [
       await expect(page.getByRole("button", { name: /^Details/ }).first()).toBeVisible();
     },
   },
+  { name: "Outcomes", path: () => "/outcomes", title: "Outcomes" },
   { name: "Not found", path: () => "/no-such-page", title: "Page not found" },
   // ---- with a dialog open ----
   {

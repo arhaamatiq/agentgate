@@ -40,9 +40,13 @@ func (m *rpcMessage) isRequest() bool {
 	return m.Method != "" && len(m.ID) > 0 && string(m.ID) != "null"
 }
 
-// blockedResult is the JSON-RPC response for a blocked tools/call.
+// blockedResult is the JSON-RPC response for a blocked or held tools/call.
 func blockedResult(id json.RawMessage, res Result) []byte {
-	text := fmt.Sprintf("Blocked by AgentGate (%s): %s [decision %s]", res.Policy, res.Reasoning, res.DecisionID)
+	prefix := "Blocked by AgentGate"
+	if res.Verdict == "hold" {
+		prefix = "Held for approval by AgentGate"
+	}
+	text := fmt.Sprintf("%s (%s): %s [decision %s]", prefix, res.Policy, res.Reasoning, res.DecisionID)
 	b, _ := json.Marshal(map[string]any{
 		"jsonrpc": "2.0",
 		"id":      id,

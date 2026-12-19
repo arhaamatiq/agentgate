@@ -14,6 +14,8 @@
 package tenure
 
 import (
+	"crypto/sha256"
+	"encoding/binary"
 	"errors"
 	"math"
 	"strings"
@@ -99,6 +101,32 @@ func NewState(category string, eps, alpha float64, frozen bool) *State {
 
 // PromotionAlpha is the budget of the current promotion attempt.
 func (s *State) PromotionAlpha() float64 { return s.Alpha * math.Pow(2, -float64(s.Cycle+1)) }
+
+// PromotionLogE is the current log e-value for promotion.
+func (s *State) PromotionLogE() float64 { return Promotion(s.Eps).LogE(s.K, s.N) }
+
+// PromotionThreshold is log(1 / PromotionAlpha).
+func (s *State) PromotionThreshold() float64 { return math.Log(1 / s.PromotionAlpha()) }
+
+// RevocationLogE is the current log e-value for post-graduation audits.
+func (s *State) RevocationLogE() float64 { return Revocation(s.Eps).LogE(s.AuditK, s.AuditN) }
+
+// RevocationThreshold is log(1 / Alpha).
+func (s *State) RevocationThreshold() float64 { return math.Log(1 / s.Alpha) }
+
+// ShouldAudit deterministically selects autonomous calls for random audit from
+// their call ID alone, so the audit sample cannot depend on the call's content.
+func ShouldAudit(callID string, rate float64) bool {
+	if rate <= 0 {
+		return false
+	}
+	if rate >= 1 {
+		return true
+	}
+	sum := sha256.Sum256([]byte(callID))
+	v := binary.BigEndian.Uint64(sum[:8])
+	return float64(v)/float64(math.MaxUint64) < rate
+}
 
 // ErrNotSupervised and ErrNotAutonomous report evidence sent to the wrong stream.
 var (

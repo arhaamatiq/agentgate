@@ -28,6 +28,7 @@ import (
 	"github.com/arhaamatiq/agentgate/gateway/internal/pyjson"
 	"github.com/arhaamatiq/agentgate/gateway/internal/rules"
 	"github.com/arhaamatiq/agentgate/gateway/internal/state"
+	"github.com/arhaamatiq/agentgate/gateway/internal/tenure"
 )
 
 type Gateway struct {
@@ -41,7 +42,9 @@ type Gateway struct {
 }
 
 func New(cfg *Config, j judge.Judge, st state.Store, sink audit.Sink, m *Metrics) *Gateway {
-	g := &Gateway{cfg: cfg, engine: rules.New(cfg.Tools), judge: j, store: st, audit: sink, metrics: m}
+	g := &Gateway{
+		cfg: cfg, engine: rules.New(cfg.Tools), judge: j, store: st, audit: sink, metrics: m,
+	}
 	if cfg.Feed.Enabled {
 		g.feed = feed.New(cfg.Feed.Buffer)
 	}
@@ -58,27 +61,35 @@ func (g *Gateway) CloseStreams() {
 }
 
 type CheckRequest struct {
-	AgentID   string          `json:"agent_id"`
-	SessionID string          `json:"session_id"`
-	UserID    string          `json:"user_id"`
-	Task      string          `json:"task"`
-	Scope     *rules.Scope    `json:"scope"`
-	ToolName  string          `json:"tool_name"`
-	Arguments json.RawMessage `json:"arguments"`
+	AgentID    string          `json:"agent_id"`
+	SessionID  string          `json:"session_id"`
+	UserID     string          `json:"user_id"`
+	Task       string          `json:"task"`
+	Scope      *rules.Scope    `json:"scope"`
+	ToolName   string          `json:"tool_name"`
+	Arguments  json.RawMessage `json:"arguments"`
+	ApprovalID string          `json:"approval_id,omitempty"`
+	RiskScore  *float64        `json:"risk_score,omitempty"`
 
 	source string
 }
 
 type Result struct {
-	DecisionID string `json:"decision_id"`
-	Verdict    string `json:"verdict"`
-	Tier       int    `json:"tier"`
-	Policy     string `json:"policy"`
-	Severity   string `json:"severity"`
-	Reasoning  string `json:"reasoning"`
-	FailClosed bool   `json:"fail_closed"`
-	Cached     bool   `json:"cached"`
-	LatencyUS  int64  `json:"latency_us"`
+	DecisionID     string `json:"decision_id"`
+	Verdict        string `json:"verdict"`
+	Tier           int    `json:"tier"`
+	Policy         string `json:"policy"`
+	Severity       string `json:"severity"`
+	Reasoning      string `json:"reasoning"`
+	FailClosed     bool   `json:"fail_closed"`
+	Cached         bool   `json:"cached"`
+	LatencyUS      int64  `json:"latency_us"`
+	TenureTier     string `json:"tenure_tier,omitempty"`
+	TenureCategory string `json:"tenure_category,omitempty"`
+	TenureDecision string `json:"tenure_decision,omitempty"`
+	AuditSelected  bool   `json:"audit_selected,omitempty"`
+	ApprovalID     string `json:"approval_id,omitempty"`
+	VersionKey     string `json:"version_key,omitempty"`
 }
 
 func block(policy, severity, reasoning string, failClosed bool) Result {
@@ -125,12 +136,80 @@ func (g *Gateway) Decide(ctx context.Context, req *CheckRequest) (res Result) {
 
 	tc := rules.NewToolCall(req.ToolName, args)
 	d := g.engine.Evaluate(tc, scope)
+	var out Result
 	switch d.Verdict {
 	case rules.Allow, rules.Block:
-		return Result{Verdict: string(d.Verdict), Tier: 1, Policy: d.Policy, Severity: string(d.Severity),
+		out = Result{Verdict: string(d.Verdict), Tier: 1, Policy: d.Policy, Severity: string(d.Severity),
 			Reasoning: d.Reasoning, FailClosed: d.Policy == rules.PolicyRuleError}
+	default:
+		out = g.escalate(ctx, req, scope, task, d, id.String())
 	}
-	return g.escalate(ctx, req, scope, task, d, id.String())
+	return g.applyTenure(ctx, req, out, id.String())
+}
+
+// applyTenure overlays earned-autonomy gating onto an AgentGate verdict.
+// A block from AgentGate stays a block in every tier. An allow in a
+// supervised or frozen category (or one whose risk score crosses the hold
+// threshold) becomes a hold unless a single-use approval bound to this exact
+// call is presented.
+func (g *Gateway) applyTenure(ctx context.Context, req *CheckRequest, res Result, decisionID string) Result {
+	pol, ok := g.cfg.Agents[req.AgentID]
+	if !ok || pol.Tenure == nil {
+		return res
+	}
+	cat, tier, governed := pol.Tenure.TierFor(req.ToolName)
+	if !governed {
+		return res
+	}
+	res.TenureCategory = cat
+	res.TenureTier = string(tier)
+	res.VersionKey = pol.Tenure.VersionKey
+
+	td := tenure.Decide(res.Verdict == "allow", tier)
+	if td == tenure.Block {
+		res.TenureDecision = string(tenure.Block)
+		return res
+	}
+
+	riskHold := req.RiskScore != nil && pol.Tenure.RiskHoldThreshold > 0 && *req.RiskScore >= pol.Tenure.RiskHoldThreshold
+	if td == tenure.Execute && !riskHold {
+		res.TenureDecision = string(tenure.Execute)
+		res.AuditSelected = tenure.ShouldAudit(decisionID, pol.Tenure.AuditRate)
+		return res
+	}
+
+	// Held: supervised, frozen, or escalated by risk score. Only a valid
+	// single-use approval bound to this exact (agent, tool, args_sha256) lets it run.
+	argsDigest := audit.ArgsDigest(orEmpty(req.Arguments))
+	if req.ApprovalID != "" {
+		ap, ok, err := g.store.ConsumeApproval(ctx, req.ApprovalID, req.AgentID, req.ToolName, argsDigest, time.Now().UTC())
+		if err != nil {
+			return block("state_unavailable", "high", "Approval store unavailable ("+err.Error()+") — blocking by default (fail-closed)", true)
+		}
+		if ok {
+			res.Verdict = "allow"
+			res.TenureDecision = string(tenure.Execute)
+			res.ApprovalID = ap.ID
+			res.Reasoning = fmt.Sprintf("Approved by %s (%s); %s", ap.Reviewer, ap.ID, res.Reasoning)
+			return res
+		}
+	}
+
+	res.Verdict = "hold"
+	res.TenureDecision = string(tenure.Hold)
+	switch {
+	case tier == tenure.Frozen:
+		res.Policy = "tenure_frozen"
+		res.Reasoning = fmt.Sprintf("Category %q is frozen and requires human approval before execution", cat)
+	case riskHold:
+		res.Policy = "tenure_risk_hold"
+		res.Reasoning = fmt.Sprintf("Risk score %.3f meets hold threshold %.3f for category %q — requires human approval",
+			*req.RiskScore, pol.Tenure.RiskHoldThreshold, cat)
+	default:
+		res.Policy = "tenure_hold"
+		res.Reasoning = fmt.Sprintf("Category %q is supervised and requires human approval before execution", cat)
+	}
+	return res
 }
 
 func orEmpty(b json.RawMessage) []byte {
@@ -239,6 +318,8 @@ func (g *Gateway) finish(ctx context.Context, req *CheckRequest, res *Result) {
 		ToolName: req.ToolName, ArgsSHA256: audit.ArgsDigest(args), Verdict: res.Verdict, Tier: res.Tier,
 		Policy: res.Policy, Severity: res.Severity, Reasoning: res.Reasoning, FailClosed: res.FailClosed,
 		Cached: res.Cached, LatencyUS: res.LatencyUS,
+		TenureTier: res.TenureTier, TenureCategory: res.TenureCategory,
+		TenureDecision: res.TenureDecision, AuditSelected: res.AuditSelected, ApprovalID: res.ApprovalID,
 	}
 	if g.cfg.includeArguments() && json.Valid(args) {
 		ev.Arguments = args

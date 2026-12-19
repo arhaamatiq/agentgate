@@ -12,10 +12,30 @@ package state
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"time"
 )
+
+// ErrApprovalConflict is returned when an approval_id already exists with
+// different bound (agent_id, tool_name, args_sha256) fields.
+var ErrApprovalConflict = errors.New("approval_id already bound to a different call")
+
+// ApprovalRecord is a single-use authorization bound to one exact tool call.
+type ApprovalRecord struct {
+	ID         string    `json:"approval_id"`
+	AgentID    string    `json:"agent_id"`
+	ToolName   string    `json:"tool_name"`
+	ArgsSHA256 string    `json:"args_sha256"`
+	Reviewer   string    `json:"reviewer"`
+	Note       string    `json:"note,omitempty"`
+	ExpiresAt  time.Time `json:"expires_at"`
+	Used       bool      `json:"used"`
+}
 
 type HistoryEntry struct {
 	ToolName      string `json:"tool_name"`
@@ -40,6 +60,15 @@ type Store interface {
 	// Allow records one call and reports whether the key is within limit
 	// calls per window (sliding window).
 	Allow(ctx context.Context, key string, limit int, window time.Duration) (bool, error)
+
+	// Single-use approvals shared across replicas. GrantApproval is idempotent
+	// for identical (agent_id, tool_name, args_sha256) bindings and never
+	// overwrites or resurrects an existing record. ConsumeApproval atomically
+	// verifies unused/unexpired/bound match and marks the approval used.
+	GrantApproval(ctx context.Context, a ApprovalRecord) (ApprovalRecord, bool, error)
+	GetApproval(ctx context.Context, id string) (ApprovalRecord, bool, error)
+	ConsumeApproval(ctx context.Context, id, agentID, toolName, argsSHA256 string, now time.Time) (ApprovalRecord, bool, error)
+
 	Ping(ctx context.Context) error
 	Close() error
 }
@@ -47,10 +76,12 @@ type Store interface {
 // ---------------------------------------------------------------- memory
 
 type Memory struct {
-	mu      sync.Mutex
-	history map[string][]HistoryEntry
-	cache   map[string]memCached
-	windows map[string][]time.Time
+	mu           sync.Mutex
+	history      map[string][]HistoryEntry
+	cache        map[string]memCached
+	windows      map[string][]time.Time
+	approvals    map[string]ApprovalRecord
+	approvalFile string
 }
 
 type memCached struct {
@@ -59,7 +90,65 @@ type memCached struct {
 }
 
 func NewMemory() *Memory {
-	return &Memory{history: map[string][]HistoryEntry{}, cache: map[string]memCached{}, windows: map[string][]time.Time{}}
+	return &Memory{
+		history:   map[string][]HistoryEntry{},
+		cache:     map[string]memCached{},
+		windows:   map[string][]time.Time{},
+		approvals: map[string]ApprovalRecord{},
+	}
+}
+
+// NewFileMemory returns a Memory store whose single-use approvals persist
+// durably to path (atomic temp-file + fsync + rename) across restarts.
+func NewFileMemory(approvalPath string) (*Memory, error) {
+	m := NewMemory()
+	m.approvalFile = approvalPath
+	if approvalPath == "" {
+		return m, nil
+	}
+	raw, err := os.ReadFile(approvalPath)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return m, nil
+		}
+		return nil, err
+	}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &m.approvals); err != nil {
+			return nil, err
+		}
+	}
+	return m, nil
+}
+
+func (m *Memory) persistApprovalsLocked() error {
+	if m.approvalFile == "" {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(m.approvalFile), 0o755); err != nil {
+		return err
+	}
+	data, err := json.Marshal(m.approvals)
+	if err != nil {
+		return err
+	}
+	tmp := m.approvalFile + ".tmp"
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp, m.approvalFile)
 }
 
 func (m *Memory) History(_ context.Context, session string, n int) ([]HistoryEntry, error) {
@@ -114,6 +203,54 @@ func (m *Memory) Allow(_ context.Context, key string, limit int, window time.Dur
 	w = append(w, now)
 	m.windows[key] = w
 	return len(w) <= limit, nil
+}
+
+func (m *Memory) GrantApproval(_ context.Context, a ApprovalRecord) (ApprovalRecord, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if cur, ok := m.approvals[a.ID]; ok {
+		if cur.AgentID != a.AgentID || cur.ToolName != a.ToolName || cur.ArgsSHA256 != a.ArgsSHA256 {
+			return ApprovalRecord{}, false, ErrApprovalConflict
+		}
+		return cur, false, nil
+	}
+	a.Used = false
+	m.approvals[a.ID] = a
+	if err := m.persistApprovalsLocked(); err != nil {
+		delete(m.approvals, a.ID)
+		return ApprovalRecord{}, false, err
+	}
+	return a, true, nil
+}
+
+func (m *Memory) GetApproval(_ context.Context, id string) (ApprovalRecord, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	a, ok := m.approvals[id]
+	return a, ok, nil
+}
+
+func (m *Memory) ConsumeApproval(_ context.Context, id, agentID, toolName, argsSHA256 string, now time.Time) (ApprovalRecord, bool, error) {
+	if id == "" {
+		return ApprovalRecord{}, false, nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	a, ok := m.approvals[id]
+	if !ok || a.Used || now.After(a.ExpiresAt) {
+		return ApprovalRecord{}, false, nil
+	}
+	if a.AgentID != agentID || a.ToolName != toolName || a.ArgsSHA256 != argsSHA256 {
+		return ApprovalRecord{}, false, nil
+	}
+	a.Used = true
+	m.approvals[id] = a
+	if err := m.persistApprovalsLocked(); err != nil {
+		a.Used = false
+		m.approvals[id] = a
+		return ApprovalRecord{}, false, err
+	}
+	return a, true, nil
 }
 
 func (m *Memory) Ping(context.Context) error { return nil }

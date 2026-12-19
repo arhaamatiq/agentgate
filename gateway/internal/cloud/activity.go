@@ -108,8 +108,8 @@ func (s *Server) getActivity(r *http.Request) (int, any, error) {
 		}
 		limit = min(n, maxActivityLimit)
 	}
-	if v := q.Get("verdict"); v != "" && v != "allow" && v != "block" {
-		return 0, nil, badRequest("verdict must be allow or block")
+	if v := q.Get("verdict"); v != "" && v != "allow" && v != "block" && v != "hold" {
+		return 0, nil, badRequest("verdict must be allow, block or hold")
 	}
 	if v := q.Get("since"); v != "" {
 		if _, err := time.Parse(time.RFC3339, v); err != nil {

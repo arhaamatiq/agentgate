@@ -12,6 +12,7 @@ import { AgentsPage } from "./pages/Agents";
 import { IntegrationsPage } from "./pages/Integrations";
 import { NodesPage } from "./pages/Nodes";
 import { NotFoundPage } from "./pages/NotFound";
+import { OutcomesPage } from "./pages/Outcomes";
 import { OverviewPage } from "./pages/Overview";
 import { PoliciesPage } from "./pages/Policies";
 import { PolicyDetailPage } from "./pages/PolicyDetail";
@@ -58,6 +59,7 @@ export function App() {
           <Route path="nodes" element={<NodesPage />} />
           <Route path="integrations" element={<IntegrationsPage />} />
           <Route path="activity" element={<ActivityPage />} />
+          <Route path="outcomes" element={<OutcomesPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

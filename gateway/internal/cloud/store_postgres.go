@@ -165,13 +165,13 @@ func (s *PostgresStore) DeleteProject(ctx context.Context, id string) error {
 // ------------------------------------------------------------------ agents
 
 const agentSelect = `SELECT id, project_id, name, agent_id, task, framework, enforcement, deployment, node_id,
-       policy_id, created_at, updated_at
+       policy_id, model, prompt_sha, tools_sha, created_at, updated_at
   FROM agents WHERE workspace_id = $1`
 
 func scanAgent(r pgx.Row) (Agent, error) {
 	var a Agent
 	err := r.Scan(&a.ID, &a.ProjectID, &a.Name, &a.AgentID, &a.Task, &a.Framework, &a.Enforcement, &a.Deployment,
-		&a.NodeID, &a.PolicyID, &a.CreatedAt, &a.UpdatedAt)
+		&a.NodeID, &a.PolicyID, &a.Model, &a.PromptSHA, &a.ToolsSHA, &a.CreatedAt, &a.UpdatedAt)
 	a.CreatedAt, a.UpdatedAt = a.CreatedAt.UTC(), a.UpdatedAt.UTC()
 	return a, err
 }
@@ -189,18 +189,19 @@ func (s *PostgresStore) Agent(ctx context.Context, id string) (Agent, error) {
 
 func (s *PostgresStore) CreateAgent(ctx context.Context, a Agent) error {
 	return s.exec(ctx, ErrDangling, `INSERT INTO agents (id, workspace_id, project_id, name, agent_id, task, framework,
-		enforcement, deployment, node_id, policy_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+		enforcement, deployment, node_id, policy_id, model, prompt_sha, tools_sha, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
 		a.ID, s.workspace.ID, a.ProjectID, a.Name, a.AgentID, a.Task, a.Framework, a.Enforcement, a.Deployment,
-		a.NodeID, a.PolicyID, a.CreatedAt, a.UpdatedAt)
+		a.NodeID, a.PolicyID, a.Model, a.PromptSHA, a.ToolsSHA, a.CreatedAt, a.UpdatedAt)
 }
 
 func (s *PostgresStore) UpdateAgent(ctx context.Context, a Agent) error {
 	return s.exec(ctx, ErrDangling, `UPDATE agents SET project_id = $3, name = $4, agent_id = $5, task = $6,
-		framework = $7, enforcement = $8, deployment = $9, node_id = $10, policy_id = $11, updated_at = $12
+		framework = $7, enforcement = $8, deployment = $9, node_id = $10, policy_id = $11,
+		model = $12, prompt_sha = $13, tools_sha = $14, updated_at = $15
 		WHERE workspace_id = $1 AND id = $2`,
 		s.workspace.ID, a.ID, a.ProjectID, a.Name, a.AgentID, a.Task, a.Framework, a.Enforcement, a.Deployment,
-		a.NodeID, a.PolicyID, a.UpdatedAt)
+		a.NodeID, a.PolicyID, a.Model, a.PromptSHA, a.ToolsSHA, a.UpdatedAt)
 }
 
 func (s *PostgresStore) DeleteAgent(ctx context.Context, id string) error {

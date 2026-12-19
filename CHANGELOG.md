@@ -50,6 +50,43 @@ in [bench/results/HISTORY.md](bench/results/HISTORY.md).
   [docs/judges.md](docs/judges.md).
 - `agentgate.experimental`: scope derivation and clarification binding.
   Outside the stable API.
+- **Tenure enforcement in the Go gateway and AgentGate Cloud**
+  ([docs/tenure.md](docs/tenure.md)): `tenure:` policy blocks on governed
+  agents, `verdict: "hold"` (fail-closed in MCP and the Python SDK), monotonic
+  risk-score holds, single-use approvals bound to `(agent_id, tool_name,
+  args_sha256)` via `POST /v1/approvals` / `GET /v1/approvals/{id}` persisted
+  atomically on the shared `state.Store` (Redis Lua scripts or durable atomic
+  file store via `AGENTGATE_APPROVALS_FILE`, idempotent redelivery, `409` on
+  binding conflict, consumed tokens never resurrected), and deterministic
+  SHA-256 audit selection. In `agentgate-cloud` (MemoryStore and
+  PostgresStore) and the Cloud console: `PUT /api/v1/agents/{id}/categories`,
+  `GET /api/v1/agents/{id}/qualifications`, idempotent
+  `POST /api/v1/agents/{id}/evidence` (rejecting `human_corrected: true`),
+  `/api/v1/approvals` with durable delivery tracking and explicit
+  `POST /api/v1/approvals/{id}/redeliver` recovery, `/api/v1/runs`,
+  version-key tracking (`model`, `prompt_sha`, `tools_sha`, policy digest), an
+  Earned Autonomy panel on Agent Detail, and the `/outcomes` console view
+  (seeded locally via `scripts/demo_outcomes.py`).
+- **`agentgate.outcomes`** ([docs/outcomes.md](docs/outcomes.md)): horizontal
+  task contracts (`TaskContract`, `TrustedContext`, `ActionConstraints`,
+  `PreservationSpec`, `CompletionSpec`), durable SQLite WAL `ExecutionLedger`
+  with atomic `INSERT OR IGNORE` idempotency binding (`IdempotencyConflictError`),
+  compare-and-swap transitions, lease-based crash/restart and concurrent
+  duplicate-delivery reconciliation (`reconcile_ambiguous`), 4-dimension
+  independent `OutcomeVerifier` (`history_check`, `authoritative_history`), and
+  `GovernedExecutor` (standard library and Pydantic only). Demonstrated and
+  evaluated across 2,000 matched-agent billing refund workflows in
+  [`examples/refund_workflow/`](examples/refund_workflow/).
+- **`research/access-autonomy/`**: pre-registered enterprise IAM study with a
+  leak-free Apache Spark 3.5 + Apache Iceberg v2 + Airflow pipeline over UCI
+  Amazon Access data (0/2,000 temporal leakage violations), 6-model temporal
+  ML/graph evaluation (`auth_delay_gt_60s`), constant-budget workflow risk
+  allocation, deployed Uvicorn inference benchmark, 16-class verifier
+  falsification and 10,000-workflow empty-execution audit, 10-seed
+  100,000-workflow matched-agent 8-condition comparison, 360-cell &times;
+  30-seed Tenure factorial experiment, live 3-model-family tool-calling panel
+  with fault strata and live Tenure evaluation, figures, standalone HTML report,
+  and offline verification (`make verify-access-study`).
 - `research/`: the ASPI study, with its own locked environment and an
   offline check of its published numbers.
 

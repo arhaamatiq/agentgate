@@ -123,6 +123,9 @@ function AgentForm({ agent, projects, nodes, policies, defaultProject }: FormPro
   const [task, setTask] = useState(agent?.task ?? "");
   const [nodeId, setNodeId] = useState(agent?.node_id ?? "");
   const [policyId, setPolicyId] = useState(agent?.policy_id ?? "");
+  const [model, setModel] = useState(agent?.model ?? "");
+  const [promptSha, setPromptSha] = useState(agent?.prompt_sha ?? "");
+  const [toolsSha, setToolsSha] = useState(agent?.tools_sha ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [attempt, setAttempt] = useState(0);
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -140,6 +143,9 @@ function AgentForm({ agent, projects, nodes, policies, defaultProject }: FormPro
     deployment: nodeNeeded ? (selection.deployment ?? null) : null,
     node_id: nodeNeeded && nodeId ? nodeId : null,
     policy_id: policyId || null,
+    model: model.trim() || undefined,
+    prompt_sha: promptSha.trim() || undefined,
+    tools_sha: toolsSha.trim() || undefined,
   };
 
   const pick = (kind: string, id: string) => {
@@ -385,6 +391,48 @@ function AgentForm({ agent, projects, nodes, policies, defaultProject }: FormPro
                   </option>
                 ))}
               </select>
+            )}
+          </Field>
+          <Field
+            label="Model"
+            error={err("model")}
+            optional
+            hint="Optional version pin for earned autonomy (Tenure). Changing the model, prompt hash, tools hash or policy resets qualification evidence."
+          >
+            {(c) => (
+              <input
+                {...c}
+                type="text"
+                className="mono"
+                maxLength={120}
+                placeholder="e.g. gpt-4.1-mini"
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Prompt hash" error={err("prompt_sha")} optional hint="Identifier or digest of the agent's system prompt.">
+            {(c) => (
+              <input
+                {...c}
+                type="text"
+                className="mono"
+                maxLength={128}
+                value={promptSha}
+                onChange={(e) => setPromptSha(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Tools hash" error={err("tools_sha")} optional hint="Identifier or digest of the agent's tool schemas.">
+            {(c) => (
+              <input
+                {...c}
+                type="text"
+                className="mono"
+                maxLength={128}
+                value={toolsSha}
+                onChange={(e) => setToolsSha(e.target.value)}
+              />
             )}
           </Field>
         </fieldset>

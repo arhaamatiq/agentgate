@@ -26,25 +26,30 @@ import (
 // Event is one decision. Field order is the wire format; the verifier hashes
 // the exact bytes the gateway produced.
 type Event struct {
-	V          int             `json:"v"`
-	EventID    string          `json:"event_id"`
-	TS         string          `json:"ts"`
-	Gateway    string          `json:"gateway"`
-	Source     string          `json:"source"`
-	AgentID    string          `json:"agent_id"`
-	SessionID  string          `json:"session_id"`
-	UserID     string          `json:"user_id,omitempty"`
-	ToolName   string          `json:"tool_name"`
-	Arguments  json.RawMessage `json:"arguments,omitempty"`
-	ArgsSHA256 string          `json:"args_sha256"`
-	Verdict    string          `json:"verdict"`
-	Tier       int             `json:"tier"`
-	Policy     string          `json:"policy"`
-	Severity   string          `json:"severity"`
-	Reasoning  string          `json:"reasoning"`
-	FailClosed bool            `json:"fail_closed"`
-	Cached     bool            `json:"cached"`
-	LatencyUS  int64           `json:"latency_us"`
+	V              int             `json:"v"`
+	EventID        string          `json:"event_id"`
+	TS             string          `json:"ts"`
+	Gateway        string          `json:"gateway"`
+	Source         string          `json:"source"`
+	AgentID        string          `json:"agent_id"`
+	SessionID      string          `json:"session_id"`
+	UserID         string          `json:"user_id,omitempty"`
+	ToolName       string          `json:"tool_name"`
+	Arguments      json.RawMessage `json:"arguments,omitempty"`
+	ArgsSHA256     string          `json:"args_sha256"`
+	Verdict        string          `json:"verdict"`
+	Tier           int             `json:"tier"`
+	Policy         string          `json:"policy"`
+	Severity       string          `json:"severity"`
+	Reasoning      string          `json:"reasoning"`
+	FailClosed     bool            `json:"fail_closed"`
+	Cached         bool            `json:"cached"`
+	LatencyUS      int64           `json:"latency_us"`
+	TenureTier     string          `json:"tenure_tier,omitempty"`
+	TenureCategory string          `json:"tenure_category,omitempty"`
+	TenureDecision string          `json:"tenure_decision,omitempty"`
+	AuditSelected  bool            `json:"audit_selected,omitempty"`
+	ApprovalID     string          `json:"approval_id,omitempty"`
 }
 
 func ArgsDigest(raw []byte) string {
