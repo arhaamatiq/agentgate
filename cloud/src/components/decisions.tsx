@@ -13,7 +13,7 @@ interface TableProps {
 }
 
 function verdictWord(v: string): string {
-  return v === "block" ? "blocked" : v === "allow" ? "allowed" : v;
+  return v === "block" ? "blocked" : v === "allow" ? "allowed" : v === "hold" ? "held" : v;
 }
 
 export function DecisionTable({ decisions, caption, onOpen, showNode }: TableProps) {
@@ -150,6 +150,16 @@ export function DecisionDetail({ decision, onClose }: { decision: Decision | nul
               ],
               ["Cached", yesNo(d.cached, "an earlier judge verdict was reused", "decided fresh")],
               ["Latency", formatLatency(d.latency_us)],
+              ...(d.tenure_category
+                ? ([
+                    ["Tenure category", <span className="mono">{d.tenure_category}</span>],
+                    ["Tenure standing", `${d.tenure_tier ?? "—"} (${d.tenure_decision ?? "—"})`],
+                    ["Audit sampled", d.audit_selected ? "Yes (random post-graduation audit)" : "No"],
+                  ] as [string, ReactNode][])
+                : []),
+              ...(d.approval_id
+                ? ([["Approval ID", <span className="mono">{d.approval_id}</span>]] as [string, ReactNode][])
+                : []),
             ]}
           />
 

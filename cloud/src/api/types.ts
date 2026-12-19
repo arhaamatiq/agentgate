@@ -45,6 +45,9 @@ export interface Agent {
   deployment: string | null;
   node_id: string | null;
   policy_id: string | null;
+  model?: string;
+  prompt_sha?: string;
+  tools_sha?: string;
   created_at: string;
   updated_at: string;
 }
@@ -59,6 +62,9 @@ export interface AgentInput {
   deployment: string | null;
   node_id: string | null;
   policy_id: string | null;
+  model?: string;
+  prompt_sha?: string;
+  tools_sha?: string;
 }
 
 export interface Policy {
@@ -159,7 +165,7 @@ export interface Decision {
   tool_name: string;
   arguments?: unknown;
   args_sha256: string;
-  verdict: "allow" | "block" | string;
+  verdict: "allow" | "block" | "hold" | string;
   tier: number;
   policy: string;
   severity: string;
@@ -167,8 +173,133 @@ export interface Decision {
   fail_closed: boolean;
   cached: boolean;
   latency_us: number;
+  tenure_tier?: string;
+  tenure_category?: string;
+  tenure_decision?: string;
+  audit_selected?: boolean;
+  approval_id?: string;
   node_id: string;
   node_name: string;
+}
+
+export type TenureTier = "supervised" | "autonomous" | "frozen";
+
+export interface CategoryConfig {
+  category: string;
+  eps: number;
+  frozen: boolean;
+  audit_rate: number;
+  tools: string[];
+}
+
+export interface CategoriesInput {
+  alpha?: number;
+  risk_hold_threshold?: number;
+  categories: CategoryConfig[];
+}
+
+export interface TransitionRecord {
+  event: "promoted" | "revoked";
+  n: number;
+  k: number;
+  at: string;
+}
+
+export interface Qualification {
+  category: string;
+  eps: number;
+  alpha: number;
+  frozen: boolean;
+  audit_rate: number;
+  tools: string[];
+  tier: TenureTier;
+  cycle: number;
+  n: number;
+  k: number;
+  audit_n: number;
+  audit_k: number;
+  promotion_log_e: number;
+  promotion_threshold: number;
+  revocation_log_e: number;
+  revocation_threshold: number;
+  history: TransitionRecord[];
+  updated_at: string;
+}
+
+export interface EvidenceRecord {
+  id: string;
+  version_key: string;
+  category: string;
+  observation_id: string;
+  stream: "observe" | "audit";
+  failed: boolean;
+  source: string;
+  note: string;
+  recorded_at: string;
+}
+
+export interface AgentQualifications {
+  agent_id: string;
+  version_key: string;
+  alpha: number;
+  risk_hold_threshold: number;
+  categories: Qualification[];
+  recent_evidence: EvidenceRecord[];
+}
+
+export interface Approval {
+  id: string;
+  agent_id: string;
+  decision_id: string;
+  tool_name: string;
+  category: string;
+  args_sha256: string;
+  arguments?: unknown;
+  task_id: string;
+  reasoning: string;
+  risk_score?: number | null;
+  status: "pending" | "approved" | "rejected";
+  reviewer: string;
+  note: string;
+  delivery_status?: "not_applicable" | "pending" | "delivered" | "failed";
+  delivery_attempts?: number;
+  delivery_error?: string;
+  delivered_at?: string | null;
+  created_at: string;
+  resolved_at: string | null;
+}
+
+export interface TaskRun {
+  id: string;
+  agent_id: string;
+  contract_id: string;
+  category: string;
+  title: string;
+  status: "verified" | "failed" | "escalated" | "reconciled" | "pending";
+  outcome_verified: boolean;
+  unintended_changes: number;
+  human_reviews: number;
+  autonomous: boolean;
+  authority: unknown;
+  changes: unknown;
+  verification: unknown;
+  steps: unknown;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaskRunsSummary {
+  total: number;
+  verified: number;
+  autonomous: number;
+  human_reviews: number;
+  unresolved: number;
+  unintended_changes: number;
+}
+
+export interface TaskRunsPage {
+  runs: TaskRun[];
+  summary: TaskRunsSummary;
 }
 
 export type SourceState = "connected" | "reconnecting" | "unavailable";

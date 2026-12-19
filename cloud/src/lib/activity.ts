@@ -96,7 +96,7 @@ export interface Filters {
   node: string;
   agent: string;
   tool: string;
-  verdict: "" | "allow" | "block";
+  verdict: "" | "allow" | "block" | "hold";
   window: WindowId;
 }
 

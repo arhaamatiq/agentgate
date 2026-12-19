@@ -19,6 +19,7 @@ import {
   PoliciesIcon,
   ProjectsIcon,
   SearchIcon,
+  ShieldIcon,
   SunIcon,
 } from "./icons";
 
@@ -103,6 +104,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const list: Command[] = [
       { id: "p-overview", group: "Go to", label: "Overview", icon: <OverviewIcon />, keywords: "home dashboard", run: go("/") },
       { id: "p-activity", group: "Go to", label: "Activity", icon: <ActivityIcon />, keywords: "live decisions feed stream", run: go("/activity") },
+      { id: "p-outcomes", group: "Go to", label: "Outcomes", icon: <ShieldIcon />, keywords: "tenure approvals verification runs", run: go("/outcomes") },
       { id: "p-projects", group: "Go to", label: "Projects", icon: <ProjectsIcon />, run: go("/projects") },
       { id: "p-agents", group: "Go to", label: "Agents", icon: <AgentsIcon />, run: go("/agents") },
       { id: "p-policies", group: "Go to", label: "Policies", icon: <PoliciesIcon />, keywords: "scope rules", run: go("/policies") },

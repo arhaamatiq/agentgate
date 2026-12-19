@@ -31,7 +31,7 @@ func openTestPostgres(t *testing.T) *PostgresStore {
 		t.Fatal(err)
 	}
 	t.Cleanup(s.Close)
-	if _, err := s.pool.Exec(context.Background(), "TRUNCATE agents, nodes, policies, projects"); err != nil {
+	if _, err := s.pool.Exec(context.Background(), "TRUNCATE task_runs, approvals, evidence, qualifications, agent_categories, agents, nodes, policies, projects"); err != nil {
 		t.Fatal(err)
 	}
 	return s

@@ -18,13 +18,35 @@ type MemoryStore struct {
 	agents    map[string]Agent
 	policies  map[string]Policy
 	nodes     map[string]Node
+
+	tenureMeta map[string]agentTenureMeta
+	categories map[string][]CategoryConfig          // agentRef -> categories
+	quals      map[string]map[string]*Qualification // agentRef|versionKey -> category -> qual
+	evidence   map[string][]EvidenceRecord          // agentRef|versionKey -> records
+	seenObs    map[string]bool                      // agentRef|versionKey|category|obsID -> true
+	approvals  map[string]Approval
+	runs       map[string]TaskRun
+}
+
+type agentTenureMeta struct {
+	alpha    float64
+	riskHold float64
 }
 
 func NewMemoryStore() *MemoryStore {
 	return &MemoryStore{
-		workspace: Workspace{ID: newID(), Name: defaultWorkspaceName, Kind: defaultWorkspaceKind},
-		projects:  map[string]Project{}, agents: map[string]Agent{},
-		policies: map[string]Policy{}, nodes: map[string]Node{},
+		workspace:  Workspace{ID: newID(), Name: defaultWorkspaceName, Kind: defaultWorkspaceKind},
+		projects:   map[string]Project{},
+		agents:     map[string]Agent{},
+		policies:   map[string]Policy{},
+		nodes:      map[string]Node{},
+		tenureMeta: map[string]agentTenureMeta{},
+		categories: map[string][]CategoryConfig{},
+		quals:      map[string]map[string]*Qualification{},
+		evidence:   map[string][]EvidenceRecord{},
+		seenObs:    map[string]bool{},
+		approvals:  map[string]Approval{},
+		runs:       map[string]TaskRun{},
 	}
 }
 
@@ -225,6 +247,24 @@ func (s *MemoryStore) DeleteAgent(_ context.Context, id string) error {
 		return ErrNotFound
 	}
 	delete(s.agents, id)
+	delete(s.tenureMeta, id)
+	delete(s.categories, id)
+	prefix := id + "|"
+	for k := range s.quals {
+		if len(k) >= len(prefix) && k[:len(prefix)] == prefix {
+			delete(s.quals, k)
+		}
+	}
+	for k := range s.evidence {
+		if len(k) >= len(prefix) && k[:len(prefix)] == prefix {
+			delete(s.evidence, k)
+		}
+	}
+	for k := range s.seenObs {
+		if len(k) >= len(prefix) && k[:len(prefix)] == prefix {
+			delete(s.seenObs, k)
+		}
+	}
 	return nil
 }
 

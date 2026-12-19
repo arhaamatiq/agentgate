@@ -39,18 +39,29 @@ type Setup struct {
 
 // ------------------------------------------------------------ policy files
 
+type tenurePolicyBlock struct {
+	VersionKey        string            `yaml:"version_key,omitempty"`
+	AuditRate         float64           `yaml:"audit_rate,omitempty"`
+	RiskHoldThreshold float64           `yaml:"risk_hold_threshold,omitempty"`
+	ToolCategories    map[string]string `yaml:"tool_categories,omitempty"`
+	Autonomous        []string          `yaml:"autonomous,flow,omitempty"`
+	Supervised        []string          `yaml:"supervised,flow,omitempty"`
+	Frozen            []string          `yaml:"frozen,flow,omitempty"`
+}
+
 // scopeEntry is one agent's entry in a gateway policy file (rules.Scope).
 // Lists are written in flow style, as in deploy/policy.yaml.
 type scopeEntry struct {
-	Task              string   `yaml:"task,omitempty"`
-	AllowedOperations []string `yaml:"allowed_operations,flow"`
-	AllowedResources  []string `yaml:"allowed_resources,flow"`
-	DenyOperations    []string `yaml:"deny_operations,flow,omitempty"`
-	MaxRate           int      `yaml:"max_rate,omitempty"`
+	Task              string             `yaml:"task,omitempty"`
+	AllowedOperations []string           `yaml:"allowed_operations,flow"`
+	AllowedResources  []string           `yaml:"allowed_resources,flow"`
+	DenyOperations    []string           `yaml:"deny_operations,flow,omitempty"`
+	MaxRate           int                `yaml:"max_rate,omitempty"`
+	Tenure            *tenurePolicyBlock `yaml:"tenure,omitempty"`
 }
 
 func entry(task string, p Policy) scopeEntry {
-	return scopeEntry{task, list(p.AllowedOperations), list(p.AllowedResources), p.DenyOperations, p.MaxRate}
+	return scopeEntry{Task: task, AllowedOperations: list(p.AllowedOperations), AllowedResources: list(p.AllowedResources), DenyOperations: p.DenyOperations, MaxRate: p.MaxRate}
 }
 
 // envRef is a ${VAR} reference: the gateway replaces it from its own
@@ -108,6 +119,10 @@ func policyFile(p Policy) File {
 // on purpose, because the gateway blocks agents its file does not list, and
 // an entry with an empty scope would allow more than nothing.
 func nodePolicyFile(n Node, agents []Agent, policies []Policy) File {
+	return nodePolicyFileWithTenure(n, agents, policies, nil)
+}
+
+func nodePolicyFileWithTenure(n Node, agents []Agent, policies []Policy, tenureByAgent map[string]*tenurePolicyBlock) File {
 	byID := map[string]Policy{}
 	for _, p := range policies {
 		byID[p.ID] = p
@@ -124,7 +139,11 @@ func nodePolicyFile(n Node, agents []Agent, policies []Policy) File {
 		case a.PolicyID == nil:
 			missing = append(missing, a.AgentID)
 		default:
-			doc.Agents[a.AgentID] = entry(a.Task, byID[*a.PolicyID])
+			e := entry(a.Task, byID[*a.PolicyID])
+			if tenureByAgent != nil {
+				e.Tenure = tenureByAgent[a.ID]
+			}
+			doc.Agents[a.AgentID] = e
 		}
 	}
 	header := []string{

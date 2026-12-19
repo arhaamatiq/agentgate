@@ -19,6 +19,7 @@ import {
   PoliciesIcon,
   ProjectsIcon,
   SearchIcon,
+  ShieldIcon,
   SunIcon,
   UnlockIcon,
   WarnIcon,
@@ -39,6 +40,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/", label: "Overview", icon: <OverviewIcon />, end: true },
       { to: "/activity", label: "Activity", icon: <ActivityIcon />, live: true },
+      { to: "/outcomes", label: "Outcomes", icon: <ShieldIcon /> },
     ],
   },
   {

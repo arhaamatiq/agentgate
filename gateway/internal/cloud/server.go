@@ -140,6 +140,18 @@ func (s *Server) Handler() http.Handler {
 	route("PATCH /api/v1/agents/{id}", s.patchAgent)
 	route("DELETE /api/v1/agents/{id}", s.deleteAgent)
 	route("GET /api/v1/agents/{id}/setup", s.getAgentSetup)
+	route("PUT /api/v1/agents/{id}/categories", s.putAgentCategories)
+	route("GET /api/v1/agents/{id}/qualifications", s.getAgentQualifications)
+	route("POST /api/v1/agents/{id}/evidence", s.postAgentEvidence)
+
+	route("GET /api/v1/approvals", s.listApprovals)
+	route("POST /api/v1/approvals", s.postApproval)
+	route("POST /api/v1/approvals/{id}/resolve", s.resolveApproval)
+	route("POST /api/v1/approvals/{id}/redeliver", s.redeliverApproval)
+
+	route("GET /api/v1/runs", s.listTaskRuns)
+	route("POST /api/v1/runs", s.postTaskRun)
+	route("GET /api/v1/runs/{id}", s.getTaskRun)
 
 	route("GET /api/v1/policies", s.listPolicies)
 	route("POST /api/v1/policies", s.postPolicy)

@@ -51,6 +51,9 @@ type Agent struct {
 	Deployment  *string   `json:"deployment"`
 	NodeID      *string   `json:"node_id"`
 	PolicyID    *string   `json:"policy_id"`
+	Model       string    `json:"model,omitempty"`
+	PromptSHA   string    `json:"prompt_sha,omitempty"`
+	ToolsSHA    string    `json:"tools_sha,omitempty"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
@@ -131,6 +134,9 @@ type AgentInput struct {
 	Deployment  *string `json:"deployment"`
 	NodeID      *string `json:"node_id"`
 	PolicyID    *string `json:"policy_id"`
+	Model       string  `json:"model,omitempty"`
+	PromptSHA   string  `json:"prompt_sha,omitempty"`
+	ToolsSHA    string  `json:"tools_sha,omitempty"`
 }
 
 type PolicyInput struct {
@@ -153,7 +159,10 @@ type NodeInput struct {
 func (p Project) input() ProjectInput { return ProjectInput{p.Name, p.Description} }
 
 func (a Agent) input() AgentInput {
-	return AgentInput{a.ProjectID, a.Name, a.AgentID, a.Task, a.Framework, a.Enforcement, a.Deployment, a.NodeID, a.PolicyID}
+	return AgentInput{
+		a.ProjectID, a.Name, a.AgentID, a.Task, a.Framework, a.Enforcement,
+		a.Deployment, a.NodeID, a.PolicyID, a.Model, a.PromptSHA, a.ToolsSHA,
+	}
 }
 
 func (p Policy) input() PolicyInput {
@@ -312,9 +321,16 @@ func blankToNil(p *string) *string {
 // project, node and policy exist is checked by the caller.
 func (in *AgentInput) normalize(reg *Registry) fieldErrors {
 	in.Name, in.AgentID, in.Task = strings.TrimSpace(in.Name), strings.TrimSpace(in.AgentID), strings.TrimSpace(in.Task)
+	in.Model, in.PromptSHA, in.ToolsSHA = strings.TrimSpace(in.Model), strings.TrimSpace(in.PromptSHA), strings.TrimSpace(in.ToolsSHA)
 	in.Deployment, in.NodeID, in.PolicyID = blankToNil(in.Deployment), blankToNil(in.NodeID), blankToNil(in.PolicyID)
 	f := fieldErrors{}
 	f.name(in.Name)
+	f.text("model", in.Model, 120)
+	f.text("prompt_sha", in.PromptSHA, 128)
+	f.text("tools_sha", in.ToolsSHA, 128)
+	f.noDollar("model", in.Model)
+	f.noDollar("prompt_sha", in.PromptSHA)
+	f.noDollar("tools_sha", in.ToolsSHA)
 	switch {
 	case in.AgentID == "":
 		f.add("agent_id", "is required")

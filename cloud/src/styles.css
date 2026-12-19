@@ -1817,6 +1817,16 @@ input[type="checkbox"] {
   accent-color: var(--accent);
 }
 
+.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 13.5px;
+  color: var(--text);
+  cursor: pointer;
+}
+
 .field-hint,
 .choice-help,
 .check-description {

@@ -37,7 +37,7 @@ function filtersFrom(params: URLSearchParams): Filters {
     node: params.get("node") ?? "",
     agent: params.get("agent") ?? "",
     tool: params.get("tool") ?? "",
-    verdict: verdict === "allow" || verdict === "block" ? verdict : "",
+    verdict: verdict === "allow" || verdict === "block" || verdict === "hold" ? verdict : "",
     window: WINDOWS.some((w) => w.id === window) ? (window as WindowId) : "all",
   };
 }
@@ -283,6 +283,7 @@ export function ActivityPage() {
                   <option value="">All verdicts</option>
                   <option value="allow">Allowed</option>
                   <option value="block">Blocked</option>
+                  <option value="hold">Held</option>
                 </select>
               )}
             </Field>

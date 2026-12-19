@@ -2,7 +2,10 @@ import type {
   ActivityPage,
   Agent,
   AgentInput,
+  AgentQualifications,
   ApiErrorBody,
+  Approval,
+  CategoriesInput,
   Meta,
   Node,
   NodeInput,
@@ -13,6 +16,8 @@ import type {
   Registry,
   Setup,
   SetupFile,
+  TaskRun,
+  TaskRunsPage,
 } from "./types";
 
 const TOKEN_KEY = "agentgate.cloud.admin_token";
@@ -156,6 +161,10 @@ export const api = {
   deleteAgent: (id: string) => request<void>(`/api/v1/agents/${encodeURIComponent(id)}`, { method: "DELETE" }),
   agentSetup: (id: string, signal?: AbortSignal) =>
     request<Setup>(`/api/v1/agents/${encodeURIComponent(id)}/setup`, { signal }),
+  qualifications: (id: string, signal?: AbortSignal) =>
+    request<AgentQualifications>(`/api/v1/agents/${encodeURIComponent(id)}/qualifications`, { signal }),
+  setCategories: (id: string, input: CategoriesInput) =>
+    request<AgentQualifications>(`/api/v1/agents/${encodeURIComponent(id)}/categories`, { method: "PUT", body: input }),
   // A preview persists nothing, so the server needs no token for it.
   setupPreview: (input: AgentInput, signal?: AbortSignal) =>
     request<Setup>("/api/v1/agents/setup-preview", { method: "POST", body: input, token: null, signal }),
@@ -186,6 +195,18 @@ export const api = {
       decisions: r.decisions ?? [],
       sources: r.sources ?? [],
     })),
+
+  approvals: (q: { status?: string; agent_id?: string } = {}, signal?: AbortSignal) =>
+    request<{ approvals: Approval[] }>(`/api/v1/approvals${query(q)}`, { signal }).then((r) => r.approvals ?? []),
+  resolveApproval: (id: string, input: { decision: "approve" | "reject"; reviewer: string; note?: string }) =>
+    request<Approval>(`/api/v1/approvals/${encodeURIComponent(id)}/resolve`, { method: "POST", body: input }),
+
+  runs: (q: { agent_id?: string; category?: string; status?: string; limit?: number } = {}, signal?: AbortSignal) =>
+    request<TaskRunsPage>(`/api/v1/runs${query(q)}`, { signal }).then((r) => ({
+      runs: r.runs ?? [],
+      summary: r.summary,
+    })),
+  run: (id: string, signal?: AbortSignal) => request<TaskRun>(`/api/v1/runs/${encodeURIComponent(id)}`, { signal }),
 };
 
 export const ACTIVITY_STREAM_URL = "/api/v1/activity/stream";

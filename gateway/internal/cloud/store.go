@@ -3,6 +3,7 @@ package cloud
 import (
 	"context"
 	"errors"
+	"time"
 )
 
 var (
@@ -46,6 +47,25 @@ type Store interface {
 	UpdateNode(ctx context.Context, n Node) error // name, url, deployment, token
 	SetNodeStatus(ctx context.Context, id string, st NodeStatus) error
 	DeleteNode(ctx context.Context, id string) error // ErrInUse while assigned
+
+	// Tenure qualifications and append-only evidence.
+	AgentCategories(ctx context.Context, agentRef string) (alpha float64, riskHold float64, cats []CategoryConfig, err error)
+	SetAgentCategories(ctx context.Context, agentRef string, alpha float64, riskHold float64, cats []CategoryConfig) error
+	Qualifications(ctx context.Context, agentRef, versionKey string) ([]Qualification, error)
+	Evidence(ctx context.Context, agentRef, versionKey string, limit int) ([]EvidenceRecord, error)
+	ApplyEvidence(ctx context.Context, agentRef, versionKey string, items []EvidenceInput) (applied int, skipped int, quals []Qualification, err error)
+
+	// Human review queue for held calls.
+	Approvals(ctx context.Context, status, agentID string) ([]Approval, error)
+	Approval(ctx context.Context, id string) (Approval, error)
+	CreateApproval(ctx context.Context, a Approval) error
+	ResolveApproval(ctx context.Context, id, status, reviewer, note string, resolvedAt time.Time) (Approval, error)
+	UpdateApprovalDelivery(ctx context.Context, id, deliveryStatus, deliveryError string, attempts int, deliveredAt *time.Time) (Approval, error)
+
+	// Delegated task runs with outcome verification.
+	TaskRuns(ctx context.Context, agentID, category, status string, limit int) ([]TaskRun, error)
+	TaskRun(ctx context.Context, id string) (TaskRun, error)
+	CreateTaskRun(ctx context.Context, run TaskRun) error
 
 	Ping(ctx context.Context) error
 	Close()
