@@ -62,7 +62,7 @@ class RemotePolicyEngine:
 
     @staticmethod
     def _verdict(status: int, payload: Any) -> Verdict:
-        if status != 200 or not isinstance(payload, dict) or payload.get("verdict") not in ("allow", "block"):
+        if status != 200 or not isinstance(payload, dict) or payload.get("verdict") not in ("allow", "block", "hold"):
             return _unavailable(f"unexpected gateway response (HTTP {status})")
         allow = payload["verdict"] == "allow"
         tier = payload.get("tier", 1)

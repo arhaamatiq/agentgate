@@ -47,6 +47,15 @@ func (brokenStore) CacheSet(context.Context, string, state.CachedVerdict, time.D
 func (brokenStore) Allow(context.Context, string, int, time.Duration) (bool, error) {
 	return false, errDown
 }
+func (brokenStore) GrantApproval(context.Context, state.ApprovalRecord) (state.ApprovalRecord, bool, error) {
+	return state.ApprovalRecord{}, false, errDown
+}
+func (brokenStore) GetApproval(context.Context, string) (state.ApprovalRecord, bool, error) {
+	return state.ApprovalRecord{}, false, errDown
+}
+func (brokenStore) ConsumeApproval(context.Context, string, string, string, string, time.Time) (state.ApprovalRecord, bool, error) {
+	return state.ApprovalRecord{}, false, errDown
+}
 
 type brokenSink struct{ audit.Discard }
 

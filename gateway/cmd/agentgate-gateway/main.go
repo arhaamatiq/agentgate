@@ -133,7 +133,7 @@ func build(ctx context.Context, cfg *gateway.Config) (*gateway.Gateway, func(), 
 		slog.Warn("no judge configured: escalated calls will be blocked")
 	}
 
-	var st state.Store = state.NewMemory()
+	var st state.Store
 	if cfg.State.Backend == "redis" {
 		r, err := state.NewRedis(cfg.State.RedisURL)
 		if err != nil {
@@ -141,6 +141,14 @@ func build(ctx context.Context, cfg *gateway.Config) (*gateway.Gateway, func(), 
 		}
 		st = r
 		closers = append(closers, func() { _ = r.Close() })
+	} else if af := os.Getenv("AGENTGATE_APPROVALS_FILE"); af != "" {
+		fm, err := state.NewFileMemory(af)
+		if err != nil {
+			return nil, cleanup, err
+		}
+		st = fm
+	} else {
+		st = state.NewMemory()
 	}
 
 	var sink audit.Sink = audit.Discard{}

@@ -24,6 +24,8 @@ const maxCheckBody = 1 << 20
 func (g *Gateway) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/check", g.handleCheck)
+	mux.HandleFunc("POST /v1/approvals", g.feedAuth(g.handleGrantApproval))
+	mux.HandleFunc("GET /v1/approvals/{id}", g.feedAuth(g.handleGetApproval))
 	if g.feed != nil {
 		mux.HandleFunc("GET /v1/decisions", g.feedAuth(g.handleDecisions))
 		mux.HandleFunc("GET /v1/decisions/stream", g.feedAuth(g.handleDecisionStream))
@@ -33,6 +35,10 @@ func (g *Gateway) Handler() http.Handler {
 	mux.HandleFunc("GET /readyz", g.handleReady)
 	mux.Handle("GET /metrics", promhttp.HandlerFor(g.metrics.Registry, promhttp.HandlerOpts{}))
 	return mux
+}
+
+func decodeLimited(r *http.Request, v any) error {
+	return json.NewDecoder(io.LimitReader(r.Body, maxCheckBody)).Decode(v)
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

@@ -10,6 +10,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/arhaamatiq/agentgate/gateway/internal/rules"
+	"github.com/arhaamatiq/agentgate/gateway/internal/tenure"
 )
 
 type Config struct {
@@ -62,7 +63,52 @@ type Config struct {
 
 type AgentPolicy struct {
 	rules.Scope `yaml:",inline"`
-	Upstream    string `yaml:"upstream"`
+	Upstream    string       `yaml:"upstream"`
+	Tenure      *AgentTenure `yaml:"tenure,omitempty"`
+}
+
+// AgentTenure configures earned-autonomy gating for one agent's categories.
+// A category that is not listed stays ungoverned unless DefaultSupervised is set.
+type AgentTenure struct {
+	VersionKey        string            `yaml:"version_key,omitempty"`
+	AuditRate         float64           `yaml:"audit_rate,omitempty"`
+	RiskHoldThreshold float64           `yaml:"risk_hold_threshold,omitempty"`
+	ToolCategories    map[string]string `yaml:"tool_categories,omitempty"`
+	Autonomous        []string          `yaml:"autonomous,flow,omitempty"`
+	Supervised        []string          `yaml:"supervised,flow,omitempty"`
+	Frozen            []string          `yaml:"frozen,flow,omitempty"`
+	DefaultSupervised bool              `yaml:"default_supervised,omitempty"`
+}
+
+// TierFor resolves a tool call to its Tenure category and tier.
+// Frozen takes precedence over supervised, which takes precedence over autonomous.
+func (t *AgentTenure) TierFor(toolName string) (category string, tier tenure.Tier, governed bool) {
+	if t == nil {
+		return "", "", false
+	}
+	category = toolName
+	if mapped, ok := t.ToolCategories[toolName]; ok && mapped != "" {
+		category = mapped
+	}
+	for _, c := range t.Frozen {
+		if c == category {
+			return category, tenure.Frozen, true
+		}
+	}
+	for _, c := range t.Supervised {
+		if c == category {
+			return category, tenure.Supervised, true
+		}
+	}
+	for _, c := range t.Autonomous {
+		if c == category {
+			return category, tenure.Autonomous, true
+		}
+	}
+	if t.DefaultSupervised {
+		return category, tenure.Supervised, true
+	}
+	return category, "", false
 }
 
 const defaultFeedBuffer = 1000

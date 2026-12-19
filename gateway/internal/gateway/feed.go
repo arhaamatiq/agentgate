@@ -49,8 +49,8 @@ func (g *Gateway) feedAuth(next http.HandlerFunc) http.HandlerFunc {
 func (g *Gateway) handleDecisions(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Query()
 	q := feed.Query{Agent: p.Get("agent"), Tool: p.Get("tool"), Verdict: p.Get("verdict"), Limit: defaultDecisionLimit}
-	if q.Verdict != "" && q.Verdict != "allow" && q.Verdict != "block" {
-		feedError(w, http.StatusBadRequest, "verdict must be allow or block")
+	if q.Verdict != "" && q.Verdict != "allow" && q.Verdict != "block" && q.Verdict != "hold" {
+		feedError(w, http.StatusBadRequest, "verdict must be allow, block or hold")
 		return
 	}
 	if v := p.Get("limit"); v != "" {
