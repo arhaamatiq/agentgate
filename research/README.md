@@ -8,6 +8,7 @@ out.
 | Study | Question | Published |
 |---|---|---|
 | [`aspi-study`](aspi-study/) | Does a firewall on tool calls close the prompt-injection gap that Scale AI's ASPI benchmark finds when an agent asks a clarifying question, and what does it cost in completed tasks? Includes an audit of the benchmark's harness. | 30 November 2026 |
+| [`access-autonomy`](access-autonomy/) | How much human supervision do enterprise AI agents need on identity and access workflows without accepting false completions, unauthorized changes or collateral modifications? Includes a Spark/Iceberg/ML pipeline on UCI Amazon Access, a 16-class verifier falsification audit, a 10-seed 100,000-workflow controlled study, a Tenure factorial experiment, and a live 3-model-family panel. | 18 December 2026 |
 
 ## What every study here has
 

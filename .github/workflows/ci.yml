@@ -80,8 +80,8 @@ jobs:
         working-directory: integrations/acs
       - run: PYTHON=python ACS_PYTHON=python ./integrations/acs/run_replay.sh --check --out /tmp/acs_agent_framework.json
   study:
-    # The ASPI study's published numbers, recomputed from its committed files
-    # in the study's own locked environment. Offline once installed.
+    # Recompute every published study's numbers from its committed files
+    # in each study's own locked environment. Offline once installed.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -90,6 +90,8 @@ jobs:
       - run: pip install uv
       - run: uv sync --locked && uv run --no-sync python harness/verify.py
         working-directory: research/aspi-study
+      - run: uv sync --locked && uv run --no-sync python harness/verify.py
+        working-directory: research/access-autonomy
   images:
     runs-on: ubuntu-latest
     steps:

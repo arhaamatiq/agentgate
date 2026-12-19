@@ -1,4 +1,4 @@
-.PHONY: install dev acs-dev test test-py test-go test-acs lint format proto up down bench bench-accuracy bench-accuracy-native bench-accuracy-python bench-acs bench-perf bench-stream bench-tamper bench-failclosed parity results verify-study dist clean
+.PHONY: install dev acs-dev test test-py test-go test-acs lint format proto up down bench bench-accuracy bench-accuracy-native bench-accuracy-python bench-acs bench-perf bench-stream bench-tamper bench-failclosed parity results verify-study verify-access-study dist clean
 
 PY ?= .venv/bin/python
 
@@ -119,11 +119,14 @@ results:
 verify-study:
 	cd research/aspi-study && uv sync --locked && uv run --no-sync python harness/verify.py
 
+verify-access-study:
+	cd research/access-autonomy && uv sync --locked && uv run --no-sync python harness/verify.py
+
 # ---- packaging ---------------------------------------------------------------
 
 dist:
 	rm -rf dist/ && uv build
-	@! unzip -l dist/*.whl | grep -E " (research|bench|tests|agenttest|gateway)/" || (echo "wheel holds files from outside the package" && exit 1)
+	@! unzip -l dist/*.whl | grep -E " (research|bench|tests|agenttest|gateway|examples)/" || (echo "wheel holds files from outside the package" && exit 1)
 
 clean:
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
