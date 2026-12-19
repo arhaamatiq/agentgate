@@ -1,0 +1,69 @@
+{
+  "spark_version": "3.5.10",
+  "source": "uci_amazon_historical",
+  "target_definition": "auth_delay_gt_60s (authorization_ts - request_ts > 60s; operational delay proxy, not confirmed human review)",
+  "data_quality": {
+    "raw_rows_loaded": 716063,
+    "malformed_timestamp_rows_quarantined": 412,
+    "valid_rows_promoted": 715651,
+    "org_hierarchy_join_nulls": 0,
+    "org_hierarchy_join_coverage": 1.0,
+    "distinct_logins": 17607,
+    "distinct_targets": 6442,
+    "distinct_departments": 405,
+    "distinct_job_families": 70,
+    "auth_delay_rates": {
+      "gt_30s": 0.098297,
+      "gt_60s": 0.097954,
+      "gt_300s": 0.095881,
+      "gt_3600s": 0.087112
+    },
+    "remove_action_rate": 0.015242,
+    "temporal_split_counts": {
+      "test": 143408,
+      "val": 143052,
+      "train": 429191
+    },
+    "temporal_cutoffs_epoch": {
+      "train_end": 1256200672,
+      "val_end": 1271241399
+    },
+    "all_gates_passed": true,
+    "temporal_leakage_audit": {
+      "audited_test_rows": 2000,
+      "same_timestamp_leak_violations": 0,
+      "unobservable_label_leak_violations": 0,
+      "leakage_audit_passed": true
+    }
+  },
+  "iceberg": {
+    "catalog_uri": "sqlite:///iceberg.db",
+    "format_version": 2,
+    "tables": {
+      "iam.employees": {
+        "rows": 36063,
+        "snapshot_id": 5213507391803047555,
+        "snapshots": 1
+      },
+      "iam.entitlement_edges": {
+        "rows": 595506,
+        "snapshot_id": 1560172047221323261,
+        "snapshots": 1
+      },
+      "iam.access_events": {
+        "rows": 715651,
+        "snapshot_1_id": 2341679010535078268,
+        "snapshot_1_rows": 572243,
+        "snapshot_2_id": 4436901292724926582,
+        "snapshot_2_rows": 715651,
+        "snapshots": 2,
+        "time_travel_verified": true
+      },
+      "iam.pit_features": {
+        "rows": 715651,
+        "snapshot_id": 2640642393601265049,
+        "snapshots": 1
+      }
+    }
+  }
+}
