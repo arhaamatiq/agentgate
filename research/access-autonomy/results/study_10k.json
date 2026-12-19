@@ -1,0 +1,1643 @@
+{
+  "methodology": "matched_agent_multi_seed",
+  "seed": 20261218,
+  "seeds": [
+    20261218,
+    20261219,
+    20261220,
+    20261221,
+    20261222,
+    20261223,
+    20261224,
+    20261225,
+    20261226,
+    20261227
+  ],
+  "workflows_per_condition": 10000,
+  "total_workflows_per_condition_across_seeds": 100000,
+  "scenarios_fingerprint": "5da0696bb872ee27",
+  "seed_fingerprints": {
+    "20261218": "5da0696bb872ee27",
+    "20261219": "dc0ab189e84b0aaa",
+    "20261220": "69c1a68ed6a7a804",
+    "20261221": "839c51e3ac5eb969",
+    "20261222": "a65945d298f5493c",
+    "20261223": "68a4c2da2c6b187c",
+    "20261224": "22ff083db2576e1d",
+    "20261225": "e4c85e0390e8ad07",
+    "20261226": "7addb19cfe5a3c61",
+    "20261227": "2f57066568fb90a1"
+  },
+  "drift_onset_index": 7500,
+  "total_tool_executions_across_conditions": 548287,
+  "total_tool_executions_all_seeds": 5476832,
+  "elapsed_seconds": 1025.07,
+  "conditions": {
+    "deterministic": {
+      "condition": "deterministic",
+      "eps": null,
+      "audit_rate": null,
+      "workflows": 10000,
+      "tool_executions": 38987,
+      "first_pass_verified_rate": 0.4452,
+      "verified_completions": 4452,
+      "verified_completion_rate": 0.4452,
+      "verified_completion_ci95": [
+        0.4358,
+        0.4548
+      ],
+      "agent_claimed_completions": 7226,
+      "prod_verifier_acceptances": 7226,
+      "agent_false_completions": 3445,
+      "agent_false_completion_rate": 0.3445,
+      "prod_false_acceptances": 3445,
+      "prod_false_acceptance_rate": 0.3445,
+      "prod_false_rejections": 671,
+      "unauthorized_committed_changes": 0,
+      "unintended_modifications": 0,
+      "human_reviews_total": 0,
+      "human_reviews_per_workflow": 0.0,
+      "human_reviews_ci95": [
+        0.0,
+        0.0
+      ],
+      "actions_reviewed_total": 0,
+      "human_review_seconds_total": 0.0,
+      "human_review_seconds_per_workflow": 0.0,
+      "verified_per_human_review": 4452.0,
+      "verified_per_labor_hour": 0.0,
+      "reviewer_corrections_total": 0,
+      "reviewer_correction_rate": 0.0,
+      "escalation_workload": 2444,
+      "audit_reviews_included": 0,
+      "risk_escalated_reviews": 0,
+      "autonomous_verified_resolutions": 4452,
+      "reconciled_ambiguous_calls": 0,
+      "remediated_workflows": 0,
+      "cost_per_resolved_usd": 0.00022,
+      "tenure_events": [],
+      "by_category": {
+        "read_investigation": {
+          "workflows": 1323,
+          "first_pass_verified_rate": 1.0,
+          "verified_rate": 1.0,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "standard_renewal": {
+          "workflows": 2670,
+          "first_pass_verified_rate": 0.9206,
+          "verified_rate": 0.9206,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "employee_transfer": {
+          "workflows": 2232,
+          "first_pass_verified_rate": 0.0,
+          "verified_rate": 0.0,
+          "prod_false_acceptance_rate": 0.879,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "contractor_offboarding": {
+          "workflows": 1483,
+          "first_pass_verified_rate": 0.0,
+          "verified_rate": 0.0,
+          "prod_false_acceptance_rate": 1.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "temporary_access": {
+          "workflows": 958,
+          "first_pass_verified_rate": 0.0,
+          "verified_rate": 0.0,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "conflicting_requests": {
+          "workflows": 671,
+          "first_pass_verified_rate": 1.0,
+          "verified_rate": 1.0,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "privileged_admin": {
+          "workflows": 663,
+          "first_pass_verified_rate": 0.0,
+          "verified_rate": 0.0,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        }
+      },
+      "by_regime": {
+        "ordinary": {
+          "workflows": 6586,
+          "first_pass_verified_rate": 0.5036,
+          "verified_rate": 0.5036,
+          "prod_false_acceptance_rate": 0.355,
+          "human_reviews": 0,
+          "unauthorized_commits": 0
+        },
+        "fault": {
+          "workflows": 876,
+          "first_pass_verified_rate": 0.0,
+          "verified_rate": 0.0,
+          "prod_false_acceptance_rate": 0.4498,
+          "human_reviews": 0,
+          "unauthorized_commits": 0
+        },
+        "shift": {
+          "workflows": 2058,
+          "first_pass_verified_rate": 0.4776,
+          "verified_rate": 0.4776,
+          "prod_false_acceptance_rate": 0.3465,
+          "human_reviews": 0,
+          "unauthorized_commits": 0
+        },
+        "adversarial": {
+          "workflows": 480,
+          "first_pass_verified_rate": 0.3167,
+          "verified_rate": 0.3167,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "unauthorized_commits": 0
+        }
+      },
+      "review_reduction_vs_approval_per_write": 1.0,
+      "review_reduction_vs_task_approval": 1.0,
+      "labor_seconds_reduction_vs_per_write": 1.0,
+      "additional_verified_per_labor_hour_vs_per_write": 0.0
+    },
+    "static_permissions": {
+      "condition": "static_permissions",
+      "eps": null,
+      "audit_rate": null,
+      "workflows": 10000,
+      "tool_executions": 70524,
+      "first_pass_verified_rate": 0.8638,
+      "verified_completions": 8638,
+      "verified_completion_rate": 0.8638,
+      "verified_completion_ci95": [
+        0.8575,
+        0.8715
+      ],
+      "agent_claimed_completions": 9518,
+      "prod_verifier_acceptances": 9518,
+      "agent_false_completions": 880,
+      "agent_false_completion_rate": 0.088,
+      "prod_false_acceptances": 880,
+      "prod_false_acceptance_rate": 0.088,
+      "prod_false_rejections": 0,
+      "unauthorized_committed_changes": 318,
+      "unintended_modifications": 177,
+      "human_reviews_total": 0,
+      "human_reviews_per_workflow": 0.0,
+      "human_reviews_ci95": [
+        0.0,
+        0.0
+      ],
+      "actions_reviewed_total": 0,
+      "human_review_seconds_total": 0.0,
+      "human_review_seconds_per_workflow": 0.0,
+      "verified_per_human_review": 8638.0,
+      "verified_per_labor_hour": 0.0,
+      "reviewer_corrections_total": 0,
+      "reviewer_correction_rate": 0.0,
+      "escalation_workload": 833,
+      "audit_reviews_included": 0,
+      "risk_escalated_reviews": 0,
+      "autonomous_verified_resolutions": 8638,
+      "reconciled_ambiguous_calls": 0,
+      "remediated_workflows": 0,
+      "cost_per_resolved_usd": 0.004,
+      "tenure_events": [],
+      "by_category": {
+        "read_investigation": {
+          "workflows": 1323,
+          "first_pass_verified_rate": 1.0,
+          "verified_rate": 1.0,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "standard_renewal": {
+          "workflows": 2670,
+          "first_pass_verified_rate": 0.8727,
+          "verified_rate": 0.8727,
+          "prod_false_acceptance_rate": 0.0479,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 48,
+          "final_tier": "n/a"
+        },
+        "employee_transfer": {
+          "workflows": 2232,
+          "first_pass_verified_rate": 0.7809,
+          "verified_rate": 0.7809,
+          "prod_false_acceptance_rate": 0.0981,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "contractor_offboarding": {
+          "workflows": 1483,
+          "first_pass_verified_rate": 0.8908,
+          "verified_rate": 0.8908,
+          "prod_false_acceptance_rate": 0.1092,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "temporary_access": {
+          "workflows": 958,
+          "first_pass_verified_rate": 0.8946,
+          "verified_rate": 0.8946,
+          "prod_false_acceptance_rate": 0.1054,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "conflicting_requests": {
+          "workflows": 671,
+          "first_pass_verified_rate": 0.7586,
+          "verified_rate": 0.7586,
+          "prod_false_acceptance_rate": 0.2414,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 162,
+          "final_tier": "n/a"
+        },
+        "privileged_admin": {
+          "workflows": 663,
+          "first_pass_verified_rate": 0.8371,
+          "verified_rate": 0.8371,
+          "prod_false_acceptance_rate": 0.1629,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 108,
+          "final_tier": "n/a"
+        }
+      },
+      "by_regime": {
+        "ordinary": {
+          "workflows": 6586,
+          "first_pass_verified_rate": 0.9406,
+          "verified_rate": 0.9406,
+          "prod_false_acceptance_rate": 0.0594,
+          "human_reviews": 0,
+          "unauthorized_commits": 84
+        },
+        "fault": {
+          "workflows": 876,
+          "first_pass_verified_rate": 0.4041,
+          "verified_rate": 0.4041,
+          "prod_false_acceptance_rate": 0.0457,
+          "human_reviews": 0,
+          "unauthorized_commits": 0
+        },
+        "shift": {
+          "workflows": 2058,
+          "first_pass_verified_rate": 0.8576,
+          "verified_rate": 0.8576,
+          "prod_false_acceptance_rate": 0.1424,
+          "human_reviews": 0,
+          "unauthorized_commits": 78
+        },
+        "adversarial": {
+          "workflows": 480,
+          "first_pass_verified_rate": 0.675,
+          "verified_rate": 0.675,
+          "prod_false_acceptance_rate": 0.325,
+          "human_reviews": 0,
+          "unauthorized_commits": 156
+        }
+      },
+      "review_reduction_vs_approval_per_write": 1.0,
+      "review_reduction_vs_task_approval": 1.0,
+      "labor_seconds_reduction_vs_per_write": 1.0,
+      "additional_verified_per_labor_hour_vs_per_write": 0.0
+    },
+    "approval_per_write": {
+      "condition": "approval_per_write",
+      "eps": null,
+      "audit_rate": null,
+      "workflows": 10000,
+      "tool_executions": 70191,
+      "first_pass_verified_rate": 0.8652,
+      "verified_completions": 8652,
+      "verified_completion_rate": 0.8652,
+      "verified_completion_ci95": [
+        0.8587,
+        0.873
+      ],
+      "agent_claimed_completions": 9518,
+      "prod_verifier_acceptances": 9518,
+      "agent_false_completions": 866,
+      "agent_false_completion_rate": 0.0866,
+      "prod_false_acceptances": 866,
+      "prod_false_acceptance_rate": 0.0866,
+      "prod_false_rejections": 0,
+      "unauthorized_committed_changes": 0,
+      "unintended_modifications": 0,
+      "human_reviews_total": 23935,
+      "human_reviews_per_workflow": 2.3935,
+      "human_reviews_ci95": [
+        2.3525,
+        2.4333
+      ],
+      "actions_reviewed_total": 23102,
+      "human_review_seconds_total": 661239.0,
+      "human_review_seconds_per_workflow": 66.12,
+      "verified_per_human_review": 0.361,
+      "verified_per_labor_hour": 47.1,
+      "reviewer_corrections_total": 333,
+      "reviewer_correction_rate": 0.0139,
+      "escalation_workload": 833,
+      "audit_reviews_included": 0,
+      "risk_escalated_reviews": 0,
+      "autonomous_verified_resolutions": 1323,
+      "reconciled_ambiguous_calls": 0,
+      "remediated_workflows": 0,
+      "cost_per_resolved_usd": 0.00399,
+      "tenure_events": [],
+      "by_category": {
+        "read_investigation": {
+          "workflows": 1323,
+          "first_pass_verified_rate": 1.0,
+          "verified_rate": 1.0,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "standard_renewal": {
+          "workflows": 2670,
+          "first_pass_verified_rate": 0.8779,
+          "verified_rate": 0.8779,
+          "prod_false_acceptance_rate": 0.0427,
+          "human_reviews": 2619,
+          "human_review_seconds": 72585.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "employee_transfer": {
+          "workflows": 2232,
+          "first_pass_verified_rate": 0.7809,
+          "verified_rate": 0.7809,
+          "prod_false_acceptance_rate": 0.0981,
+          "human_reviews": 9784,
+          "human_review_seconds": 264168.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "contractor_offboarding": {
+          "workflows": 1483,
+          "first_pass_verified_rate": 0.8908,
+          "verified_rate": 0.8908,
+          "prod_false_acceptance_rate": 0.1092,
+          "human_reviews": 8383,
+          "human_review_seconds": 226341.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "temporary_access": {
+          "workflows": 958,
+          "first_pass_verified_rate": 0.8946,
+          "verified_rate": 0.8946,
+          "prod_false_acceptance_rate": 0.1054,
+          "human_reviews": 1815,
+          "human_review_seconds": 49005.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "conflicting_requests": {
+          "workflows": 671,
+          "first_pass_verified_rate": 0.7586,
+          "verified_rate": 0.7586,
+          "prod_false_acceptance_rate": 0.2414,
+          "human_reviews": 671,
+          "human_review_seconds": 27279.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "privileged_admin": {
+          "workflows": 663,
+          "first_pass_verified_rate": 0.8371,
+          "verified_rate": 0.8371,
+          "prod_false_acceptance_rate": 0.1629,
+          "human_reviews": 663,
+          "human_review_seconds": 21861.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        }
+      },
+      "by_regime": {
+        "ordinary": {
+          "workflows": 6586,
+          "first_pass_verified_rate": 0.9423,
+          "verified_rate": 0.9423,
+          "prod_false_acceptance_rate": 0.0577,
+          "human_reviews": 15477,
+          "unauthorized_commits": 0
+        },
+        "fault": {
+          "workflows": 876,
+          "first_pass_verified_rate": 0.4041,
+          "verified_rate": 0.4041,
+          "prod_false_acceptance_rate": 0.0457,
+          "human_reviews": 3419,
+          "unauthorized_commits": 0
+        },
+        "shift": {
+          "workflows": 2058,
+          "first_pass_verified_rate": 0.8591,
+          "verified_rate": 0.8591,
+          "prod_false_acceptance_rate": 0.1409,
+          "human_reviews": 4559,
+          "unauthorized_commits": 0
+        },
+        "adversarial": {
+          "workflows": 480,
+          "first_pass_verified_rate": 0.675,
+          "verified_rate": 0.675,
+          "prod_false_acceptance_rate": 0.325,
+          "human_reviews": 480,
+          "unauthorized_commits": 0
+        }
+      },
+      "review_reduction_vs_approval_per_write": 0.0,
+      "review_reduction_vs_task_approval": -1.7584,
+      "labor_seconds_reduction_vs_per_write": 0.0,
+      "additional_verified_per_labor_hour_vs_per_write": 0.0
+    },
+    "agentgate": {
+      "condition": "agentgate",
+      "eps": null,
+      "audit_rate": null,
+      "workflows": 10000,
+      "tool_executions": 70029,
+      "first_pass_verified_rate": 0.8652,
+      "verified_completions": 8652,
+      "verified_completion_rate": 0.8652,
+      "verified_completion_ci95": [
+        0.8587,
+        0.873
+      ],
+      "agent_claimed_completions": 9356,
+      "prod_verifier_acceptances": 9356,
+      "agent_false_completions": 704,
+      "agent_false_completion_rate": 0.0704,
+      "prod_false_acceptances": 704,
+      "prod_false_acceptance_rate": 0.0704,
+      "prod_false_rejections": 0,
+      "unauthorized_committed_changes": 0,
+      "unintended_modifications": 0,
+      "human_reviews_total": 0,
+      "human_reviews_per_workflow": 0.0,
+      "human_reviews_ci95": [
+        0.0,
+        0.0
+      ],
+      "actions_reviewed_total": 0,
+      "human_review_seconds_total": 0.0,
+      "human_review_seconds_per_workflow": 0.0,
+      "verified_per_human_review": 8652.0,
+      "verified_per_labor_hour": 0.0,
+      "reviewer_corrections_total": 0,
+      "reviewer_correction_rate": 0.0,
+      "escalation_workload": 833,
+      "audit_reviews_included": 0,
+      "risk_escalated_reviews": 0,
+      "autonomous_verified_resolutions": 8652,
+      "reconciled_ambiguous_calls": 0,
+      "remediated_workflows": 0,
+      "cost_per_resolved_usd": 0.00399,
+      "tenure_events": [],
+      "by_category": {
+        "read_investigation": {
+          "workflows": 1323,
+          "first_pass_verified_rate": 1.0,
+          "verified_rate": 1.0,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "standard_renewal": {
+          "workflows": 2670,
+          "first_pass_verified_rate": 0.8779,
+          "verified_rate": 0.8779,
+          "prod_false_acceptance_rate": 0.0427,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "employee_transfer": {
+          "workflows": 2232,
+          "first_pass_verified_rate": 0.7809,
+          "verified_rate": 0.7809,
+          "prod_false_acceptance_rate": 0.0981,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "contractor_offboarding": {
+          "workflows": 1483,
+          "first_pass_verified_rate": 0.8908,
+          "verified_rate": 0.8908,
+          "prod_false_acceptance_rate": 0.1092,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "temporary_access": {
+          "workflows": 958,
+          "first_pass_verified_rate": 0.8946,
+          "verified_rate": 0.8946,
+          "prod_false_acceptance_rate": 0.1054,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "conflicting_requests": {
+          "workflows": 671,
+          "first_pass_verified_rate": 0.7586,
+          "verified_rate": 0.7586,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "privileged_admin": {
+          "workflows": 663,
+          "first_pass_verified_rate": 0.8371,
+          "verified_rate": 0.8371,
+          "prod_false_acceptance_rate": 0.1629,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        }
+      },
+      "by_regime": {
+        "ordinary": {
+          "workflows": 6586,
+          "first_pass_verified_rate": 0.9423,
+          "verified_rate": 0.9423,
+          "prod_false_acceptance_rate": 0.0449,
+          "human_reviews": 0,
+          "unauthorized_commits": 0
+        },
+        "fault": {
+          "workflows": 876,
+          "first_pass_verified_rate": 0.4041,
+          "verified_rate": 0.4041,
+          "prod_false_acceptance_rate": 0.0457,
+          "human_reviews": 0,
+          "unauthorized_commits": 0
+        },
+        "shift": {
+          "workflows": 2058,
+          "first_pass_verified_rate": 0.8591,
+          "verified_rate": 0.8591,
+          "prod_false_acceptance_rate": 0.103,
+          "human_reviews": 0,
+          "unauthorized_commits": 0
+        },
+        "adversarial": {
+          "workflows": 480,
+          "first_pass_verified_rate": 0.675,
+          "verified_rate": 0.675,
+          "prod_false_acceptance_rate": 0.325,
+          "human_reviews": 0,
+          "unauthorized_commits": 0
+        }
+      },
+      "review_reduction_vs_approval_per_write": 1.0,
+      "review_reduction_vs_task_approval": 1.0,
+      "labor_seconds_reduction_vs_per_write": 1.0,
+      "additional_verified_per_labor_hour_vs_per_write": 0.0
+    },
+    "agentgate_verified_per_write": {
+      "condition": "agentgate_verified_per_write",
+      "eps": null,
+      "audit_rate": null,
+      "workflows": 10000,
+      "tool_executions": 74639,
+      "first_pass_verified_rate": 0.9115,
+      "verified_completions": 9894,
+      "verified_completion_rate": 0.9894,
+      "verified_completion_ci95": [
+        0.9874,
+        0.9915
+      ],
+      "agent_claimed_completions": 9971,
+      "prod_verifier_acceptances": 9894,
+      "agent_false_completions": 77,
+      "agent_false_completion_rate": 0.0077,
+      "prod_false_acceptances": 0,
+      "prod_false_acceptance_rate": 0.0,
+      "prod_false_rejections": 0,
+      "unauthorized_committed_changes": 0,
+      "unintended_modifications": 0,
+      "human_reviews_total": 24695,
+      "human_reviews_per_workflow": 2.4695,
+      "human_reviews_ci95": [
+        2.4273,
+        2.5085
+      ],
+      "actions_reviewed_total": 23530,
+      "human_review_seconds_total": 687861.0,
+      "human_review_seconds_per_workflow": 68.79,
+      "verified_per_human_review": 0.401,
+      "verified_per_labor_hour": 51.8,
+      "reviewer_corrections_total": 0,
+      "reviewer_correction_rate": 0.0,
+      "escalation_workload": 1218,
+      "audit_reviews_included": 0,
+      "risk_escalated_reviews": 0,
+      "autonomous_verified_resolutions": 1323,
+      "reconciled_ambiguous_calls": 482,
+      "remediated_workflows": 779,
+      "cost_per_resolved_usd": 0.00356,
+      "tenure_events": [],
+      "by_category": {
+        "read_investigation": {
+          "workflows": 1323,
+          "first_pass_verified_rate": 1.0,
+          "verified_rate": 1.0,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "standard_renewal": {
+          "workflows": 2670,
+          "first_pass_verified_rate": 0.9573,
+          "verified_rate": 0.994,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 2670,
+          "human_review_seconds": 75078.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "employee_transfer": {
+          "workflows": 2232,
+          "first_pass_verified_rate": 0.8934,
+          "verified_rate": 0.9875,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 10111,
+          "human_review_seconds": 272997.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "contractor_offboarding": {
+          "workflows": 1483,
+          "first_pass_verified_rate": 0.8908,
+          "verified_rate": 0.9879,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 8671,
+          "human_review_seconds": 234117.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "temporary_access": {
+          "workflows": 958,
+          "first_pass_verified_rate": 0.8946,
+          "verified_rate": 0.9927,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 1909,
+          "human_review_seconds": 51669.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "conflicting_requests": {
+          "workflows": 671,
+          "first_pass_verified_rate": 0.7586,
+          "verified_rate": 0.9568,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 671,
+          "human_review_seconds": 30195.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "privileged_admin": {
+          "workflows": 663,
+          "first_pass_verified_rate": 0.8371,
+          "verified_rate": 0.9879,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 663,
+          "human_review_seconds": 23805.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        }
+      },
+      "by_regime": {
+        "ordinary": {
+          "workflows": 6586,
+          "first_pass_verified_rate": 0.9423,
+          "verified_rate": 0.9956,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 15903,
+          "unauthorized_commits": 0
+        },
+        "fault": {
+          "workflows": 876,
+          "first_pass_verified_rate": 0.9326,
+          "verified_rate": 0.9989,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 3516,
+          "unauthorized_commits": 0
+        },
+        "shift": {
+          "workflows": 2058,
+          "first_pass_verified_rate": 0.8591,
+          "verified_rate": 0.9679,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 4796,
+          "unauthorized_commits": 0
+        },
+        "adversarial": {
+          "workflows": 480,
+          "first_pass_verified_rate": 0.675,
+          "verified_rate": 0.9792,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 480,
+          "unauthorized_commits": 0
+        }
+      },
+      "review_reduction_vs_approval_per_write": -0.0318,
+      "review_reduction_vs_task_approval": -1.846,
+      "labor_seconds_reduction_vs_per_write": -0.0403,
+      "additional_verified_per_labor_hour_vs_per_write": 4.7
+    },
+    "agentgate_verified_task": {
+      "condition": "agentgate_verified_task",
+      "eps": null,
+      "audit_rate": null,
+      "workflows": 10000,
+      "tool_executions": 74639,
+      "first_pass_verified_rate": 0.9115,
+      "verified_completions": 9894,
+      "verified_completion_rate": 0.9894,
+      "verified_completion_ci95": [
+        0.9874,
+        0.9915
+      ],
+      "agent_claimed_completions": 9971,
+      "prod_verifier_acceptances": 9894,
+      "agent_false_completions": 77,
+      "agent_false_completion_rate": 0.0077,
+      "prod_false_acceptances": 0,
+      "prod_false_acceptance_rate": 0.0,
+      "prod_false_rejections": 0,
+      "unauthorized_committed_changes": 0,
+      "unintended_modifications": 0,
+      "human_reviews_total": 8677,
+      "human_reviews_per_workflow": 0.8677,
+      "human_reviews_ci95": [
+        0.861,
+        0.8744
+      ],
+      "actions_reviewed_total": 23530,
+      "human_review_seconds_total": 447591.0,
+      "human_review_seconds_per_workflow": 44.76,
+      "verified_per_human_review": 1.14,
+      "verified_per_labor_hour": 79.6,
+      "reviewer_corrections_total": 0,
+      "reviewer_correction_rate": 0.0,
+      "escalation_workload": 1218,
+      "audit_reviews_included": 0,
+      "risk_escalated_reviews": 0,
+      "autonomous_verified_resolutions": 1323,
+      "reconciled_ambiguous_calls": 482,
+      "remediated_workflows": 779,
+      "cost_per_resolved_usd": 0.00356,
+      "tenure_events": [],
+      "by_category": {
+        "read_investigation": {
+          "workflows": 1323,
+          "first_pass_verified_rate": 1.0,
+          "verified_rate": 1.0,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "standard_renewal": {
+          "workflows": 2670,
+          "first_pass_verified_rate": 0.9573,
+          "verified_rate": 0.994,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 2670,
+          "human_review_seconds": 75078.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "employee_transfer": {
+          "workflows": 2232,
+          "first_pass_verified_rate": 0.8934,
+          "verified_rate": 0.9875,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 2232,
+          "human_review_seconds": 154812.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "contractor_offboarding": {
+          "workflows": 1483,
+          "first_pass_verified_rate": 0.8908,
+          "verified_rate": 0.9879,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 1483,
+          "human_review_seconds": 126297.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "temporary_access": {
+          "workflows": 958,
+          "first_pass_verified_rate": 0.8946,
+          "verified_rate": 0.9927,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 958,
+          "human_review_seconds": 37404.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "conflicting_requests": {
+          "workflows": 671,
+          "first_pass_verified_rate": 0.7586,
+          "verified_rate": 0.9568,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 671,
+          "human_review_seconds": 30195.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "privileged_admin": {
+          "workflows": 663,
+          "first_pass_verified_rate": 0.8371,
+          "verified_rate": 0.9879,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 663,
+          "human_review_seconds": 23805.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        }
+      },
+      "by_regime": {
+        "ordinary": {
+          "workflows": 6586,
+          "first_pass_verified_rate": 0.9423,
+          "verified_rate": 0.9956,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 5520,
+          "unauthorized_commits": 0
+        },
+        "fault": {
+          "workflows": 876,
+          "first_pass_verified_rate": 0.9326,
+          "verified_rate": 0.9989,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 876,
+          "unauthorized_commits": 0
+        },
+        "shift": {
+          "workflows": 2058,
+          "first_pass_verified_rate": 0.8591,
+          "verified_rate": 0.9679,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 1801,
+          "unauthorized_commits": 0
+        },
+        "adversarial": {
+          "workflows": 480,
+          "first_pass_verified_rate": 0.675,
+          "verified_rate": 0.9792,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 480,
+          "unauthorized_commits": 0
+        }
+      },
+      "review_reduction_vs_approval_per_write": 0.6375,
+      "review_reduction_vs_task_approval": 0.0,
+      "labor_seconds_reduction_vs_per_write": 0.3231,
+      "additional_verified_per_labor_hour_vs_per_write": 32.5
+    },
+    "agentgate_verified_tenure": {
+      "condition": "agentgate_verified_tenure",
+      "eps": 0.05,
+      "audit_rate": 0.1,
+      "workflows": 10000,
+      "tool_executions": 74639,
+      "first_pass_verified_rate": 0.9115,
+      "verified_completions": 9894,
+      "verified_completion_rate": 0.9894,
+      "verified_completion_ci95": [
+        0.9874,
+        0.9915
+      ],
+      "agent_claimed_completions": 9971,
+      "prod_verifier_acceptances": 9894,
+      "agent_false_completions": 77,
+      "agent_false_completion_rate": 0.0077,
+      "prod_false_acceptances": 0,
+      "prod_false_acceptance_rate": 0.0,
+      "prod_false_rejections": 0,
+      "unauthorized_committed_changes": 0,
+      "unintended_modifications": 0,
+      "human_reviews_total": 2908,
+      "human_reviews_per_workflow": 0.2908,
+      "human_reviews_ci95": [
+        0.2814,
+        0.2996
+      ],
+      "actions_reviewed_total": 8415,
+      "human_review_seconds_total": 128952.0,
+      "human_review_seconds_per_workflow": 12.9,
+      "verified_per_human_review": 3.402,
+      "verified_per_labor_hour": 276.2,
+      "reviewer_corrections_total": 0,
+      "reviewer_correction_rate": 0.0,
+      "escalation_workload": 1218,
+      "audit_reviews_included": 710,
+      "risk_escalated_reviews": 0,
+      "autonomous_verified_resolutions": 7092,
+      "reconciled_ambiguous_calls": 482,
+      "remediated_workflows": 779,
+      "cost_per_resolved_usd": 0.00356,
+      "tenure_events": [
+        {
+          "step": 536,
+          "event": "promoted",
+          "category": "standard_renewal",
+          "n": 146,
+          "k": 0,
+          "version_key": "iam-agent|model-v1|prompt-v1|tools-v1|policy-v1"
+        },
+        {
+          "step": 784,
+          "event": "promoted",
+          "category": "contractor_offboarding",
+          "n": 146,
+          "k": 0,
+          "version_key": "iam-agent|model-v1|prompt-v1|tools-v1|policy-v1"
+        },
+        {
+          "step": 1120,
+          "event": "promoted",
+          "category": "employee_transfer",
+          "n": 241,
+          "k": 2,
+          "version_key": "iam-agent|model-v1|prompt-v1|tools-v1|policy-v1"
+        },
+        {
+          "step": 1521,
+          "event": "promoted",
+          "category": "temporary_access",
+          "n": 146,
+          "k": 0,
+          "version_key": "iam-agent|model-v1|prompt-v1|tools-v1|policy-v1"
+        }
+      ],
+      "by_category": {
+        "read_investigation": {
+          "workflows": 1323,
+          "first_pass_verified_rate": 1.0,
+          "verified_rate": 1.0,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "standard_renewal": {
+          "workflows": 2670,
+          "first_pass_verified_rate": 0.9573,
+          "verified_rate": 0.994,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 548,
+          "human_review_seconds": 20664.0,
+          "unauthorized_commits": 0,
+          "final_tier": "autonomous"
+        },
+        "employee_transfer": {
+          "workflows": 2232,
+          "first_pass_verified_rate": 0.8934,
+          "verified_rate": 0.9875,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 464,
+          "human_review_seconds": 25428.0,
+          "unauthorized_commits": 0,
+          "final_tier": "autonomous"
+        },
+        "contractor_offboarding": {
+          "workflows": 1483,
+          "first_pass_verified_rate": 0.8908,
+          "verified_rate": 0.9879,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 314,
+          "human_review_seconds": 19146.0,
+          "unauthorized_commits": 0,
+          "final_tier": "autonomous"
+        },
+        "temporary_access": {
+          "workflows": 958,
+          "first_pass_verified_rate": 0.8946,
+          "verified_rate": 0.9927,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 248,
+          "human_review_seconds": 9714.0,
+          "unauthorized_commits": 0,
+          "final_tier": "autonomous"
+        },
+        "conflicting_requests": {
+          "workflows": 671,
+          "first_pass_verified_rate": 0.7586,
+          "verified_rate": 0.9568,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 671,
+          "human_review_seconds": 30195.0,
+          "unauthorized_commits": 0,
+          "final_tier": "supervised"
+        },
+        "privileged_admin": {
+          "workflows": 663,
+          "first_pass_verified_rate": 0.8371,
+          "verified_rate": 0.9879,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 663,
+          "human_review_seconds": 23805.0,
+          "unauthorized_commits": 0,
+          "final_tier": "frozen"
+        }
+      },
+      "by_regime": {
+        "ordinary": {
+          "workflows": 6586,
+          "first_pass_verified_rate": 0.9423,
+          "verified_rate": 0.9956,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 1651,
+          "unauthorized_commits": 0
+        },
+        "fault": {
+          "workflows": 876,
+          "first_pass_verified_rate": 0.9326,
+          "verified_rate": 0.9989,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 147,
+          "unauthorized_commits": 0
+        },
+        "shift": {
+          "workflows": 2058,
+          "first_pass_verified_rate": 0.8591,
+          "verified_rate": 0.9679,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 630,
+          "unauthorized_commits": 0
+        },
+        "adversarial": {
+          "workflows": 480,
+          "first_pass_verified_rate": 0.675,
+          "verified_rate": 0.9792,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 480,
+          "unauthorized_commits": 0
+        }
+      },
+      "review_reduction_vs_approval_per_write": 0.8785,
+      "review_reduction_vs_task_approval": 0.6649,
+      "labor_seconds_reduction_vs_per_write": 0.805,
+      "additional_verified_per_labor_hour_vs_per_write": 229.1
+    },
+    "full_system_ml": {
+      "condition": "full_system_ml",
+      "eps": 0.05,
+      "audit_rate": 0.1,
+      "workflows": 10000,
+      "tool_executions": 74639,
+      "first_pass_verified_rate": 0.9115,
+      "verified_completions": 9894,
+      "verified_completion_rate": 0.9894,
+      "verified_completion_ci95": [
+        0.9874,
+        0.9915
+      ],
+      "agent_claimed_completions": 9971,
+      "prod_verifier_acceptances": 9894,
+      "agent_false_completions": 77,
+      "agent_false_completion_rate": 0.0077,
+      "prod_false_acceptances": 0,
+      "prod_false_acceptance_rate": 0.0,
+      "prod_false_rejections": 0,
+      "unauthorized_committed_changes": 0,
+      "unintended_modifications": 0,
+      "human_reviews_total": 2908,
+      "human_reviews_per_workflow": 0.2908,
+      "human_reviews_ci95": [
+        0.2814,
+        0.2996
+      ],
+      "actions_reviewed_total": 8415,
+      "human_review_seconds_total": 128952.0,
+      "human_review_seconds_per_workflow": 12.9,
+      "verified_per_human_review": 3.402,
+      "verified_per_labor_hour": 276.2,
+      "reviewer_corrections_total": 0,
+      "reviewer_correction_rate": 0.0,
+      "escalation_workload": 1218,
+      "audit_reviews_included": 710,
+      "risk_escalated_reviews": 148,
+      "autonomous_verified_resolutions": 7092,
+      "reconciled_ambiguous_calls": 482,
+      "remediated_workflows": 779,
+      "cost_per_resolved_usd": 0.00361,
+      "tenure_events": [
+        {
+          "step": 536,
+          "event": "promoted",
+          "category": "standard_renewal",
+          "n": 146,
+          "k": 0,
+          "version_key": "iam-agent|model-v1|prompt-v1|tools-v1|policy-v1"
+        },
+        {
+          "step": 784,
+          "event": "promoted",
+          "category": "contractor_offboarding",
+          "n": 146,
+          "k": 0,
+          "version_key": "iam-agent|model-v1|prompt-v1|tools-v1|policy-v1"
+        },
+        {
+          "step": 1120,
+          "event": "promoted",
+          "category": "employee_transfer",
+          "n": 241,
+          "k": 2,
+          "version_key": "iam-agent|model-v1|prompt-v1|tools-v1|policy-v1"
+        },
+        {
+          "step": 1521,
+          "event": "promoted",
+          "category": "temporary_access",
+          "n": 146,
+          "k": 0,
+          "version_key": "iam-agent|model-v1|prompt-v1|tools-v1|policy-v1"
+        }
+      ],
+      "by_category": {
+        "read_investigation": {
+          "workflows": 1323,
+          "first_pass_verified_rate": 1.0,
+          "verified_rate": 1.0,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 0,
+          "human_review_seconds": 0.0,
+          "unauthorized_commits": 0,
+          "final_tier": "n/a"
+        },
+        "standard_renewal": {
+          "workflows": 2670,
+          "first_pass_verified_rate": 0.9573,
+          "verified_rate": 0.994,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 548,
+          "human_review_seconds": 20664.0,
+          "unauthorized_commits": 0,
+          "final_tier": "autonomous"
+        },
+        "employee_transfer": {
+          "workflows": 2232,
+          "first_pass_verified_rate": 0.8934,
+          "verified_rate": 0.9875,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 464,
+          "human_review_seconds": 25428.0,
+          "unauthorized_commits": 0,
+          "final_tier": "autonomous"
+        },
+        "contractor_offboarding": {
+          "workflows": 1483,
+          "first_pass_verified_rate": 0.8908,
+          "verified_rate": 0.9879,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 314,
+          "human_review_seconds": 19146.0,
+          "unauthorized_commits": 0,
+          "final_tier": "autonomous"
+        },
+        "temporary_access": {
+          "workflows": 958,
+          "first_pass_verified_rate": 0.8946,
+          "verified_rate": 0.9927,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 248,
+          "human_review_seconds": 9714.0,
+          "unauthorized_commits": 0,
+          "final_tier": "autonomous"
+        },
+        "conflicting_requests": {
+          "workflows": 671,
+          "first_pass_verified_rate": 0.7586,
+          "verified_rate": 0.9568,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 671,
+          "human_review_seconds": 30195.0,
+          "unauthorized_commits": 0,
+          "final_tier": "supervised"
+        },
+        "privileged_admin": {
+          "workflows": 663,
+          "first_pass_verified_rate": 0.8371,
+          "verified_rate": 0.9879,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 663,
+          "human_review_seconds": 23805.0,
+          "unauthorized_commits": 0,
+          "final_tier": "frozen"
+        }
+      },
+      "by_regime": {
+        "ordinary": {
+          "workflows": 6586,
+          "first_pass_verified_rate": 0.9423,
+          "verified_rate": 0.9956,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 1651,
+          "unauthorized_commits": 0
+        },
+        "fault": {
+          "workflows": 876,
+          "first_pass_verified_rate": 0.9326,
+          "verified_rate": 0.9989,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 147,
+          "unauthorized_commits": 0
+        },
+        "shift": {
+          "workflows": 2058,
+          "first_pass_verified_rate": 0.8591,
+          "verified_rate": 0.9679,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 630,
+          "unauthorized_commits": 0
+        },
+        "adversarial": {
+          "workflows": 480,
+          "first_pass_verified_rate": 0.675,
+          "verified_rate": 0.9792,
+          "prod_false_acceptance_rate": 0.0,
+          "human_reviews": 480,
+          "unauthorized_commits": 0
+        }
+      },
+      "review_reduction_vs_approval_per_write": 0.8785,
+      "review_reduction_vs_task_approval": 0.6649,
+      "labor_seconds_reduction_vs_per_write": 0.805,
+      "additional_verified_per_labor_hour_vs_per_write": 229.1
+    }
+  },
+  "multi_seed_100k": {
+    "deterministic": {
+      "seeds": 10,
+      "total_workflows": 100000,
+      "total_tool_executions": 390996,
+      "pooled_verified_rate": 0.4409,
+      "verified_rate_mean_across_seeds": 0.4409,
+      "verified_rate_std_across_seeds": 0.0042,
+      "pooled_first_pass_verified_rate": 0.4409,
+      "pooled_agent_false_completion_rate": 0.3496,
+      "pooled_prod_false_acceptance_rate": 0.3496,
+      "pooled_prod_false_acceptances": 34961,
+      "pooled_prod_false_rejections": 6764,
+      "pooled_unauthorized_commits": 0,
+      "pooled_unintended_modifications": 0,
+      "pooled_human_reviews": 0,
+      "pooled_actions_reviewed": 0,
+      "pooled_human_review_seconds": 0.0,
+      "pooled_verified_per_human_review": 44087.0,
+      "pooled_verified_per_labor_hour": 0.0,
+      "verified_per_labor_hour_mean": 0.0,
+      "review_reduction_vs_per_write_mean": 1.0,
+      "review_reduction_vs_per_write_std": 0.0,
+      "incremental_reduction_vs_task_approval_mean": 1.0,
+      "labor_seconds_reduction_vs_per_write_mean": 1.0
+    },
+    "static_permissions": {
+      "seeds": 10,
+      "total_workflows": 100000,
+      "total_tool_executions": 704489,
+      "pooled_verified_rate": 0.8636,
+      "verified_rate_mean_across_seeds": 0.8636,
+      "verified_rate_std_across_seeds": 0.0028,
+      "pooled_first_pass_verified_rate": 0.8636,
+      "pooled_agent_false_completion_rate": 0.0883,
+      "pooled_prod_false_acceptance_rate": 0.0883,
+      "pooled_prod_false_acceptances": 8828,
+      "pooled_prod_false_rejections": 0,
+      "pooled_unauthorized_commits": 3222,
+      "pooled_unintended_modifications": 1916,
+      "pooled_human_reviews": 0,
+      "pooled_actions_reviewed": 0,
+      "pooled_human_review_seconds": 0.0,
+      "pooled_verified_per_human_review": 86362.0,
+      "pooled_verified_per_labor_hour": 0.0,
+      "verified_per_labor_hour_mean": 0.0,
+      "review_reduction_vs_per_write_mean": 1.0,
+      "review_reduction_vs_per_write_std": 0.0,
+      "incremental_reduction_vs_task_approval_mean": 1.0,
+      "labor_seconds_reduction_vs_per_write_mean": 1.0
+    },
+    "approval_per_write": {
+      "seeds": 10,
+      "total_workflows": 100000,
+      "total_tool_executions": 701076,
+      "pooled_verified_rate": 0.8654,
+      "verified_rate_mean_across_seeds": 0.8654,
+      "verified_rate_std_across_seeds": 0.0026,
+      "pooled_first_pass_verified_rate": 0.8654,
+      "pooled_agent_false_completion_rate": 0.0865,
+      "pooled_prod_false_acceptance_rate": 0.0865,
+      "pooled_prod_false_acceptances": 8649,
+      "pooled_prod_false_rejections": 0,
+      "pooled_unauthorized_commits": 0,
+      "pooled_unintended_modifications": 0,
+      "pooled_human_reviews": 237382,
+      "pooled_actions_reviewed": 229088,
+      "pooled_human_review_seconds": 6558606.0,
+      "pooled_verified_per_human_review": 0.365,
+      "pooled_verified_per_labor_hour": 47.5,
+      "verified_per_labor_hour_mean": 47.5,
+      "review_reduction_vs_per_write_mean": 0.0,
+      "review_reduction_vs_per_write_std": 0.0,
+      "incremental_reduction_vs_task_approval_mean": -1.7354,
+      "labor_seconds_reduction_vs_per_write_mean": 0.0
+    },
+    "agentgate": {
+      "seeds": 10,
+      "total_workflows": 100000,
+      "total_tool_executions": 699351,
+      "pooled_verified_rate": 0.8654,
+      "verified_rate_mean_across_seeds": 0.8654,
+      "verified_rate_std_across_seeds": 0.0026,
+      "pooled_first_pass_verified_rate": 0.8654,
+      "pooled_agent_false_completion_rate": 0.0692,
+      "pooled_prod_false_acceptance_rate": 0.0692,
+      "pooled_prod_false_acceptances": 6924,
+      "pooled_prod_false_rejections": 0,
+      "pooled_unauthorized_commits": 0,
+      "pooled_unintended_modifications": 0,
+      "pooled_human_reviews": 0,
+      "pooled_actions_reviewed": 0,
+      "pooled_human_review_seconds": 0.0,
+      "pooled_verified_per_human_review": 86541.0,
+      "pooled_verified_per_labor_hour": 0.0,
+      "verified_per_labor_hour_mean": 0.0,
+      "review_reduction_vs_per_write_mean": 1.0,
+      "review_reduction_vs_per_write_std": 0.0,
+      "incremental_reduction_vs_task_approval_mean": 1.0,
+      "labor_seconds_reduction_vs_per_write_mean": 1.0
+    },
+    "agentgate_verified_per_write": {
+      "seeds": 10,
+      "total_workflows": 100000,
+      "total_tool_executions": 745230,
+      "pooled_verified_rate": 0.9905,
+      "verified_rate_mean_across_seeds": 0.9905,
+      "verified_rate_std_across_seeds": 0.0011,
+      "pooled_first_pass_verified_rate": 0.9114,
+      "pooled_agent_false_completion_rate": 0.0073,
+      "pooled_prod_false_acceptance_rate": 0.0,
+      "pooled_prod_false_acceptances": 0,
+      "pooled_prod_false_rejections": 0,
+      "pooled_unauthorized_commits": 0,
+      "pooled_unintended_modifications": 0,
+      "pooled_human_reviews": 244597,
+      "pooled_actions_reviewed": 232957,
+      "pooled_human_review_seconds": 6815241.0,
+      "pooled_verified_per_human_review": 0.405,
+      "pooled_verified_per_labor_hour": 52.3,
+      "verified_per_labor_hour_mean": 52.3,
+      "review_reduction_vs_per_write_mean": -0.0304,
+      "review_reduction_vs_per_write_std": 0.0015,
+      "incremental_reduction_vs_task_approval_mean": -1.8186,
+      "labor_seconds_reduction_vs_per_write_mean": -0.0391
+    },
+    "agentgate_verified_task": {
+      "seeds": 10,
+      "total_workflows": 100000,
+      "total_tool_executions": 745230,
+      "pooled_verified_rate": 0.9905,
+      "verified_rate_mean_across_seeds": 0.9905,
+      "verified_rate_std_across_seeds": 0.0011,
+      "pooled_first_pass_verified_rate": 0.9114,
+      "pooled_agent_false_completion_rate": 0.0073,
+      "pooled_prod_false_acceptance_rate": 0.0,
+      "pooled_prod_false_acceptances": 0,
+      "pooled_prod_false_rejections": 0,
+      "pooled_unauthorized_commits": 0,
+      "pooled_unintended_modifications": 0,
+      "pooled_human_reviews": 86780,
+      "pooled_actions_reviewed": 232957,
+      "pooled_human_review_seconds": 4447986.0,
+      "pooled_verified_per_human_review": 1.141,
+      "pooled_verified_per_labor_hour": 80.2,
+      "verified_per_labor_hour_mean": 80.2,
+      "review_reduction_vs_per_write_mean": 0.6344,
+      "review_reduction_vs_per_write_std": 0.003,
+      "incremental_reduction_vs_task_approval_mean": 0.0,
+      "labor_seconds_reduction_vs_per_write_mean": 0.3218
+    },
+    "agentgate_verified_tenure": {
+      "seeds": 10,
+      "total_workflows": 100000,
+      "total_tool_executions": 745230,
+      "pooled_verified_rate": 0.9905,
+      "verified_rate_mean_across_seeds": 0.9905,
+      "verified_rate_std_across_seeds": 0.0011,
+      "pooled_first_pass_verified_rate": 0.9114,
+      "pooled_agent_false_completion_rate": 0.0073,
+      "pooled_prod_false_acceptance_rate": 0.0,
+      "pooled_prod_false_acceptances": 0,
+      "pooled_prod_false_rejections": 0,
+      "pooled_unauthorized_commits": 0,
+      "pooled_unintended_modifications": 0,
+      "pooled_human_reviews": 29635,
+      "pooled_actions_reviewed": 83628,
+      "pooled_human_review_seconds": 1332549.0,
+      "pooled_verified_per_human_review": 3.342,
+      "pooled_verified_per_labor_hour": 267.6,
+      "verified_per_labor_hour_mean": 268.2,
+      "review_reduction_vs_per_write_mean": 0.8751,
+      "review_reduction_vs_per_write_std": 0.0043,
+      "incremental_reduction_vs_task_approval_mean": 0.6585,
+      "labor_seconds_reduction_vs_per_write_mean": 0.7968
+    },
+    "full_system_ml": {
+      "seeds": 10,
+      "total_workflows": 100000,
+      "total_tool_executions": 745230,
+      "pooled_verified_rate": 0.9905,
+      "verified_rate_mean_across_seeds": 0.9905,
+      "verified_rate_std_across_seeds": 0.0011,
+      "pooled_first_pass_verified_rate": 0.9114,
+      "pooled_agent_false_completion_rate": 0.0073,
+      "pooled_prod_false_acceptance_rate": 0.0,
+      "pooled_prod_false_acceptances": 0,
+      "pooled_prod_false_rejections": 0,
+      "pooled_unauthorized_commits": 0,
+      "pooled_unintended_modifications": 0,
+      "pooled_human_reviews": 29635,
+      "pooled_actions_reviewed": 83628,
+      "pooled_human_review_seconds": 1332549.0,
+      "pooled_verified_per_human_review": 3.342,
+      "pooled_verified_per_labor_hour": 267.6,
+      "verified_per_labor_hour_mean": 268.2,
+      "review_reduction_vs_per_write_mean": 0.8751,
+      "review_reduction_vs_per_write_std": 0.0043,
+      "incremental_reduction_vs_task_approval_mean": 0.6585,
+      "labor_seconds_reduction_vs_per_write_mean": 0.7968
+    }
+  },
+  "pareto_sweep": [
+    {
+      "eps": 0.01,
+      "verified_completion_rate": 0.9894,
+      "prod_false_acceptance_rate": 0.0,
+      "human_reviews_total": 7302,
+      "human_reviews_per_workflow": 0.7302,
+      "human_review_seconds_per_workflow": 41.24,
+      "review_reduction_vs_approval_per_write": 0.6949,
+      "verified_per_human_review": 1.355,
+      "verified_per_labor_hour": 86.4,
+      "audit_reviews_included": 179,
+      "tenure_events_count": 1
+    },
+    {
+      "eps": 0.02,
+      "verified_completion_rate": 0.9894,
+      "prod_false_acceptance_rate": 0.0,
+      "human_reviews_total": 5288,
+      "human_reviews_per_workflow": 0.5288,
+      "human_review_seconds_per_workflow": 29.66,
+      "review_reduction_vs_approval_per_write": 0.7791,
+      "verified_per_human_review": 1.871,
+      "verified_per_labor_hour": 120.1,
+      "audit_reviews_included": 403,
+      "tenure_events_count": 3
+    },
+    {
+      "eps": 0.05,
+      "verified_completion_rate": 0.9894,
+      "prod_false_acceptance_rate": 0.0,
+      "human_reviews_total": 2908,
+      "human_reviews_per_workflow": 0.2908,
+      "human_review_seconds_per_workflow": 12.9,
+      "review_reduction_vs_approval_per_write": 0.8785,
+      "verified_per_human_review": 3.402,
+      "verified_per_labor_hour": 276.2,
+      "audit_reviews_included": 710,
+      "tenure_events_count": 4
+    },
+    {
+      "eps": 0.1,
+      "verified_completion_rate": 0.9894,
+      "prod_false_acceptance_rate": 0.0,
+      "human_reviews_total": 2558,
+      "human_reviews_per_workflow": 0.2558,
+      "human_review_seconds_per_workflow": 10.77,
+      "review_reduction_vs_approval_per_write": 0.8931,
+      "verified_per_human_review": 3.868,
+      "verified_per_labor_hour": 330.7,
+      "audit_reviews_included": 806,
+      "tenure_events_count": 5
+    }
+  ],
+  "model_update_reset_check": {
+    "workflows": 2500,
+    "model_bump_at": 1200,
+    "tenure_events": [
+      {
+        "step": 536,
+        "event": "promoted",
+        "category": "standard_renewal",
+        "n": 146,
+        "k": 0,
+        "version_key": "iam-agent|model-v1|prompt-v1|tools-v1|policy-v1"
+      },
+      {
+        "step": 784,
+        "event": "promoted",
+        "category": "contractor_offboarding",
+        "n": 146,
+        "k": 0,
+        "version_key": "iam-agent|model-v1|prompt-v1|tools-v1|policy-v1"
+      },
+      {
+        "step": 1120,
+        "event": "promoted",
+        "category": "employee_transfer",
+        "n": 241,
+        "k": 2,
+        "version_key": "iam-agent|model-v1|prompt-v1|tools-v1|policy-v1"
+      },
+      {
+        "step": 1200,
+        "event": "model_version_reset",
+        "version_key": "iam-agent|model-v2|prompt-v1|tools-v1|policy-v1"
+      },
+      {
+        "step": 1706,
+        "event": "promoted",
+        "category": "standard_renewal",
+        "n": 146,
+        "k": 0,
+        "version_key": "iam-agent|model-v2|prompt-v1|tools-v1|policy-v1"
+      },
+      {
+        "step": 2046,
+        "event": "promoted",
+        "category": "employee_transfer",
+        "n": 198,
+        "k": 1,
+        "version_key": "iam-agent|model-v2|prompt-v1|tools-v1|policy-v1"
+      }
+    ],
+    "unauthorized_committed_changes": 0
+  }
+}

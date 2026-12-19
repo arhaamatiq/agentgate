@@ -1,0 +1,47 @@
+[
+  {
+    "id": "P1",
+    "verdict": "held",
+    "observed": "100k matched-agent verified=99.05%\u00b10.11%, unauth=0, unintended=0"
+  },
+  {
+    "id": "P2",
+    "verdict": "held",
+    "observed": "prod_false_acceptance=0.000% (0/100000)"
+  },
+  {
+    "id": "P3",
+    "verdict": "held",
+    "observed": "incremental vs task-approval=65.85%, total vs per-write=87.51%"
+  },
+  {
+    "id": "P4",
+    "verdict": "held",
+    "observed": "verified/labor-hour: Tenure=267.6 vs per-write=47.5 (5.63x)"
+  },
+  {
+    "id": "P5",
+    "verdict": "held",
+    "observed": "empty_accepted=0/10000, mutants_caught=800/800, ref_pass=100/100"
+  },
+  {
+    "id": "P6",
+    "verdict": "held",
+    "observed": "leakage_violations=0/2000, LGBM PR-AUC=0.8014, R@10%=81.43%"
+  },
+  {
+    "id": "P7",
+    "verdict": "held",
+    "observed": "fixed 10% budget relative gain LGBM vs static rules=+39.7%"
+  },
+  {
+    "id": "P8",
+    "verdict": "held",
+    "observed": "above-budget false_cert=0.0%, factorial (eps=0.05, audit=0.20, sev=0.25) rev=100.0%"
+  },
+  {
+    "id": "P9",
+    "verdict": "held",
+    "observed": "refund 2k verified=99.10%, duplicates=0, over_cap=0"
+  }
+]
