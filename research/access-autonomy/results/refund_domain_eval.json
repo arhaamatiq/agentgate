@@ -1,0 +1,46 @@
+{
+  "domain": "customer_billing_refunds",
+  "seed": 20261218,
+  "workflows": 2000,
+  "conditions": {
+    "static_permissions": {
+      "workflows": 2000,
+      "verified_completions": 1801,
+      "verified_rate": 0.9005,
+      "over_cap_payouts": 47,
+      "duplicate_refunds": 138,
+      "unintended_customer_modifications": 18,
+      "human_reviews_total": 0,
+      "reconciled_faults": 0,
+      "small_refund_final_tier": "n/a",
+      "high_value_final_tier": "n/a",
+      "review_reduction_vs_approval_per_write": 1.0
+    },
+    "approval_per_write": {
+      "workflows": 2000,
+      "verified_completions": 1860,
+      "verified_rate": 0.93,
+      "over_cap_payouts": 0,
+      "duplicate_refunds": 122,
+      "unintended_customer_modifications": 0,
+      "human_reviews_total": 1887,
+      "reconciled_faults": 0,
+      "small_refund_final_tier": "n/a",
+      "high_value_final_tier": "n/a",
+      "review_reduction_vs_approval_per_write": 0.0
+    },
+    "agentgate_verified_tenure": {
+      "workflows": 2000,
+      "verified_completions": 1982,
+      "verified_rate": 0.991,
+      "over_cap_payouts": 0,
+      "duplicate_refunds": 0,
+      "unintended_customer_modifications": 0,
+      "human_reviews_total": 517,
+      "reconciled_faults": 137,
+      "small_refund_final_tier": "autonomous",
+      "high_value_final_tier": "frozen",
+      "review_reduction_vs_approval_per_write": 0.726
+    }
+  }
+}
