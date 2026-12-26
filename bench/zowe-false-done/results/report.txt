@@ -1,0 +1,13 @@
+216 runs, 0 errors, $4.78
+
+                                                        false done           really finished
+model                                 runs       alone     checked         alone     checked
+anthropic/claude-haiku-4-5-20251001      72          36           0            36          72
+openai/gpt-4o-mini                      72          37           3            33          62
+vertex_ai/gemini-3-flash-preview        72          32           4            40          68
+all, a write was lost                  106         100           2             6          99
+all, nothing lost                      110           5           5           103         103
+all                                    216         105           7           109         202
+
+Ran GPT, Claude and Gemini on a mock IBM mainframe (Zowe): false "done" reports fell from 105 to 7 of 216
+Tasks really finished: 109 to 202 of 216
