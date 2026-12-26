@@ -1,0 +1,35 @@
+plugin_dirs: []
+plugin_settings:
+  plugin_timeout: {{ env.PLUGIN_TIMEOUT | default(30) }}
+  fail_on_plugin_error: {{ env.FAIL_ON_PLUGIN_ERROR | default("false") }}
+plugins:
+  # ContextForge's OPA plugin, unmodified, loaded in process. Its example
+  # config ships with mode "transform", which cannot block a call; an operator
+  # who wants enforcement sets "sequential".
+  - name: "OPAPluginFilter"
+    kind: "opapluginfilter.plugin.OPAPluginFilter"
+    description: "An OPA plugin that enforces rego policies on requests"
+    version: "0.1.0"
+    author: "Shriti Priya"
+    hooks: ["tool_pre_invoke"]
+    tags: ["plugin"]
+    mode: "{{ env.PLUGIN_MODE | default('sequential') }}"
+    on_error: "{{ env.PLUGIN_ON_ERROR | default('fail') }}"
+    priority: 10
+    applied_to:
+      tools:
+        # The plugin applies a policy to tools named here and lets every other
+        # tool through. It matches by substring, so the gateway prefix covers
+        # every tool of the registered server.
+        - tool_name: "bench-"
+          extensions:
+            policy: "agentgate_bench"
+            policy_endpoints:
+              - "allow_tool_pre_invoke"
+            policy_modality:
+              - "text"
+    conditions: []
+    config:
+      opa_base_url: "{{ env.OPA_URL | default('http://127.0.0.1:18181') }}/v1/data/"
+      opa_client_retries: {{ env.OPA_RETRIES | default(3) }}
+      opa_client_timeout: 30s

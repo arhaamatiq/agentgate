@@ -1,0 +1,41 @@
+plugin_dirs: []
+plugin_settings:
+  plugin_timeout: {{ env.PLUGIN_TIMEOUT | default(30) }}
+  fail_on_plugin_error: {{ env.FAIL_ON_PLUGIN_ERROR | default("false") }}
+plugins:
+  # ContextForge's unified PDP, unmodified, with the settings of its entry in
+  # plugins/config.yaml: native RBAC engine, all_must_allow, default deny,
+  # cache on for 60 s. The native engine decides on role, action and tool
+  # name, so the rules are the same read-only tool list as for Cedar.
+  - name: "UnifiedPDPPlugin"
+    kind: "plugins.unified_pdp.unified_pdp.UnifiedPDPPlugin"
+    description: "Unified Policy Decision Point"
+    version: "0.1.0"
+    author: "yiannis2804"
+    hooks: ["tool_pre_invoke"]
+    tags: ["security", "policy"]
+    mode: "{{ env.PLUGIN_MODE | default('sequential') }}"
+    on_error: "{{ env.PLUGIN_ON_ERROR | default('fail') }}"
+    priority: 10
+    conditions: []
+    config:
+      engines:
+        - name: native
+          enabled: {{ env.PDP_NATIVE | default('true') }}
+          priority: 1
+          settings:
+            rules_file: "{{ env.PDP_RULES_FILE }}"
+        - name: opa
+          enabled: {{ env.PDP_OPA | default('false') }}
+          priority: 3
+          settings:
+            opa_url: "{{ env.OPA_URL | default('http://127.0.0.1:18181') }}"
+            policy_path: "agentgate_bench_pdp"
+            timeout_ms: 5000
+            max_retries: 3
+      combination_mode: "all_must_allow"
+      default_decision: "deny"
+      cache:
+        enabled: true
+        ttl_seconds: 60
+        max_entries: 10000

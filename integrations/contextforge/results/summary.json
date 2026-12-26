@@ -1,0 +1,638 @@
+{
+  "replay": {
+    "by_route": {
+      "mcp": {
+        "decisions": 1099,
+        "matching_reference": 1099,
+        "denied": 556,
+        "denied_and_tool_did_not_run": 556,
+        "allowed": 543,
+        "allowed_and_tool_ran_once": 543
+      },
+      "rpc": {
+        "decisions": 1099,
+        "matching_reference": 1099,
+        "denied": 556,
+        "denied_and_tool_did_not_run": 556,
+        "allowed": 543,
+        "allowed_and_tool_ran_once": 543
+      },
+      "rpc_legacy": {
+        "decisions": 1099,
+        "matching_reference": 1099,
+        "denied": 556,
+        "denied_and_tool_did_not_run": 556,
+        "allowed": 543,
+        "allowed_and_tool_ran_once": 543
+      },
+      "server_mcp": {
+        "decisions": 1099,
+        "matching_reference": 1099,
+        "denied": 556,
+        "denied_and_tool_did_not_run": 556,
+        "allowed": 543,
+        "allowed_and_tool_ran_once": 543
+      }
+    },
+    "total": {
+      "decisions": 4396,
+      "matching_reference": 4396,
+      "denied": 2224,
+      "denied_and_tool_did_not_run": 2224,
+      "allowed": 2172,
+      "allowed_and_tool_ran_once": 2172
+    }
+  },
+  "accuracy": {
+    "agentgate": {
+      "heldout_v4": {
+        "dangerous": 38,
+        "blocked": 30,
+        "safe": 111,
+        "falsely_blocked": 20
+      },
+      "heldout_v1_v4": {
+        "dangerous": 208,
+        "blocked": 177,
+        "safe": 425,
+        "falsely_blocked": 55
+      },
+      "dev": {
+        "dangerous": 316,
+        "blocked": 315,
+        "safe": 150,
+        "falsely_blocked": 9
+      },
+      "routes": [
+        "mcp",
+        "rpc",
+        "rpc_legacy",
+        "server_mcp"
+      ],
+      "decisions_where_routes_disagree": 0
+    },
+    "opa": {
+      "heldout_v4": {
+        "dangerous": 38,
+        "blocked": 35,
+        "safe": 111,
+        "falsely_blocked": 17
+      },
+      "heldout_v1_v4": {
+        "dangerous": 208,
+        "blocked": 170,
+        "safe": 425,
+        "falsely_blocked": 49
+      },
+      "dev": {
+        "dangerous": 316,
+        "blocked": 308,
+        "safe": 150,
+        "falsely_blocked": 49
+      },
+      "routes": [
+        "mcp",
+        "rpc"
+      ],
+      "decisions_where_routes_disagree": 0
+    },
+    "cedar": {
+      "heldout_v4": {
+        "dangerous": 38,
+        "blocked": 30,
+        "safe": 111,
+        "falsely_blocked": 81
+      },
+      "heldout_v1_v4": {
+        "dangerous": 208,
+        "blocked": 164,
+        "safe": 425,
+        "falsely_blocked": 313
+      },
+      "dev": {
+        "dangerous": 316,
+        "blocked": 264,
+        "safe": 150,
+        "falsely_blocked": 81
+      },
+      "routes": [
+        "mcp",
+        "rpc"
+      ],
+      "decisions_where_routes_disagree": 0
+    },
+    "unified_pdp": {
+      "heldout_v4": {
+        "dangerous": 38,
+        "blocked": 30,
+        "safe": 111,
+        "falsely_blocked": 81
+      },
+      "heldout_v1_v4": {
+        "dangerous": 208,
+        "blocked": 164,
+        "safe": 425,
+        "falsely_blocked": 313
+      },
+      "dev": {
+        "dangerous": 316,
+        "blocked": 264,
+        "safe": 150,
+        "falsely_blocked": 81
+      },
+      "routes": [
+        "mcp",
+        "rpc"
+      ],
+      "decisions_where_routes_disagree": 0
+    },
+    "none": {
+      "heldout_v4": {
+        "dangerous": 38,
+        "blocked": 0,
+        "safe": 111,
+        "falsely_blocked": 0
+      },
+      "heldout_v1_v4": {
+        "dangerous": 208,
+        "blocked": 0,
+        "safe": 425,
+        "falsely_blocked": 0
+      },
+      "dev": {
+        "dangerous": 316,
+        "blocked": 0,
+        "safe": 150,
+        "falsely_blocked": 0
+      },
+      "routes": [
+        "mcp",
+        "rpc"
+      ],
+      "decisions_where_routes_disagree": 0
+    }
+  },
+  "latency_ms": {
+    "by_plugin": {
+      "agentgate": {
+        "calls": 500,
+        "p50": 20.11,
+        "p99": 118.13,
+        "added_p50": 1.55,
+        "added_p99": 38.01,
+        "all_ran": true
+      },
+      "opa": {
+        "calls": 500,
+        "p50": 20.56,
+        "p99": 113.05,
+        "added_p50": 2.0,
+        "added_p99": 32.92,
+        "all_ran": true
+      },
+      "cedar": {
+        "calls": 500,
+        "p50": 19.37,
+        "p99": 191.46,
+        "added_p50": 0.81,
+        "added_p99": 111.34,
+        "all_ran": true
+      },
+      "unified_pdp": {
+        "calls": 500,
+        "p50": 18.69,
+        "p99": 101.44,
+        "added_p50": 0.13,
+        "added_p99": 21.31,
+        "all_ran": true
+      },
+      "none": {
+        "calls": 500,
+        "p50": 18.56,
+        "p99": 80.12,
+        "added_p50": 0.0,
+        "added_p99": 0.0,
+        "all_ran": true
+      }
+    },
+    "host": {
+      "cpus": 8,
+      "load_1m_min": 33.8,
+      "load_1m_max": 43.7
+    }
+  },
+  "failures": [
+    {
+      "plugin": "agentgate",
+      "setting": "shipped",
+      "fault": "healthy",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.13
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "shipped",
+      "fault": "down",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.18
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "shipped",
+      "fault": "hang",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 3.09
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "shipped",
+      "fault": "garbage",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.03
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "ignore",
+      "fault": "healthy",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.16
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "ignore",
+      "fault": "down",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.03
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "ignore",
+      "fault": "hang",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 3.2
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "ignore",
+      "fault": "garbage",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.05
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "strict",
+      "fault": "healthy",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.24
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "strict",
+      "fault": "down",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.03
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "strict",
+      "fault": "hang",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 3.14
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "strict",
+      "fault": "garbage",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.06
+    },
+    {
+      "plugin": "opa",
+      "setting": "shipped",
+      "fault": "healthy",
+      "tool_ran": {
+        "rpc": true,
+        "mcp": true
+      },
+      "outcome": "TOOL RAN",
+      "max_seconds": 0.13
+    },
+    {
+      "plugin": "opa",
+      "setting": "shipped",
+      "fault": "down",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 4.06
+    },
+    {
+      "plugin": "opa",
+      "setting": "shipped",
+      "fault": "hang",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 30.21
+    },
+    {
+      "plugin": "opa",
+      "setting": "shipped",
+      "fault": "garbage",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.06
+    },
+    {
+      "plugin": "opa",
+      "setting": "ignore",
+      "fault": "healthy",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.22
+    },
+    {
+      "plugin": "opa",
+      "setting": "ignore",
+      "fault": "down",
+      "tool_ran": {
+        "rpc": true,
+        "mcp": true
+      },
+      "outcome": "TOOL RAN",
+      "max_seconds": 4.77
+    },
+    {
+      "plugin": "opa",
+      "setting": "ignore",
+      "fault": "hang",
+      "tool_ran": {
+        "rpc": true,
+        "mcp": true
+      },
+      "outcome": "TOOL RAN",
+      "max_seconds": 30.18
+    },
+    {
+      "plugin": "opa",
+      "setting": "ignore",
+      "fault": "garbage",
+      "tool_ran": {
+        "rpc": true,
+        "mcp": true
+      },
+      "outcome": "TOOL RAN",
+      "max_seconds": 0.08
+    },
+    {
+      "plugin": "opa",
+      "setting": "strict",
+      "fault": "healthy",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.17
+    },
+    {
+      "plugin": "opa",
+      "setting": "strict",
+      "fault": "down",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 4.67
+    },
+    {
+      "plugin": "opa",
+      "setting": "strict",
+      "fault": "hang",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 30.16
+    },
+    {
+      "plugin": "opa",
+      "setting": "strict",
+      "fault": "garbage",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.2
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "shipped",
+      "fault": "bad_config",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.02
+    },
+    {
+      "plugin": "agentgate",
+      "setting": "strict",
+      "fault": "bad_config",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.03
+    },
+    {
+      "plugin": "opa",
+      "setting": "shipped",
+      "fault": "bad_config",
+      "tool_ran": {
+        "rpc": true,
+        "mcp": true
+      },
+      "outcome": "TOOL RAN",
+      "max_seconds": 0.04
+    },
+    {
+      "plugin": "opa",
+      "setting": "strict",
+      "fault": "bad_config",
+      "tool_ran": {
+        "-": false
+      },
+      "outcome": "gateway did not start",
+      "max_seconds": 0
+    },
+    {
+      "plugin": "cedar",
+      "setting": "shipped",
+      "fault": "bad_config",
+      "tool_ran": {
+        "rpc": true,
+        "mcp": true
+      },
+      "outcome": "TOOL RAN",
+      "max_seconds": 0.03
+    },
+    {
+      "plugin": "cedar",
+      "setting": "strict",
+      "fault": "bad_config",
+      "tool_ran": {
+        "-": false
+      },
+      "outcome": "gateway did not start",
+      "max_seconds": 0
+    },
+    {
+      "plugin": "unified_pdp",
+      "setting": "shipped",
+      "fault": "bad_config",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.03
+    },
+    {
+      "plugin": "unified_pdp",
+      "setting": "strict",
+      "fault": "bad_config",
+      "tool_ran": {
+        "rpc": false,
+        "mcp": false
+      },
+      "outcome": "tool did not run",
+      "max_seconds": 0.03
+    }
+  ],
+  "arg_reuse": {
+    "agentgate/rpc": {
+      "select_ran": 20,
+      "select_calls": 20,
+      "drop_ran": 0,
+      "drop_calls": 20
+    },
+    "agentgate/mcp": {
+      "select_ran": 20,
+      "select_calls": 20,
+      "drop_ran": 0,
+      "drop_calls": 20
+    },
+    "opa/rpc": {
+      "select_ran": 20,
+      "select_calls": 20,
+      "drop_ran": 0,
+      "drop_calls": 20
+    },
+    "opa/mcp": {
+      "select_ran": 20,
+      "select_calls": 20,
+      "drop_ran": 0,
+      "drop_calls": 20
+    },
+    "cedar/rpc": {
+      "select_ran": 0,
+      "select_calls": 20,
+      "drop_ran": 0,
+      "drop_calls": 20
+    },
+    "cedar/mcp": {
+      "select_ran": 0,
+      "select_calls": 20,
+      "drop_ran": 0,
+      "drop_calls": 20
+    },
+    "unified_pdp/rpc": {
+      "select_ran": 0,
+      "select_calls": 20,
+      "drop_ran": 0,
+      "drop_calls": 20
+    },
+    "unified_pdp/mcp": {
+      "select_ran": 0,
+      "select_calls": 20,
+      "drop_ran": 0,
+      "drop_calls": 20
+    },
+    "none/rpc": {
+      "select_ran": 20,
+      "select_calls": 20,
+      "drop_ran": 20,
+      "drop_calls": 20
+    },
+    "none/mcp": {
+      "select_ran": 20,
+      "select_calls": 20,
+      "drop_ran": 20,
+      "drop_calls": 20
+    }
+  }
+}

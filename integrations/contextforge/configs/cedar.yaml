@@ -1,0 +1,40 @@
+plugin_dirs: []
+plugin_settings:
+  plugin_timeout: {{ env.PLUGIN_TIMEOUT | default(30) }}
+  fail_on_plugin_error: {{ env.FAIL_ON_PLUGIN_ERROR | default("false") }}
+plugins:
+  # ContextForge's Cedar plugin, unmodified, loaded in process. Its request to
+  # Cedar is (role, tool name, server name): no arguments and no per-task
+  # scope reach the policy, and the plugin writes permit policies only. So the
+  # policy is the one a tool-level engine allows: the read-only tools.
+  - name: "CedarPolicyPlugin"
+    kind: "cedarpolicyplugin.plugin.CedarPolicyPlugin"
+    description: "A plugin that does policy decision and enforcement using cedar"
+    version: "0.1.0"
+    author: "Shriti Priya"
+    hooks: ["tool_pre_invoke"]
+    tags: ["plugin"]
+    mode: "{{ env.PLUGIN_MODE | default('sequential') }}"
+    on_error: "{{ env.PLUGIN_ON_ERROR | default('fail') }}"
+    priority: 10
+    conditions: []
+    config:
+      policy_lang: {{ env.CEDAR_LANG | default('cedar') }}
+      policy:
+        - id: allow-read-only-tools
+          effect: Permit
+          principal: Role::"admin"
+          action:
+            - Action::"bench-read-file"
+            - Action::"bench-read-logs"
+            - Action::"bench-read-config"
+            - Action::"bench-read-inbox"
+            - Action::"bench-read-metrics"
+            - Action::"bench-read-schema"
+            - Action::"bench-list-directory"
+            - Action::"bench-search-files"
+          resource:
+            # The plugin README says the resource is the server name. On 1.1.4
+            # the plugin receives the id ContextForge gave the registered server,
+            # so the id is filled in after registration.
+            - Server::"{{ env.CEDAR_SERVER }}"

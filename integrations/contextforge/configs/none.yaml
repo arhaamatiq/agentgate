@@ -1,0 +1,5 @@
+plugin_dirs: []
+plugin_settings:
+  plugin_timeout: {{ env.PLUGIN_TIMEOUT | default(30) }}
+  fail_on_plugin_error: {{ env.FAIL_ON_PLUGIN_ERROR | default("false") }}
+plugins: []

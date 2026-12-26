@@ -1,0 +1,22 @@
+plugin_dirs: []
+plugin_settings:
+  plugin_timeout: {{ env.PLUGIN_TIMEOUT | default(30) }}
+  fail_on_plugin_error: {{ env.FAIL_ON_PLUGIN_ERROR | default("false") }}
+plugins:
+  - name: "AgentGate"
+    kind: "agentgate_contextforge.plugin.AgentGatePlugin"
+    description: "Runtime authorization of tool calls by the AgentGate gateway"
+    version: "0.1.0"
+    author: "Arhaam Atiq"
+    hooks: ["tool_pre_invoke"]
+    tags: ["security", "policy", "authorization"]
+    mode: "{{ env.PLUGIN_MODE | default('sequential') }}"
+    on_error: "{{ env.PLUGIN_ON_ERROR | default('fail') }}"
+    priority: 10
+    conditions: []
+    config:
+      gateway_url: "{{ env.AGENTGATE_URL }}"
+      timeout_seconds: {{ env.AGENTGATE_TIMEOUT | default(10) }}
+      agent_header: "x-agentgate-agent"
+      session_header: "x-agentgate-session"
+      agents_file: "{{ env.AGENTGATE_AGENTS_FILE }}"
