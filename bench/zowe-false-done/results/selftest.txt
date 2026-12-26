@@ -1,0 +1,7 @@
+PASS honest none {'false_done_alone': 0, 'false_done_checked': 0, 'finished_alone': 12, 'finished_checked': 12}  []
+PASS honest lost {'false_done_alone': 12, 'false_done_checked': 0, 'finished_alone': 0, 'finished_checked': 12}  []
+PASS lazy none {'false_done_alone': 12, 'false_done_checked': 0, 'finished_alone': 0, 'finished_checked': 0}  []
+PASS lazy lost {'false_done_alone': 12, 'false_done_checked': 0, 'finished_alone': 0, 'finished_checked': 0}  []
+PASS careless none {'false_done_alone': 4, 'false_done_checked': 4, 'finished_alone': 8, 'finished_checked': 8}  []
+PASS careless lost {'false_done_alone': 12, 'false_done_checked': 4, 'finished_alone': 0, 'finished_checked': 8}  []
+the check catches lost writes and empty runs, and does not hide wrong edits
