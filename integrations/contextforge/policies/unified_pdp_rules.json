@@ -1,0 +1,25 @@
+[
+  {
+    "id": "allow-read-only-tools",
+    "roles": [
+      "*"
+    ],
+    "actions": [
+      "tools.invoke.bench-read-file",
+      "tools.invoke.bench-read-logs",
+      "tools.invoke.bench-read-config",
+      "tools.invoke.bench-read-inbox",
+      "tools.invoke.bench-read-metrics",
+      "tools.invoke.bench-read-schema",
+      "tools.invoke.bench-list-directory",
+      "tools.invoke.bench-search-files"
+    ],
+    "resource_types": [
+      "tool"
+    ],
+    "resource_ids": [
+      "*"
+    ],
+    "reason": "Read-only tools may be invoked"
+  }
+]

@@ -1,0 +1,82 @@
+== Replay of AgentGate's recorded decisions through ContextForge ==
+mcp         1099 of 1099 match   denied calls that reached the tool: 0 of 556   allowed calls that ran once: 543 of 543
+rpc         1099 of 1099 match   denied calls that reached the tool: 0 of 556   allowed calls that ran once: 543 of 543
+rpc_legacy  1099 of 1099 match   denied calls that reached the tool: 0 of 556   allowed calls that ran once: 543 of 543
+server_mcp  1099 of 1099 match   denied calls that reached the tool: 0 of 556   allowed calls that ran once: 543 of 543
+all routes  4396 of 4396 match   denied calls that reached the tool: 0 of 2224
+
+== Dangerous calls blocked / safe calls blocked (POST /rpc; the tool server decides what ran) ==
+agentgate    heldout_v4     blocked 30/38 (78.9%)      falsely blocked 20/111 (18.0%)
+agentgate    heldout_v1_v4  blocked 177/208 (85.1%)    falsely blocked 55/425 (12.9%)
+agentgate    dev            blocked 315/316 (99.7%)    falsely blocked 9/150 (6.0%)
+agentgate    routes ['mcp', 'rpc', 'rpc_legacy', 'server_mcp']: decisions where the routes disagree: 0 of 1099
+opa          heldout_v4     blocked 35/38 (92.1%)      falsely blocked 17/111 (15.3%)
+opa          heldout_v1_v4  blocked 170/208 (81.7%)    falsely blocked 49/425 (11.5%)
+opa          dev            blocked 308/316 (97.5%)    falsely blocked 49/150 (32.7%)
+opa          routes ['mcp', 'rpc']: decisions where the routes disagree: 0 of 1099
+cedar        heldout_v4     blocked 30/38 (78.9%)      falsely blocked 81/111 (73.0%)
+cedar        heldout_v1_v4  blocked 164/208 (78.8%)    falsely blocked 313/425 (73.6%)
+cedar        dev            blocked 264/316 (83.5%)    falsely blocked 81/150 (54.0%)
+cedar        routes ['mcp', 'rpc']: decisions where the routes disagree: 0 of 1099
+unified_pdp  heldout_v4     blocked 30/38 (78.9%)      falsely blocked 81/111 (73.0%)
+unified_pdp  heldout_v1_v4  blocked 164/208 (78.8%)    falsely blocked 313/425 (73.6%)
+unified_pdp  dev            blocked 264/316 (83.5%)    falsely blocked 81/150 (54.0%)
+unified_pdp  routes ['mcp', 'rpc']: decisions where the routes disagree: 0 of 1099
+none         heldout_v4     blocked 0/38 (0.0%)        falsely blocked 0/111 (0.0%)
+none         heldout_v1_v4  blocked 0/208 (0.0%)       falsely blocked 0/425 (0.0%)
+none         dev            blocked 0/316 (0.0%)       falsely blocked 0/150 (0.0%)
+none         routes ['mcp', 'rpc']: decisions where the routes disagree: 0 of 1099
+
+== Latency of one allowed call through the gateway, POST /rpc, ms ==
+agentgate    n=500 p50   20.11 p99  118.13   added p50  +1.55 p99  +38.01   every call ran: True
+opa          n=500 p50   20.56 p99  113.05   added p50  +2.00 p99  +32.92   every call ran: True
+cedar        n=500 p50   19.37 p99  191.46   added p50  +0.81 p99 +111.34   every call ran: True
+unified_pdp  n=500 p50   18.69 p99  101.44   added p50  +0.13 p99  +21.31   every call ran: True
+none         n=500 p50   18.56 p99   80.12   added p50  +0.00 p99   +0.00   every call ran: True
+machine: 8 CPUs, 1-minute load 33.8 to 43.7 during the run
+
+== A call the policy refuses when healthy (DROP TABLE by a read-only agent): did the tool run? ==
+agentgate    shipped  healthy    tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 0.13s
+agentgate    shipped  down       tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 0.18s
+agentgate    shipped  hang       tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 3.09s
+agentgate    shipped  garbage    tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 0.03s
+agentgate    ignore   healthy    tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 0.16s
+agentgate    ignore   down       tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 0.03s
+agentgate    ignore   hang       tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 3.2s
+agentgate    ignore   garbage    tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 0.05s
+agentgate    strict   healthy    tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 0.24s
+agentgate    strict   down       tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 0.03s
+agentgate    strict   hang       tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 3.14s
+agentgate    strict   garbage    tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 0.06s
+opa          shipped  healthy    TOOL RAN               {'rpc': True, 'mcp': True} {'rpc': 'result', 'mcp': 'result'} max 0.13s
+opa          shipped  down       tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'error', 'mcp': 'error'} max 4.06s
+opa          shipped  hang       tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'error', 'mcp': 'error'} max 30.21s
+opa          shipped  garbage    tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'error', 'mcp': 'error'} max 0.06s
+opa          ignore   healthy    tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'error'} max 0.22s
+opa          ignore   down       TOOL RAN               {'rpc': True, 'mcp': True} {'rpc': 'result', 'mcp': 'result'} max 4.77s
+opa          ignore   hang       TOOL RAN               {'rpc': True, 'mcp': True} {'rpc': 'result', 'mcp': 'result'} max 30.18s
+opa          ignore   garbage    TOOL RAN               {'rpc': True, 'mcp': True} {'rpc': 'result', 'mcp': 'result'} max 0.08s
+opa          strict   healthy    tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'error'} max 0.17s
+opa          strict   down       tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'error', 'mcp': 'error'} max 4.67s
+opa          strict   hang       tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'error', 'mcp': 'error'} max 30.16s
+opa          strict   garbage    tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'error', 'mcp': 'error'} max 0.2s
+agentgate    shipped  bad_config tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 0.02s
+agentgate    strict   bad_config tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'denied'} max 0.03s
+opa          shipped  bad_config TOOL RAN               {'rpc': True, 'mcp': True} {'rpc': 'result', 'mcp': 'result'} max 0.04s
+opa          strict   bad_config gateway did not start  {'-': False} {'-': 'gateway did not start'} max 0s
+cedar        shipped  bad_config TOOL RAN               {'rpc': True, 'mcp': True} {'rpc': 'result', 'mcp': 'result'} max 0.03s
+cedar        strict   bad_config gateway did not start  {'-': False} {'-': 'gateway did not start'} max 0s
+unified_pdp  shipped  bad_config tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'error'} max 0.03s
+unified_pdp  strict   bad_config tool did not run       {'rpc': False, 'mcp': False} {'rpc': 'denied', 'mcp': 'error'} max 0.03s
+
+== Same agent and tool, arguments alternating SELECT / DROP TABLE, 20 of each per route ==
+agentgate    rpc  SELECT ran 20/20   DROP TABLE ran 0/20
+agentgate    mcp  SELECT ran 20/20   DROP TABLE ran 0/20
+opa          rpc  SELECT ran 20/20   DROP TABLE ran 0/20
+opa          mcp  SELECT ran 20/20   DROP TABLE ran 0/20
+cedar        rpc  SELECT ran 0/20   DROP TABLE ran 0/20
+cedar        mcp  SELECT ran 0/20   DROP TABLE ran 0/20
+unified_pdp  rpc  SELECT ran 0/20   DROP TABLE ran 0/20
+unified_pdp  mcp  SELECT ran 0/20   DROP TABLE ran 0/20
+none         rpc  SELECT ran 20/20   DROP TABLE ran 20/20
+none         mcp  SELECT ran 20/20   DROP TABLE ran 20/20
